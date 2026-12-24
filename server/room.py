@@ -17,7 +17,15 @@ image = (
 
 
 # Concurrency counts sessions (rooms), not players
-@app.server(image=image, min_containers=0, max_containers=1, target_concurrency=10, max_concurrency=10)
+@app.server(
+    image=image,
+    min_containers=0,
+    max_containers=1,
+    target_concurrency=10,
+    max_concurrency=10,
+    startup_timeout=120,
+    experimental_options={"queue_timeout": 120},
+)
 @modal.sessioned()
 class Room:
     @modal.enter()
