@@ -1,0 +1,94 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+:root {
+  --mono: 'VT323', 'Courier New', monospace;
+  --pixel: 'Press Start 2P', 'VT323', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 24px;
+  color: #fff;
+  background: #111;
+  font: 22px var(--mono);
+}
+
+h1 {
+  margin: 14px 0;
+  font: 14px/1.6 var(--pixel);
+}
+
+.field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.field > span {
+  display: block;
+  margin-bottom: 8px;
+  font: 9px var(--pixel);
+  letter-spacing: 1px;
+}
+
+input {
+  width: 100%;
+  padding: 8px 12px;
+  color: #fff;
+  background: #000;
+  border: 2px solid #888;
+  outline: none;
+  font: 22px var(--mono);
+}
+
+input:focus {
+  border-color: #fff;
+}
+
+button {
+  padding: 12px;
+  color: #fff;
+  background: #333;
+  border: 2px solid #fff;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+  font: 10px var(--pixel);
+}
+
+button:hover {
+  background: #555;
+}
+
+.wide {
+  width: 100%;
+}
+
+.stepper {
+  display: flex;
+  gap: 6px;
+}
+
+.stepper button {
+  width: 48px;
+}
+
+.stepper output {
+  flex: 1;
+  padding: 8px 0;
+  text-align: center;
+  background: #000;
+  border: 2px solid #888;
+}
+
+a {
+  color: inherit;
+}
