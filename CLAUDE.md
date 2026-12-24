@@ -54,7 +54,7 @@ uvicorn --app-dir server game:api
 
 ## Still needed
 
-- A real Modal deploy. Only tested against local stand-ins so far.
+- A full game on real Modal. Only joining through the lobby is confirmed there.
 - A GitHub Pages deploy. The menu and invite links don't work until then.
 - Soft guesses, like "USA" or "oothupatthi" for incense. Proposed: on a miss, ask an LLM for the common English name and match that. It never sets the score.
 - Ended rooms. An open page retries forever instead of going back through the lobby.
