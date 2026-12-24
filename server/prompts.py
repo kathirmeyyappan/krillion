@@ -1,7 +1,6 @@
 import json
 import re
 import unicodedata
-from bisect import bisect
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,8 +10,6 @@ from rapidfuzz.distance import OSA
 FILES = list(Path("dataset/data").glob("20*/p*.json"))
 POINTS = {"plankton": 10, "tooclever": 15, "schooler": 30, "rare": 60, "deepcut": 85, "krillion": 85}
 METRES_PER_POINT = 100
-# Answers this long get 1, 2, 3 and 4 typos
-TYPO_LENGTHS = [5, 9, 14, 19]
 
 
 @dataclass(frozen=True)
@@ -49,7 +46,9 @@ def match(guess: str, prompt: Prompt) -> Answer | None:
     guess = normalize(guess)
     if guess in prompt.answers:
         return prompt.answers[guess]
-    typos = bisect(TYPO_LENGTHS, len(guess))
+    # With typos allowed, made-up short words land on rare answers
+    typos = len(guess) // 4 if len(guess) > 5 else 0
+    same_start = [answer for answer in prompt.answers if answer.startswith(guess[:1])]
     # Answers are ordered most common first, and ties go to the first
-    closest = process.extractOne(guess, prompt.answers.keys(), scorer=OSA.distance, score_cutoff=typos)
+    closest = process.extractOne(guess, same_start, scorer=OSA.distance, score_cutoff=typos)
     return prompt.answers[closest[0]] if closest else None
