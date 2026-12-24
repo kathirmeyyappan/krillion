@@ -1,5 +1,3 @@
-"""Serves the room page and runs the rooms."""
-
 from collections import defaultdict
 from contextlib import suppress
 
@@ -7,17 +5,17 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+Room = dict[str, WebSocket | None]
+
 api = FastAPI()
-
-# Session id -> player name -> their socket, or None while they're away.
-rooms: defaultdict[str, dict[str, WebSocket | None]] = defaultdict(dict)
+rooms: defaultdict[str, Room] = defaultdict(dict)
 
 
-async def broadcast(room: dict[str, WebSocket | None]):
+async def broadcast(room: Room):
     players = [{"name": name, "connected": socket is not None} for name, socket in room.items()]
     for socket in list(room.values()):
         if socket:
-            with suppress(WebSocketDisconnect, RuntimeError):  # they just dropped
+            with suppress(WebSocketDisconnect, RuntimeError):
                 await socket.send_json({"players": players})
 
 
@@ -28,10 +26,11 @@ async def play(socket: WebSocket, name: str):
     room[name] = socket
     await broadcast(room)
 
-    async for _message in socket.iter_json():
-        pass  # game messages go here
+    async for _ in socket.iter_json():
+        pass
 
-    if room[name] is socket:  # they may have already reconnected
+    # Skip if they already reconnected
+    if room[name] is socket:
         room[name] = None
         await broadcast(room)
 

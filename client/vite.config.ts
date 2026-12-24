@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: './', // GitHub Pages serves index.html under /krillion/, Modal serves room.html at /
+  base: './',
   build: { rollupOptions: { input: ['index.html', 'room.html'] } },
 });

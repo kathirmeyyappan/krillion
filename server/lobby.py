@@ -1,19 +1,17 @@
-"""Finds the sticky session for a room, or starts one, and redirects the browser to it."""
-
 from urllib.parse import urlencode
 
 import modal
 
 app = modal.App("krillion")
-image = modal.Image.debian_slim().uv_pip_install("fastapi[standard]")
-tokens = modal.Dict.from_name("krillion-tokens", create_if_missing=True)  # room -> session token
+image = modal.Image.debian_slim(python_version="3.13").uv_pip_install("fastapi[standard]==0.168.4")
+tokens = modal.Dict.from_name("krillion-tokens", create_if_missing=True)
 
 with image.imports():
     import httpx
     from fastapi.responses import RedirectResponse
 
 
-# One container handling one request at a time, so two people can't both start the same room.
+# One join at a time, so a new room can't get two sessions
 @app.function(image=image, max_containers=1)
 @modal.fastapi_endpoint()
 def join(room: str, name: str):
