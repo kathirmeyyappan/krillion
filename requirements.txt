@@ -1,2 +1,2 @@
-modal
-fastapi[standard]
+modal==1.7.1
+fastapi[standard]==0.168.4
