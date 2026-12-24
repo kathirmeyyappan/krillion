@@ -17,7 +17,7 @@ async def broadcast(room: dict[str, WebSocket | None]):
     players = [{"name": name, "connected": socket is not None} for name, socket in room.items()]
     for socket in list(room.values()):
         if socket:
-            with suppress(WebSocketDisconnect):
+            with suppress(WebSocketDisconnect, RuntimeError):  # they just dropped
                 await socket.send_json({"players": players})
 
 
