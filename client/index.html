@@ -4,12 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>krillion</title>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <form>
-      <input name="name" placeholder="name" required />
-      <input name="room" placeholder="room" required autocapitalize="none" />
-      <button>Start</button>
+      <label class="field"><span>NAME</span><input name="name" required /></label>
+      <label class="field"><span>ROOM</span><input name="room" required autocapitalize="none" /></label>
+      <div class="field">
+        <span>QUESTIONS</span>
+        <div id="questions" class="stepper">
+          <button type="button">&lt;</button>
+          <output></output>
+          <button type="button">&gt;</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>SECONDS</span>
+        <div id="seconds" class="stepper">
+          <button type="button">&lt;</button>
+          <output></output>
+          <button type="button">&gt;</button>
+        </div>
+      </div>
+      <button class="wide">START</button>
     </form>
     <script type="module" src="/src/home.ts"></script>
   </body>

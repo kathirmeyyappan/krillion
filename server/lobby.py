@@ -14,7 +14,7 @@ with image.imports():
 # One join at a time, so a new room can't get two sessions
 @app.function(image=image, max_containers=1)
 @modal.fastapi_endpoint()
-def join(room: str, name: str):
+def join(room: str, name: str, questions: int = 7, seconds: int = 25):
     server = modal.Server.from_name("krillion-room", "Room")
     url = server.get_url()
 
@@ -23,5 +23,6 @@ def join(room: str, name: str):
         token = server.sessions.start(idle_timeout=120).token
         tokens[room] = token
 
-    query = urlencode({"modal_session_token": token, "room": room, "name": name})
+    settings = {"room": room, "name": name, "questions": questions, "seconds": seconds}
+    query = urlencode({"modal_session_token": token, **settings})
     return RedirectResponse(f"{url}?{query}")
