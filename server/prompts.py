@@ -50,7 +50,6 @@ def match(guess: str, prompt: Prompt) -> Answer | None:
     if guess in prompt.answers:
         return prompt.answers[guess]
     typos = bisect(TYPO_LENGTHS, len(guess))
-    closest = process.extract(guess, prompt.answers.keys(), scorer=OSA.distance, score_cutoff=typos, limit=2)
-    if not closest or (len(closest) == 2 and closest[0][1] == closest[1][1]):
-        return None
-    return prompt.answers[closest[0][0]]
+    # Answers are ordered most common first, and ties go to the first
+    closest = process.extractOne(guess, prompt.answers.keys(), scorer=OSA.distance, score_cutoff=typos)
+    return prompt.answers[closest[0]] if closest else None
