@@ -3,6 +3,7 @@ import { dock } from './dock';
 import { badge, Hud } from './hud';
 import { Stage, type Actor } from './stage';
 import { characters, type Mood } from './world/characters';
+import { ride } from './world/rides';
 
 const HOME_URL = 'https://kathirm.com/krillion/';
 /** The same as on the server. */
@@ -69,6 +70,7 @@ const actors = ({ players, you, phase }: State, held = false): Actor[] =>
       colour: colour(i),
       km: (player.depth - gained) / 1000,
       gained: gained / 1000,
+      ride: ride(gained * players.filter(({ answer }) => answer === player.answer).length),
       you: player.name === you,
       ready: phase === 'question' && player.locked,
     };
@@ -125,12 +127,11 @@ async function reveal(now: State) {
   );
   const gained = everyone.find(({ you }) => you)!.gained;
   react(gained ? 'happy' : 'sad', gained ? RESULTS_SECONDS : 60);
-  await Promise.all([wait(RESULTS_SECONDS), stage.warm()]);
-  if (state!.phase === 'reveal') {
-    board.hidden = true;
-    await stage.go();
-  }
-  stage.actors = actors(state!);
+  stage.warm();
+  await wait(RESULTS_SECONDS);
+  if (state!.phase !== 'reveal') return;
+  board.hidden = true;
+  stage.go();
 }
 
 function render(next: State) {

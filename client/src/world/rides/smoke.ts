@@ -2,9 +2,7 @@ import type { View } from '../biome';
 import { halo } from '../light';
 import { clamp, draw, fbm, hash, shade, tone, type Art, type Ramp } from '../pixels';
 import { KM } from '../biome';
-
-/** Whatever is smoking, and where it is at any time. */
-type Mover = { km: (time: number) => number };
+import type { Mover } from './ride';
 
 const SIZES = [4, 7, 10, 14, 19];
 const cloud = (ramp: Ramp) =>
@@ -21,8 +19,10 @@ const cloud = (ramp: Ramp) =>
       { ramp },
     ),
   );
-const SOOT = cloud(['#14111c', '#241f2e', '#3a3444', '#575062']);
-const STEAM = cloud(['#8b95a6', '#b4bdc9', '#dfe5ea', '#ffffff']);
+export const SOOT = cloud(['#14111c', '#241f2e', '#3a3444', '#575062']);
+export const STEAM = cloud(['#8b95a6', '#b4bdc9', '#dfe5ea', '#ffffff']);
+
+export const FIRE = cloud(['#8a1f14', '#e0511f', '#ffa03c', '#ffe9a0']);
 
 /** When the engine coughs. */
 const GAP = 1.55;
@@ -33,7 +33,7 @@ export const backfire = (time: number) => clamp(1 - (time % GAP) / 0.22) * (time
 export const startled = (time: number) => time > GAP && Math.floor(time / GAP) % 3 === 1 && time % GAP < 0.7;
 
 /** Puffs stay where they were made, so they stream behind as the ride moves on. */
-function trail({ ctx, time, snap }: View, trip: Mover, puffs: Art[], options: { x: number; y: number; every: number; life: number; size: number; rise: number; alpha: number; seed: number }) {
+export function trail({ ctx, time, snap }: View, trip: Mover, puffs: Art[], options: { x: number; y: number; every: number; life: number; size: number; rise: number; alpha: number; seed: number }) {
   const { x, y, every, life, size, rise, alpha, seed } = options;
   const now = trip.km(time);
   for (let i = Math.floor((time - life) / every); i * every < time; i++) {

@@ -13,7 +13,6 @@ const code = form.querySelector<HTMLInputElement>('[name=room]');
 const submit = form.querySelector<HTMLButtonElement>('button')!;
 
 const stage = new Stage(document.querySelector('canvas')!, Math.floor(Math.random() * 1e6));
-stage.roam(0.1);
 dock(form, stage);
 
 function stepper<T>(id: string, choices: T[], start: T, show = String as (choice: T) => string, changed?: (choice: T) => void) {
@@ -44,6 +43,7 @@ const show = (character: typeof saved) => {
   stage.actors = [{ name: 'You', character, colour: '#ffffff', km: 0, gained: 0, you: true }];
 };
 const character = stepper('character', characters, saved, ({ name }) => name, show);
+stage.roam(0.1);
 const questions = stepper('questions', range(1, 20, 1), 7);
 const seconds = stepper('seconds', range(5, 60, 5), 25);
 

@@ -14,7 +14,7 @@ import prompts
 
 RESULTS_SECONDS = 5
 # Has to outlast `Outing` in the client
-RIDE_SECONDS = 7.5
+RIDE_SECONDS = 8.5
 RIDE_SECONDS_PER_METRE = 0.0005
 
 

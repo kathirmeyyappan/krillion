@@ -1,18 +1,21 @@
 import { frame, FLOOR, INK, still, X, type Character, type Mood } from '../characters';
 import { Art, clamp, fbm, hash, noise, tone, type Look, type Point } from '../pixels';
 import { stroke } from '../shapes';
+import { halo } from '../light';
+import { explosion } from './explosion';
 import { part } from './part';
+import { hop, rollIn, type Ride } from './ride';
+import { backfire, fumes, startled } from './smoke';
+import { sputter } from './trip';
 
-export const WIDTH = 170;
-export const HEIGHT = 126;
+/** Seconds between being left alone and blowing up. */
+const FUSE = 0.45;
+
+const [WIDTH, HEIGHT] = [170, 126];
 /** Where the wheels touch the ground, and the middle. */
-export const ROAD = 116;
-export const MIDDLE = 82;
-/** Where the driver sits, from the middle of the wheels. */
-export const SEAT: Point = [-30, -34];
-/** Frames in the loop, and how many play each second. */
-export const FRAMES = 14;
-export const RATE = 14;
+const [ROAD, MIDDLE] = [116, 82];
+const SEAT: Point = [-30, -34];
+const FRAMES = 14;
 
 const RUST: Look = { ramp: ['#170d14', '#2e191c', '#4e2a24', '#72412d', '#8f5b3b', '#ad8056'] };
 const IRON: Look = { ramp: ['#100d17', '#201d2b', '#363344', '#57566a', '#83858f'] };
@@ -73,7 +76,7 @@ function wheel(art: Art, x: number, radius: number, turn: number, rim: string, {
 }
 
 /** One finished frame of a wreck that should have been scrapped years ago. Every piece rattles on its own. */
-export function tractor(driver: Character | null, tick: number, rim: string, mood: Mood = 'calm') {
+function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm') {
   const art = new Art(WIDTH, HEIGHT);
   const loop = (tick / FRAMES) * Math.PI * 2;
   const rattle = (seed: number) => Math.round((hash(tick, seed) - 0.5) * 2.6);
@@ -170,3 +173,32 @@ export function tractor(driver: Character | null, tick: number, rim: string, moo
   });
   return art;
 }
+
+/** Falls apart, sputters along, and blows up the moment it is left alone. */
+export const tractor: Ride = {
+  id: 'tractor',
+  frames: FRAMES,
+  rate: 14,
+  base: [MIDDLE, ROAD],
+  seat: SEAT,
+  shadow: 56,
+  place: 0.3,
+  board: 0.6,
+  leave: 3,
+  pace: sputter,
+  come: rollIn,
+  go: () => [0, 0],
+  climb: hop(-SEAT[1]),
+  paint,
+  moods: ['calm', 'shock'],
+  mood: (time) => (startled(time) ? 'shock' : 'calm'),
+  under({ view, x, y, path, after }) {
+    if (after < FUSE) fumes(view, path, x, y);
+    halo(view.ctx, x + 54, y - 24, 46, '#ffd98a', after < FUSE ? 0.5 : 0);
+  },
+  over({ view, x, y, after }) {
+    if (after > FUSE) explosion(view, x, y, after - FUSE);
+  },
+  shake: (time, drive) => (drive < 1 ? backfire(time) * 1.2 : 0),
+  gone: (after) => after > FUSE,
+};
