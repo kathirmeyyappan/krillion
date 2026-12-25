@@ -67,7 +67,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 ## Still needed
 
-- More characters. There are three.
+- More characters. There are six.
 
 ## Design
 
@@ -77,7 +77,7 @@ What Kathir has said:
 - The game is called Kathirillion. The repo, its link and the Modal apps are still `krillion`.
 - It should look excellent, tasteful and completely its own. No AI slop.
 - No colours or theme from kathir-world.
-- No people. Characters are animals and ghosts.
+- No ordinary people. Characters are animals, ghosts and cartoon versions of famous figures, who should be easy to recognise.
 - Scenery is the star, so characters and rides stay small.
 - The road is flat. Everything else about a biome is its own: landmarks, things passing by, idle animations.
 - A biome is sweeping, not cluttered: one big landmark with open space around it, and only things you would expect to find there. No gags in the scenery.
@@ -93,4 +93,4 @@ What Kathir has said:
 - Everything reacts, such as the box shaking on a wrong answer.
 - Expressions only change for a reason, such as wide eyes on a boost.
 - Every vehicle has its own sound, with plenty of bass. You only hear your own, one clear sound at a time, and it follows what you see. The race car idles until it moves, then revs like mad. The UFO makes crazy warp noises.
-- Characters make their own noise when they turn up, and everything that changes on screen makes a small one.
+- Characters make their own noise, or say their line, when they turn up, and everything that changes on screen makes a small one.
