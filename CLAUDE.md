@@ -33,18 +33,17 @@ The client, from the outside in:
 
 Everyone in a room has the same `seed`, so they drive through the same biomes in the same order. A biome lasts 5 km. Its 3 km of scenery go round again until then, and faster rides go through them faster (`rush`), while other players still go by at the real distance.
 
-Prompts come from [krillion-solver](https://github.com/fwsoapy/krillion-solver), pinned to a commit in `server/app.py` and below. Bump both together.
+`data/` holds one file per question: Krillion's daily questions up to 2026-12-25, without 2 to 7 December, whose full answers were never published.
+
+- `answers` groups them by points. Each is a list, with the answer to show first and its other names after it.
+- `sounds` lists Indian names for an answer, which match by how they sound.
+- `data/names.json` holds names we add by hand, for every question with that answer. They also match by sound.
+
+The answers come from [krillion-solver](https://github.com/fwsoapy/krillion-solver) (MIT), The Word Finder and Minute Cryptic, and the other names from Krillion's own lists and Wikidata. Everyday English words were left out as other names for rare answers, so that nothing scores by fluke.
 
 ## Running locally
 
-Download the prompts once:
-
-```bash
-mkdir -p dataset
-curl -fL https://github.com/fwsoapy/krillion-solver/archive/2a58d46833bdeeae3476ea03621033caaec3e378.tar.gz | tar xz --strip-components=1 -C dataset
-```
-
-Then build, serve, and open http://localhost:8000/?room=local&name=you&character=monkey:
+Build, serve, and open http://localhost:8000/?room=local&name=you&character=monkey:
 
 ```bash
 (cd client && npm install && npm run build)
@@ -63,12 +62,11 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer split its depth, rounded to the metre.
-- Matching allows small typos in longer guesses. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
+- Matching allows small typos in longer guesses. Other names count when spelled exactly, never with typos: that is how "sonos" scored in the original. No AI. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
 - Players are kept by name, so rejoining under the same name resumes. New players play from the next question.
 
 ## Still needed
 
-- Other names, like "USA". The solver's `official/` files hold Krillion's own alternate names. Match them exactly, never with typos: that is how "sonos" scored in the original. No AI.
 - More biomes. There are three of at least ten.
 
 ## Design
