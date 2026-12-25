@@ -482,6 +482,18 @@ button:disabled {
   padding: 0 8px;
 }
 
+/* Browsers keep quiet until something is pressed */
+#mute.asleep:not(.muted) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#mute:not(.asleep) span,
+#mute.muted span {
+  display: none;
+}
+
 #mute svg {
   display: block;
   width: 24px;

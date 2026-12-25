@@ -28,7 +28,7 @@ export interface Moment {
 }
 
 /** Noises a ride makes. */
-export type Cue = 'bang' | 'boom' | 'honk' | 'charge' | 'blast' | 'beam';
+export type Cue = 'bang' | 'boom' | 'honk' | 'blast' | 'pops' | 'descend' | 'beam' | 'warp' | 'ascend';
 
 /** How far along an outing is. */
 export interface Beat {
@@ -59,6 +59,8 @@ export interface Ride {
   rush: number;
   /** Speed at each moment, 0–1 through the drive. Only the shape matters. */
   pace: (t: number) => number;
+  /** How hard the engine sounds like it is working, where that isn't its pace. */
+  revs?: (t: number) => number;
   /** Where it is while turning up and leaving, 0–1 through each: kilometres along, and pixels up. */
   come: (t: number) => Point;
   go: (t: number) => Point;

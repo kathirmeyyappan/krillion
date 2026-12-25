@@ -89,7 +89,8 @@ What Kathir has said:
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
-- The game ends on a podium with everyone else crowded around it. It should hold up with 100 players.
+- The game ends on a podium. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.
 - Everything reacts, such as the box shaking on a wrong answer.
 - Expressions only change for a reason, such as wide eyes on a boost.
-- Every vehicle has its own sound, with plenty of bass.
+- Every vehicle has its own sound, with plenty of bass. You only hear your own, one clear sound at a time, and it follows what you see. The race car idles until it moves, then revs like mad. The UFO makes crazy warp noises.
+- Characters make their own noise when they turn up, and everything that changes on screen makes a small one.
