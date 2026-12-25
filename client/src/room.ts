@@ -349,6 +349,7 @@ invite.onclick = async () => {
 board.onanimationstart = () => play('row');
 
 const showSound = () => sound.classList.toggle('muted', isMuted());
+// The first tap anywhere turns sound on, even here
 let waking = false;
 sound.onpointerdown = () => (waking = !isAwake());
 sound.onclick = () => {
@@ -358,7 +359,6 @@ sound.onclick = () => {
 };
 showSound();
 awake.then(() => {
-  sound.classList.remove('asleep');
   if (state?.phase === 'waiting') cry(actors(state).find(({ you }) => you)!.character.id);
 });
 
