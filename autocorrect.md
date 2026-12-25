@@ -6,4 +6,5 @@
 4. Typo limit: none under 6 characters, then one per 4 characters, rounded down. Spaces count.
 5. A typo is one wrong, missing or extra character, or two neighbours swapped.
 6. Ties go to the more common answer.
-7. Anything else is rejected, and the player can try again.
+7. An exact match locks in. A corrected one only fills the box, and Enter again locks it in. If time runs out first, it counts.
+8. Anything else is rejected, and the player can try again.
