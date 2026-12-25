@@ -1,6 +1,7 @@
 import { HEAD, pose, type Cast } from './cast';
 import type { Racer } from './hud';
 import { label } from './labels';
+import { cry, play } from './sound';
 import type { View } from './world/biome';
 import { halo } from './world/light';
 import { Art, clamp, draw, hash, tone, type Look } from './world/pixels';
@@ -15,8 +16,10 @@ const STEPS = [
 const WIDE = 48;
 /** How much higher each row of the stand is. */
 const TIER = 27;
-/** Half the room the podium takes up, with elbows. */
-const HALF = 92;
+/** The first row of the stand that can see over the winner. */
+const HIGH = 6;
+/** From the middle to the crowd, who keep their distance. Phones only have room for some of it. */
+const HALF = 165;
 /** Everyone has turned up. */
 const PARTY = 2.6;
 const NUMBERS = [
@@ -42,10 +45,11 @@ function step(place: number, height: number, look: Look) {
   return art.canvas;
 }
 
-/** The end of a game: the first three on a podium, and everyone else crowded around it on a stand. */
+/** The end of a game: the first three on a podium, and everyone else sulking on stands to either side. */
 export class Podium {
   private readonly steps: { actor: Racer; place: number }[];
   private readonly crowd: Racer[];
+  private landed = 0;
   private readonly pictures = STEPS.map(({ height, look }, i) => step(i, height, look));
 
   /** Furthest first. */
@@ -59,27 +63,32 @@ export class Podium {
   draw(view: View, cast: Cast, time: number, airborne: (name: string) => number, seen: (name: string, x: number) => void) {
     const { ctx, width, ground, snap } = view;
     const middle = snap(width / 2);
-    const mood = time > PARTY ? 'happy' : undefined;
-    const bounce = (i: number) => (mood ? Math.max(0, Math.sin(time * (5 + hash(i) * 3) + i * 2.4)) * 7 : 0);
+    const over = time > PARTY;
+    const bounce = (i: number) => (over && i < STEPS.length ? Math.max(0, Math.sin(time * (5 + hash(i) * 3) + i * 2.4)) * 7 : 0);
     const heads: { actor: Racer; x: number; y: number }[] = [];
     const stand = (actor: Racer, x: number, floor: number, i: number, up = 0) => {
       const leap = airborne(actor.name) + bounce(i) + up;
-      cast.stand(view, actor, x, floor, pose(view.time, i * 3.1, undefined, mood), leap);
+      const mood = i < STEPS.length ? 'happy' : 'sad';
+      cast.stand(view, actor, x, floor, pose(view.time, i * 3.1, undefined, over ? mood : undefined), leap);
       heads.push({ actor, x, y: floor - leap - HEAD });
       seen(actor.name, x);
     };
 
-    const rows = this.seats(width);
+    const near = Math.min(HALF, width / 2 - 55);
+    const rows = this.seats(near, width);
+    // Two stands, unless there is anyone to hold up in between
+    const gap = rows.length > HIGH ? 0 : near - 20;
     let last = this.crowd.length;
     for (let row = rows.length - 1; row >= 0; row--) {
       const floor = ground + 3 - row * TIER;
       const first = last - rows[row].length;
-      if (row) this.bench(view, middle, Math.max(...rows[0].map(Math.abs)) + 20, floor);
+      const reach = Math.max(...rows[0].map(Math.abs)) + 20;
+      if (row) for (const side of [-1, 1]) this.bench(view, middle + (side * (gap + reach)) / 2, (reach - gap) / 2, floor);
       rows[row].forEach((x, i) => stand(this.crowd[first + i], snap(middle + x), floor, first + i + 3));
       last = first;
     }
 
-    halo(ctx, middle, ground - 100, 150, '#ffe9a0', mood ? 0.5 : 0);
+    halo(ctx, middle, ground - 100, 150, '#ffe9a0', over ? 0.5 : 0);
     // The winner is in front
     this.steps.map((standing, i) => ({ ...standing, i, ...STEPS[i] })).reverse().forEach(({ actor, place, i, x, after }) => {
       const { height } = STEPS[place];
@@ -88,23 +97,28 @@ export class Podium {
       if (risen) ctx.drawImage(this.pictures[place], 0, 0, WIDE + 2, risen, left, ground + 3 - risen, WIDE + 2, risen);
       const fall = clamp((time - after - 0.15) / 0.4);
       if (!fall) return;
+      // They land one at a time, the winner last
+      if (fall === 1 && this.landed + i === this.steps.length - 1) {
+        this.landed++;
+        play('thud');
+        cry(actor.character.id);
+      }
       stand(actor, middle + x, ground + 3 - height, i, 300 * (1 - fall ** 2));
       const { y } = heads.at(-1)!;
-      if (!place && mood) ctx.drawImage(crown.canvas, middle + x - 10, snap(y - 1 + Math.sin(time * 4) * 1.5));
-      if (!place && mood) heads.at(-1)!.y -= 5;
+      if (!place && over) ctx.drawImage(crown.canvas, middle + x - 10, snap(y - 1 + Math.sin(time * 4) * 1.5));
+      if (!place && over) heads.at(-1)!.y -= 5;
     });
     label(view, heads.reverse().sort((a, b) => Number(b.actor.you ?? false) - Number(a.actor.you ?? false)));
-    if (mood) this.confetti(view, time - PARTY);
+    if (over) this.confetti(view, time - PARTY);
   }
 
   /** How far from the middle everyone in each row stands, front row first. They squeeze in the more there are. */
-  private seats(width: number) {
-    const reach = Math.min(HALF + 300, width / 2 - 10);
+  private seats(near: number, width: number) {
+    const reach = Math.min(near + 300, width / 2 - 10);
     for (const [gap, most] of [[44, 2], [34, 4], [26, 5], [19, 99]]) {
       const rows: number[][] = [];
       for (let left = this.crowd.length; left > 0; left -= rows.at(-1)!.length) {
-        // The back rows can see over the winner
-        const from = rows.length * TIER > STEPS[0].height + HEAD + 20 ? 0 : HALF;
+        const from = rows.length >= HIGH ? 0 : near;
         const row = [];
         for (let x = from + (rows.length % 2 ? 0.75 : 0.3) * gap; !row.length || x < reach; x += gap) row.push(-x, x);
         rows.push(row.slice(0, left));

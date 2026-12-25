@@ -1,6 +1,7 @@
 import './fonts';
 import { dock } from './dock';
 import { shake } from './shake';
+import { cry, play } from './sound';
 import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
@@ -48,6 +49,7 @@ const range = (from: number, to: number, step: number) => Array.from({ length: (
 const saved = characters.find(({ id }) => id === localStorage.getItem('character')) ?? characters[0];
 const show = (character: typeof saved) => {
   localStorage.setItem('character', character.id);
+  cry(character.id);
   stage.actors = [{ name: 'You', character, colour: '#ffffff', km: 0, gained: 0, you: true }];
 };
 const character = stepper('character', characters, saved, ({ name }) => name, show);
@@ -72,6 +74,7 @@ function fail(text: string) {
   stage.roam(CRUISE);
   note.textContent = text;
   shake(form);
+  play('wrong');
   roomName.select();
 }
 
@@ -96,6 +99,7 @@ form.onsubmit = async (event) => {
   submit.textContent = 'Loading…';
   note.textContent = '';
   stage.roam(0.5);
+  play('start');
   try {
     const url = await address(room);
     if (!url) return fail(creating ? `There's already a room called “${room}”. Pick another name, or join it.` : `There's no room called “${room}”. Check the name, or create one.`);

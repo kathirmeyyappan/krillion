@@ -95,6 +95,7 @@ export const saucer: Ride = {
   leave: 1.1,
   rush: 9,
   pace: (t) => 0.02 * smooth(clamp(t / 0.03)) * smooth(clamp((1 - t) / 0.03)) + burn(t),
+  revs: (t) => (t < LAUNCH ? 0.75 * (t / LAUNCH) ** 2 : 0.15 + 0.85 * burn(t)),
   come: (t) => [0.25 * (1 - t) ** 2, 330 * (1 - smooth(t)) + Math.sin(t * 9) * 8 * (1 - t)],
   go: (t) => [0.7 * t ** 3, 420 * t ** 3],
   climb: (t) => smooth(t) * (HOVER + 14),
@@ -125,8 +126,9 @@ export const saucer: Ride = {
   },
   shake: (_, drive) => (drive > 0 && drive < LAUNCH ? (drive / LAUNCH) * 2 : burn(drive) * (1.6 + 7 * clamp(1 - (drive - LAUNCH) / 0.1))),
   cue(was, now) {
-    if (was.drive === 0 && now.drive > 0) return 'charge';
-    if (was.drive < LAUNCH && now.drive >= LAUNCH) return 'blast';
+    if (was.time < 0.05 && now.time >= 0.05) return 'descend';
+    if (was.drive < LAUNCH && now.drive >= LAUNCH) return 'warp';
+    if (was.after < 0.1 && now.after >= 0.1) return 'ascend';
     if ((was.seated === 0 && now.seated > 0) || (was.seated === 1 && now.seated < 1)) return 'beam';
   },
   warp: burn,
