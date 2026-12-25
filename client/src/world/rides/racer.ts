@@ -81,8 +81,8 @@ export const racer: Ride = {
   go: rollOut,
   climb: hop(-SEAT[1]),
   paint,
-  moods: ['happy', 'shock'],
-  mood: (_, drive) => (nitro(drive) > 0.3 ? 'shock' : 'happy'),
+  moods: ['calm', 'shock'],
+  mood: (_, drive) => (nitro(drive) > 0.3 ? 'shock' : 'calm'),
   under({ view, x, y, path, drive }) {
     const { ctx, time } = view;
     const boost = nitro(drive);

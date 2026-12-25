@@ -29,9 +29,6 @@ export const GAP = 1.55;
 /** 0–1 just after a backfire, else 0. */
 export const backfire = (time: number) => clamp(1 - (time % GAP) / 0.22) * (time > GAP ? 1 : 0);
 
-/** Just after every third backfire, for long enough to see a face change. */
-export const startled = (time: number) => time > GAP && Math.floor(time / GAP) % 3 === 1 && time % GAP < 0.7;
-
 /** Puffs stay where they were made, so they stream behind as the ride moves on. */
 export function trail({ ctx, time, snap }: View, trip: Mover, puffs: Art[], options: { x: number; y: number; every: number; life: number; size: number; rise: number; alpha: number; seed: number }) {
   const { x, y, every, life, size, rise, alpha, seed } = options;

@@ -14,7 +14,7 @@ const METAL: Look = { ramp: ['#1b1440', '#3a2f7a', '#6a5fc0', '#a99df0', '#e6e0f
 const UNDER: Look = { ramp: ['#0e0a26', '#231a52', '#40348a'] };
 const LAMPS = ['#7dffd0', '#ff7de0', '#ffe66d'];
 
-function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'happy') {
+function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm') {
   const art = new Art(WIDTH, HEIGHT);
   // Dome, with whoever is inside looking out
   const edge = (y: number) => 33 * Math.sqrt(1 - ((58 - y) / 50) ** 2);
@@ -95,8 +95,8 @@ export const saucer: Ride = {
   climb: (t) => smooth(t) * (HOVER + 14),
   behind: true,
   paint,
-  moods: ['happy'],
-  mood: () => 'happy',
+  moods: ['calm', 'shock'],
+  mood: (_, drive) => (drive > 0.08 && drive < 0.86 ? 'shock' : 'calm'),
   under({ view, x, y, path, drive, seated }) {
     halo(view.ctx, x, y - HOVER - 12, 90, '#8f7dff', 0.55);
     if (seated > 0 && seated < 1) beam(view, x, y - HOVER - 4, view.ground + 3, clamp(Math.sin(seated * Math.PI) * 3));

@@ -119,7 +119,7 @@ export class Puppet {
   }
 }
 
-/** What someone does while waiting: mostly breathing and looking about, now and then something daft. */
+/** What someone does while waiting: mostly breathing and looking about, now and then something daft. Never a new expression, which has to mean something. */
 export function idle(time: number, seed = 0, special: (motion: Motion, t: number) => Motion = sneeze): Motion {
   const breath = Math.sin(time * 3.2);
   const act = Math.floor(time / 2.4 + seed);
@@ -139,33 +139,33 @@ export function idle(time: number, seed = 0, special: (motion: Motion, t: number
 function hops(motion: Motion, t: number): Motion {
   const hop = (t * 3) % 1;
   const up = hop > 0.25 && hop < 0.85 ? Math.sin(((hop - 0.25) / 0.6) * Math.PI) : 0;
-  return { ...motion, mood: 'happy', hop: up * 13, squash: up ? -0.16 * up : 0.24 * Math.sin((hop < 0.25 ? hop / 0.25 : (1 - hop) / 0.15) * Math.PI), arms: [0.4 + up * 1.4, 0.4 + up * 1.4], feet: [[up * 2, up * 4], [-up * 2, up * 3]], drag: [0, hop < 0.55 ? -1.5 : 1.8] };
+  return { ...motion, hop: up * 13, squash: up ? -0.16 * up : 0.24 * Math.sin((hop < 0.25 ? hop / 0.25 : (1 - hop) / 0.15) * Math.PI), arms: [0.4 + up * 1.4, 0.4 + up * 1.4], feet: [[up * 2, up * 4], [-up * 2, up * 3]], drag: [0, hop < 0.55 ? -1.5 : 1.8] };
 }
 
 function dance(motion: Motion, t: number): Motion {
   const beat = Math.sin(t * Math.PI * 10);
-  return { ...motion, mood: 'happy', lean: beat * 0.32, squash: Math.abs(beat) * 0.13 - 0.05, arms: [1.1 + beat * 0.8, 1.1 - beat * 0.8], feet: [[Math.max(0, beat) * 4, Math.max(0, -beat) * 4], [0, 0]], look: [beat, 0], drag: [-beat * 1.6, 0.5] };
+  return { ...motion, lean: beat * 0.32, squash: Math.abs(beat) * 0.13 - 0.05, arms: [1.1 + beat * 0.8, 1.1 - beat * 0.8], feet: [[Math.max(0, beat) * 4, Math.max(0, -beat) * 4], [0, 0]], look: [beat, 0], drag: [-beat * 1.6, 0.5] };
 }
 
 /** For places full of pollen. */
 export function sneeze(motion: Motion, t: number): Motion {
-  if (t < 0.5) return { ...motion, mood: 'sad', squash: -0.2 * t, lean: -t * 0.5, look: [0, 1], arms: [0.5, 0.9] };
+  if (t < 0.5) return { ...motion, squash: -0.2 * t, lean: -t * 0.5, look: [0, 1], arms: [0.5, 0.9] };
   const after = (t - 0.5) * 2;
   const kick = Math.exp(-after * 5) * Math.cos(after * 16);
-  return { ...motion, mood: after < 0.55 ? 'shock' : 'calm', squash: kick * 0.34, lean: kick * 0.55, hop: Math.max(0, kick) * 3, arms: [1.6 * (1 - after), 1.6 * (1 - after)], drag: [-kick * 2.4, kick * 2] };
+  return { ...motion, blink: after < 0.4, squash: kick * 0.34, lean: kick * 0.55, hop: Math.max(0, kick) * 3, arms: [1.6 * (1 - after), 1.6 * (1 - after)], drag: [-kick * 2.4, kick * 2] };
 }
 
 /** For places that are far too hot. */
 export function fan(motion: Motion, t: number): Motion {
   const flap = Math.sin(t * Math.PI * 22);
-  return { ...motion, mood: 'sad', squash: 0.13 + Math.sin(t * Math.PI * 14) * 0.05, lean: -0.12, look: [0, 1], arms: [0.3, 1.75 + flap * 0.3], drag: [flap, -1] };
+  return { ...motion, blink: true, squash: 0.13 + Math.sin(t * Math.PI * 14) * 0.05, lean: -0.12, look: [0, 1], arms: [0.3, 1.75 + flap * 0.3], drag: [flap, -1] };
 }
 
 /** For places with music in the air. */
 export function groove(motion: Motion, t: number): Motion {
   const beat = Math.sin(t * Math.PI * 8);
   const snap = Math.abs(beat);
-  return { ...motion, mood: 'calm', blink: true, lean: beat * 0.16, squash: snap * 0.1, arms: [0.5 + snap * 0.5, 1.2 - snap * 0.6], feet: [[0, snap * 3], [0, 0]], look: [beat, snap], drag: [-beat, snap] };
+  return { ...motion, blink: true, lean: beat * 0.16, squash: snap * 0.1, arms: [0.5 + snap * 0.5, 1.2 - snap * 0.6], feet: [[0, snap * 3], [0, 0]], look: [beat, snap], drag: [-beat, snap] };
 }
 
 /** A bouncy walk. */
