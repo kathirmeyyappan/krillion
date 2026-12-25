@@ -7,7 +7,7 @@ import { KM, type View } from './world/biome';
 import { bubble, type Feeling } from './world/bubble';
 import type { Mood } from './world/characters';
 import { clamp, lerp } from './world/pixels';
-import { Outing, Roam, tractor, type Beat, type Journey, type Ride } from './world/rides';
+import { Outing, RIDES, Roam, type Beat, type Journey, type Ride } from './world/rides';
 import { Route } from './world/route';
 import { World } from './world/world';
 
@@ -52,6 +52,7 @@ export class Stage {
   /** Your ride a frame ago. */
   private last?: Beat;
   private podium?: Podium;
+  private warming = false;
   private began = 0;
   private time = 0;
 
@@ -72,13 +73,12 @@ export class Stage {
   /** Loads the road up to a distance. */
   ready = (km: number) => this.world.route.ready(this.world.km, km);
 
-  /** Draws everyone's rides before they are needed, yours first. */
+  /** Draws every ride with every character here, long before they are needed. */
   async warm() {
-    const rides = this.actors.filter(({ ride }) => ride).sort((a, b) => Number(b.you ?? false) - Number(a.you ?? false));
-    for (const { ride, character } of rides) {
-      if (this.journeys.size) return;
-      await this.cast.warm(ride!, character);
-    }
+    if (this.warming) return;
+    this.warming = true;
+    for (const ride of RIDES) for (const character of new Set(this.actors.map((actor) => actor.character))) await this.cast.warm(ride, character);
+    this.warming = false;
   }
 
   /** Makes someone jump, in art pixels. */
@@ -95,7 +95,7 @@ export class Stage {
 
   /** You drive on forever. */
   roam(speed: number) {
-    for (const { name } of this.actors) this.journeys.set(name, new Roam(this.world.km, speed, tractor));
+    for (const { name } of this.actors) this.journeys.set(name, new Roam(this.world.km, speed, RIDES[0]));
     this.began = this.time;
   }
 

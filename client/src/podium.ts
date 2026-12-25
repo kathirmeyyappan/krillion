@@ -64,7 +64,7 @@ export class Podium {
     const heads: { actor: Racer; x: number; y: number }[] = [];
     const stand = (actor: Racer, x: number, floor: number, i: number, up = 0) => {
       const leap = airborne(actor.name) + bounce(i) + up;
-      cast.stand(view, actor.character, x, floor, pose(view.time, i * 3.1, undefined, mood), leap);
+      cast.stand(view, actor, x, floor, pose(view.time, i * 3.1, undefined, mood), leap);
       heads.push({ actor, x, y: floor - leap - HEAD });
       seen(actor.name, x);
     };

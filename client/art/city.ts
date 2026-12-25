@@ -120,7 +120,7 @@ export function city(look: number) {
       art.rect(118, 152, 178, 122, tone(0.05)).rect(116, 150, 182, 3, tone(1)).rect(116, 274, 182, 3, tone(1));
       for (const x of [130, 206, 282]) art.rect(x, 277, 4, 8, tone(0.8));
       mark('screen', 122, 156);
-      word(art, 'KRILLION', 132, 128, '#fff3cf', { big: 3 });
+      word(art, 'KATHIRILLION', 101, 128, '#fff3cf', { big: 3 });
       mark('sign', 207, 138);
       for (let i = 0; i < 5; i++) art.rect(30, 150 + i * 26, 16, 20, [PINK, CYAN, AMBER, GREEN, PINK][i]).rect(32, 152 + i * 26, 12, 16, tone(0.05));
       [...'HOTEL'].forEach((letter, i) => word(art, letter, 36, 157 + i * 26, '#fff3cf'));
@@ -171,7 +171,7 @@ export function city(look: number) {
         art.rect(x, 30, 200, 10, tone(0.6)).rect(x - 6, 4, 212, 4, tone(1)).rect(x - 6, 8, 212, 3, tone(0.2));
         for (let i = 0; i < 6; i++) art.rect(x + 8 + i * 37, 8, 2, 24, tone(0.7));
         art.rect(x + 60, 12, 62, 11, tone(0.05));
-        word(art, 'KRILL ST', x + 67, 14, CYAN);
+        word(art, 'KATHIR ST', x + 65, 14, CYAN);
         mark('station', x + 91, 18);
       }
     });
@@ -304,7 +304,7 @@ export function city(look: number) {
       }
       for (const x of [from + 230, from + 620]) {
         art.rect(x, ceiling + 14, 66, 13, '#14304a');
-        word(art, 'KRILL ST', x + 9, ceiling + 17, '#ffffee');
+        word(art, 'KATHIR ST', x + 7, ceiling + 17, '#ffffee');
       }
       for (const x of [from + 340, from + 730]) art.rect(x, floor - 34, 20, 34, '#c43f52').rect(x + 2, floor - 31, 12, 20, '#ffe0a0').rect(x + 15, floor - 28, 3, 8, '#5a1a28').rect(x + 3, floor - 8, 11, 4, '#4a1420');
       mark('subway', from, floor + 28);

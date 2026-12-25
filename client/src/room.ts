@@ -7,8 +7,18 @@ import { ride } from './world/rides';
 import { isMuted, mute, play } from './sound';
 
 const HOME_URL = 'https://kathirm.com/krillion/';
+/** Tries at getting back into the room before giving up. */
+const TRIES = 5;
 /** The same as on the server. */
 const RESULTS_SECONDS = 5;
+
+/** How rare an answer was, by the ride it got. */
+const LEVELS: Record<string, [name: string, colour: string]> = {
+  tractor: ['Common', '#b9bcc8'],
+  taxi: ['Uncommon', '#7fd4ff'],
+  racer: ['Rare', '#ff4a4a'],
+  saucer: ['Ball knowledge', '#bf6bff'],
+};
 
 interface Player {
   name: string;
@@ -40,7 +50,7 @@ const room = new URLSearchParams(location.search).get('room')!;
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const panel = find('.panel');
 const [timer, count, clock, title, locked, note] = ['#timer', '#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
-const [crew, board, caption, go, lost, start, invite, sound] = ['#crew', '#board', '#caption', '#go', '#lost', '#start', '#invite', '#mute'].map((id) => find(id));
+const [crew, board, caption, gain, go, lost, start, invite, home, sound] = ['#crew', '#board', '#caption', '#gain', '#go', '#lost', '#start', '#invite', '#home', '#mute'].map((id) => find(id));
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
@@ -148,15 +158,23 @@ async function reveal(now: State) {
       return [gained!, row(everyone[i], detail, `+${km(gained!)}`)];
     }),
   );
-  const gained = everyone.find(({ you }) => you)!.gained;
+  const { gained, ride } = everyone.find(({ you }) => you)!;
   react(gained ? 'happy' : 'sad', gained ? RESULTS_SECONDS : 60);
   play(gained ? 'end' : 'aww');
-  stage.warm();
   await wait(RESULTS_SECONDS);
   if (state!.phase !== 'reveal') return;
   board.hidden = true;
-  if (now.playing && everyone.some(({ gained }) => gained)) say(gained ? `You're going ${gained.toFixed(1)} km further` : 'No answer, so no ride this time');
+  if (ride) flash(LEVELS[ride.id], `+${gained.toFixed(1)} km`);
+  else if (everyone.some((actor) => actor.gained)) say('No answer, so no ride this time');
   stage.go();
+}
+
+/** Big, and gone before the ride sets off. */
+function flash([level, colour]: string[], distance: string) {
+  [gain.children[0].textContent, gain.children[1].textContent] = [level, distance];
+  gain.style.color = colour;
+  gain.animate({ scale: [0.3, 1.15, 1, 1, 1.1], opacity: [0, 1, 1, 1, 0], offset: [0, 0.12, 0.2, 0.8, 1] }, { duration: 1800, easing: 'ease-out' });
+  play('start');
 }
 
 function say(text: string) {
@@ -179,7 +197,9 @@ function render(next: State) {
   const host = next.host === next.you;
   const guessing = phase === 'question' && next.playing && !you.locked;
   const everyone = (stage.actors = actors(next));
-  stage.ready(you.depth / 1000 + 9);
+  // Far enough for the longest ride, so nothing loads during one
+  if (phase !== 'reveal' || !before) stage.ready(you.depth / 1000 + 12);
+  stage.warm();
   clearInterval(ticking);
   if (fresh) {
     clearTimeout(ending);
@@ -193,6 +213,7 @@ function render(next: State) {
   form.hidden = !guessing;
   locked.hidden = phase !== 'question' || !you.locked;
   crew.hidden = invite.hidden = phase !== 'waiting';
+  home.hidden = phase !== 'finished';
   start.hidden = !host || !['waiting', 'finished'].includes(phase);
   start.textContent = phase === 'finished' ? 'Play again' : 'Start';
   go.hidden = phase !== 'ready';
@@ -298,6 +319,8 @@ guess.oninput = () => {
   play('type');
 };
 
+home.onclick = () => location.assign(HOME_URL);
+
 const send = (message: object) => socket.send(JSON.stringify(message));
 
 form.onsubmit = (event) => {
@@ -327,18 +350,25 @@ sound.onclick = () => {
 };
 showSound();
 
+let tries = 0;
+
 function connect() {
   socket = new WebSocket(`/ws${location.search}`);
-  socket.onopen = () => (lost.hidden = true);
+  const hanging = setTimeout(() => socket.close(), 4000);
+  socket.onopen = () => clearTimeout(hanging);
   socket.onmessage = (event) => {
+    lost.hidden = true;
+    tries = 0;
     const message = JSON.parse(event.data);
     if ('rejected' in message) reject(message.rejected);
     else if ('suggested' in message) suggest(message.suggested);
     else render(message);
   };
   socket.onclose = () => {
+    clearTimeout(hanging);
     lost.hidden = false;
-    setTimeout(connect, 1000);
+    if (++tries > TRIES) location.replace(`${HOME_URL}?${new URLSearchParams({ room })}`);
+    else setTimeout(connect, 1000);
   };
 }
 

@@ -94,7 +94,7 @@ export class World {
     this.cast?.(view);
     const calm = 1 - clamp((this.speed - 0.35) * 2);
     if (calm) for (const { layer, stretch } of scenes.slice(front)) this.layer(layer, stretch, view, calm);
-    if (this.warp > 0.02) this.bend(view.ground / height);
+    if (this.warp > 0.02 && !this.slow) this.bend(view.ground / height);
   }
 
   /** Stretches the edges of the finished picture, away from the traveller. */
