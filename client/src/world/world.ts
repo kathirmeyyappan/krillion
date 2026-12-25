@@ -1,11 +1,29 @@
-import { BIOME_KM, EDGE, KM, NEAR, type Layer, type Live, type View } from './biome';
+import { EDGE, KM, LAP_KM, NEAR, type Layer, type Live, type View } from './biome';
 import { clamp, hash, lerp, mod, smooth, type Point } from './pixels';
 import { Route } from './route';
+
+/** The scenery starts this far into its first lap, so its beginning is never on screen. */
+const START = 1.2;
+/** Far things that stand alone come round again after at least this many pixels, so there is only ever one in sight. */
+const LONELY = 2000;
+
+const lapAt = (road: number) => Math.max(0, Math.floor((road + START) / LAP_KM));
+const startOf = (lap: number) => lap * LAP_KM - START;
+
+/** Laps of the same biome, one after another. */
+interface Run {
+  stretch: number;
+  first: number;
+}
 
 /** Draws the road at any distance, with the cast on it. Knows nothing about the game. */
 export class World {
   km = 0;
-  /** Kilometres per second. The faster it goes, the softer the scenery gets, so the ride stays easy to see. */
+  /** Kilometres of scenery gone by. On a good ride that is far more than `km`. */
+  road = 0;
+  /** How many of them go by for each real one. */
+  rush = 1;
+  /** Kilometres of scenery per second. The faster it goes, the softer the scenery gets, so the ride stays easy to see. */
   speed = 0;
   route = new Route(0);
   /** Draws whoever is on the road. */
@@ -18,6 +36,9 @@ export class World {
   /** How far the view stretches towards its edges, 0–1. */
   warp = 0;
 
+  /** What is on the road so far, and the first lap that isn't decided yet. */
+  private runs: Run[] = [];
+  private next = 0;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly spare = document.createElement('canvas').getContext('2d')!;
   /** Steps per art pixel. Two where art pixels are big enough to see slow layers tick, unless the computer can't keep up. */
@@ -41,7 +62,27 @@ export class World {
 
   /** The biome the traveller is standing in. */
   get biome() {
-    return this.route.biome(Route.stretch(this.km));
+    return this.route.biome(this.stretch);
+  }
+
+  /** Which stretch of the route the traveller is on. */
+  get stretch() {
+    const here = lapAt(this.road);
+    return this.runs.findLast(({ first }) => first <= here)?.stretch ?? Route.stretch(this.km);
+  }
+
+  /** Puts the traveller somewhere else altogether. */
+  jump(km: number) {
+    [this.km, this.road, this.runs, this.next] = [km, 0, [], 0];
+  }
+
+  /** Decides which biome each lap belongs to, just before it comes into view. */
+  private look() {
+    while (this.inSight(this.next)) {
+      const stretch = Route.stretch(this.km + Math.max(0, startOf(this.next) - this.road) / this.rush);
+      if (stretch > (this.runs.at(-1)?.stretch ?? -1)) this.runs.push({ stretch, first: this.next });
+      this.next++;
+    }
   }
 
   private resize() {
@@ -57,62 +98,66 @@ export class World {
 
   draw(time: number) {
     this.keepUp();
-    const { ctx, width, height, km, route } = this;
+    this.look();
+    const { ctx, width, height, road, route, runs } = this;
     const view: View = {
       ctx,
       width,
       height,
       ground: height - this.verge - Math.round(Math.max(0, this.covered / this.scale + 34 - this.verge)),
-      scroll: km * KM,
+      scroll: road * KM,
       into: 0,
       time,
       spots: () => [],
       snap: (value) => Math.round(value * this.fine) / this.fine,
     };
-    const here = Route.stretch(km);
+    const here = lapAt(road);
     const jolt = this.shake ? (hash(time * 60) - 0.5) * 2 * this.shake : 0;
     ctx.setTransform(this.fine, 0, 0, this.fine, 0, view.snap(jolt) * this.fine);
     ctx.imageSmoothingEnabled = false;
 
-    const scenes: { layer: Layer; stretch: number }[] = [];
+    const scenes: { layer: Layer; run: number; lap: number }[] = [];
     let covered = false;
-    for (let stretch = Math.max(0, here - 1); stretch <= here + 2; stretch++) {
-      if (!this.inSight(stretch)) break;
-      const biome = route.biome(stretch);
+    for (let run = Math.max(0, runs.findLastIndex(({ first }) => first < here)); run < runs.length; run++) {
+      const biome = route.biome(runs[run].stretch);
       if (!biome) continue;
-      ctx.globalAlpha = covered ? this.arriving(stretch, 0) : 1;
-      if (this.arriving(stretch + 1, 0) < 1) {
+      ctx.globalAlpha = covered ? this.arriving(run, 0) : 1;
+      if (this.arriving(run + 1, 0) < 1) {
         this.sky(biome.sky, view);
         covered = true;
       }
-      for (const layer of biome.layers) scenes.push({ layer, stretch });
+      const [first, end] = [runs[run].first, runs[run + 1]?.first ?? this.next];
+      for (const layer of biome.layers) {
+        if (layer.depth < NEAR || layer.air) scenes.push({ layer, run, lap: first });
+        else for (let lap = Math.max(first, here - 1); lap < end; lap++) scenes.push({ layer, run, lap });
+      }
     }
     ctx.globalAlpha = 1;
     scenes.sort((a, b) => a.layer.depth - b.layer.depth);
     const front = scenes.filter(({ layer }) => layer.depth <= 1).length;
-    for (const { layer, stretch } of scenes.slice(0, front)) this.layer(layer, stretch, view);
+    for (const { layer, run, lap } of scenes.slice(0, front)) this.layer(layer, run, lap, view, layer.live || layer.at !== undefined ? 1 - this.streaking(layer) : 1);
     this.cast?.(view);
     const calm = 1 - clamp((this.speed - 0.35) * 2);
-    if (calm) for (const { layer, stretch } of scenes.slice(front)) this.layer(layer, stretch, view, calm);
+    if (calm) for (const { layer, run, lap } of scenes.slice(front)) this.layer(layer, run, lap, view, calm);
     if (this.warp > 0.02 && !this.slow) this.bend(view.ground / height);
   }
 
-  /** Stretches the edges of the finished picture, away from the traveller. */
+  /** A fisheye lens, looking at the traveller. */
   private bend(ground: number) {
     const { ctx, spare, place, warp } = this;
     const { width, height } = ctx.canvas;
     const [middle, reach] = [width * place, width * Math.max(place, 1 - place)];
     const from = (x: number) => {
       const across = (x - middle) / reach;
-      return middle + reach * (across - 0.2 * warp * across ** 3);
+      return middle + reach * (across - 0.27 * warp * across ** 3);
     };
     for (const context of [ctx, spare]) context.setTransform(1, 0, 0, 1, 0, 0);
     spare.clearRect(0, 0, width, height);
     spare.drawImage(ctx.canvas, 0, 0);
-    const step = Math.ceil(width / 40);
+    const step = Math.ceil(width / 120);
     for (let x = 0; x < width; x += step) {
       const across = (x + step / 2 - middle) / reach;
-      const tall = height * (1 - 0.14 * warp * across ** 2);
+      const tall = height * (1 - 0.34 * warp * across ** 2);
       ctx.drawImage(spare.canvas, from(x), (height - tall) * ground, from(x + step) - from(x), tall, x, 0, step, height);
     }
   }
@@ -128,9 +173,9 @@ export class World {
     this.resize();
   }
 
-  /** Where a stretch of road begins on the screen, for a depth. */
-  private border(stretch: number, depth: number) {
-    return this.width * this.place + (Route.start(stretch) - this.km) * KM * depth;
+  /** Where a lap begins on the screen, for a depth. */
+  private border(lap: number, depth: number) {
+    return this.width * this.place + (startOf(lap) - this.road) * KM * depth;
   }
 
   /** How much road shows below the ground line when nothing covers it. */
@@ -138,21 +183,26 @@ export class World {
     return Math.round(Math.max(84, this.height * 0.2));
   }
 
-  private inSight(stretch: number) {
-    return Route.start(stretch) - this.km < Math.max(1.4, (this.width * (1 - this.place) + EDGE) / KM / NEAR);
+  private inSight(lap: number) {
+    return startOf(lap) - this.road < Math.max(1.4, (this.width * (1 - this.place) + EDGE) / KM / NEAR);
   }
+
+  /** How close a layer is to nothing but streaks, 0–1. */
+  private streaking = ({ depth, air }: Layer) => (depth < NEAR || air ? 0 : clamp((this.speed * KM * depth - 1300) / 1600));
+
+  /** Kilometres since a run began. Below 0 while it is still ahead. */
+  private past = (run: number) => (this.runs[run] ? this.road - startOf(this.runs[run].first) : -Infinity);
 
   /** Kilometres a layer takes to come or go. The furthest take longest, and show up before you arrive. */
   private span = (depth: number) => lerp(1.9, 1, clamp(depth / NEAR));
 
-  private arriving(stretch: number, depth: number) {
-    return stretch ? smooth(clamp((this.km - Route.start(stretch)) / this.span(depth) + 0.7)) : 1;
+  private arriving(run: number, depth: number) {
+    return run ? smooth(clamp(this.past(run) / this.span(depth) + 0.7)) : 1;
   }
 
   /** How much of a far layer has risen, 0–1. */
-  private presence(stretch: number, depth: number) {
-    const left = smooth(clamp((this.km - Route.start(stretch + 1)) / this.span(depth) + 0.45));
-    return this.arriving(stretch, depth) * (1 - left);
+  private presence(run: number, depth: number) {
+    return this.arriving(run, depth) * (1 - smooth(clamp(this.past(run + 1) / this.span(depth) + 0.45)));
   }
 
   private sky({ image, width = 0, height = 0, marks }: Layer, view: View) {
@@ -163,17 +213,17 @@ export class World {
   }
 
   /** Near layers end at a real border on the road, far ones sink and rise at the horizon, and air fades. */
-  private layer(layer: Layer, stretch: number, shared: View, strength = 1) {
+  private layer(layer: Layer, run: number, lap: number, shared: View, strength = 1) {
     const { ctx, snap } = shared;
     const { depth } = layer;
-    const presence = depth < NEAR || layer.air ? this.presence(stretch, Math.min(depth, NEAR)) : 1;
-    if (presence < 0.02) return;
+    const presence = depth < NEAR || layer.air ? this.presence(run, Math.min(depth, NEAR)) : 1;
+    if (presence * strength < 0.02) return;
     const sunk = depth < NEAR && !layer.air ? snap((1 - presence) * ((layer.height ?? 300) + 6)) : 0;
     const view: View = {
       ...shared,
-      into: this.km - Route.start(stretch),
+      into: this.road - startOf(lap),
       spots: (of, name) => (of.marks?.[name] ?? []).map(([x, y]): Point => {
-        const left = this.left(of, stretch, shared) + x;
+        const left = this.left(of, lap, shared) + x;
         return [this.repeats(of) ? mod(left + 100, of.width!) - 100 : left, this.top(of, shared.ground) + y];
       }),
     };
@@ -185,44 +235,52 @@ export class World {
     ctx.globalAlpha = strength * (layer.air ? presence : 1);
     ctx.translate(0, sunk);
     if (layer.live && depth >= NEAR) {
-      const [from, to] = [stretch ? this.border(stretch, depth) : 0, this.border(stretch + 1, depth)];
+      const [from, to] = [lap ? this.border(lap, depth) : 0, this.border(lap + 1, depth)];
       ctx.beginPath();
       ctx.rect(from, 0, to - from, view.height);
       ctx.clip();
     }
     if (layer.live) layer.live(view);
-    else this.picture(layer, stretch, view);
+    else this.picture(layer, lap, view);
     ctx.restore();
   }
 
   private repeats = ({ depth, at, air }: Layer) => at === undefined && (depth < NEAR || !!air);
 
-  private left(layer: Layer, stretch: number, { scroll, time, snap }: View) {
+  private left(layer: Layer, lap: number, { scroll, time, snap }: View) {
     const { depth, at, width = 0, wind = 0 } = layer;
     if (this.repeats(layer)) return snap(-scroll * depth - time * wind);
-    const border = this.border(stretch, depth);
-    return snap(at === undefined ? border - EDGE : border + at * KM * depth - width / 2);
+    const border = this.border(lap, depth);
+    if (at === undefined) return snap(border - EDGE);
+    const middle = border + at * KM * depth;
+    const again = Math.ceil(LONELY / LAP_KM / KM / depth) * LAP_KM * KM * depth;
+    return snap(middle + (depth < NEAR ? Math.max(0, Math.round((this.width / 2 - middle) / again)) * again : 0) - width / 2);
   }
 
   private top({ height = 0, drop = 0, hangs, sits }: Layer, ground: number) {
     return hangs ? drop : (sits ? ground + this.verge : ground) + drop - height;
   }
 
-  private picture(layer: Layer, stretch: number, view: View) {
+  private picture(layer: Layer, lap: number, view: View) {
     const { ctx } = view;
-    const { image, fast, width = 1 } = layer;
+    const { image, fast, streaks, width = 1, height = 1 } = layer;
     const y = this.top(layer, view.ground);
-    let x = this.left(layer, stretch, view);
+    let x = this.left(layer, lap, view);
     if (this.repeats(layer)) {
       for (x = mod(x, width) - width; x < view.width; x += width) if (x + width > 0) ctx.drawImage(image!, x, y);
       return;
     }
     if (x > view.width || x + width < 0) return;
     const rush = fast ? clamp((this.speed - 0.35) * 1.4) : 0;
+    const gone = streaks ? this.streaking(layer) : 0;
+    const { globalAlpha } = ctx;
     if (rush < 1) ctx.drawImage(image!, x, y);
-    if (!rush) return;
-    ctx.globalAlpha *= rush;
-    ctx.drawImage(fast!, x, y);
+    ctx.globalAlpha = globalAlpha * rush;
+    if (rush && gone < 1) ctx.drawImage(fast!, x, y);
+    if (!gone) return;
+    ctx.globalAlpha = globalAlpha * gone;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(streaks!, x, y, width, height);
   }
 
   /** Paints on a spare canvas first, then puts that on the screen. */

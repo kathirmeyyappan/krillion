@@ -64,7 +64,7 @@ export class Cast {
     const [seated, drive, after] = [journey.seated(t), journey.drive(t), journey.after(t)];
     const [km, up] = journey.at(t);
     const middle = snap(x - ride.seat[0] + (km - journey.km(t)) * KM);
-    const moment = { view: { ...view, time: t }, x: middle, y: y - up, path: { km: (time: number) => journey.at(time)[0] }, drive, seated, after, you: Boolean(actor.you) };
+    const moment = { view: { ...view, time: t }, x: middle, y: y - up, path: { km: (time: number) => journey.at(time)[0] - journey.km(time) + journey.road(time) }, drive, driving: journey.driving(t), seated, after, you: Boolean(actor.you) };
     const person = () => {
       if (seated === 1) return;
       const jump = seated ? ride.climb(seated) : leap;

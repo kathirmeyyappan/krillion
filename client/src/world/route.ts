@@ -2,9 +2,6 @@ import { BIOME_KM, load, type Biome } from './biome';
 import { biomes } from './biomes';
 import { hash } from './pixels';
 
-/** The road starts this far into its first biome, so its beginning is never on screen. */
-const START = 1.2;
-
 /** The order of biomes for a room. Everyone with the same seed drives the same road. */
 export class Route {
   private readonly order: number[] = [];
@@ -13,9 +10,9 @@ export class Route {
   constructor(readonly seed: number) {}
 
   /** Which stretch of road a distance is on. */
-  static stretch = (km: number) => Math.max(0, Math.floor((km + START) / BIOME_KM));
+  static stretch = (km: number) => Math.max(0, Math.floor(km / BIOME_KM));
   /** The distance a stretch begins at. */
-  static start = (stretch: number) => stretch * BIOME_KM - START;
+  static start = (stretch: number) => stretch * BIOME_KM;
 
   private kind(stretch: number) {
     while (this.order.length <= stretch) {

@@ -54,6 +54,8 @@ export class Stage {
   private podium?: Podium;
   private warming = false;
   private began = 0;
+  /** How much scenery had gone by when the journeys began. */
+  private from = 0;
   private time = 0;
 
   constructor(canvas: HTMLCanvasElement, seed: number, hud?: Hud) {
@@ -96,12 +98,12 @@ export class Stage {
   /** You drive on forever. */
   roam(speed: number) {
     for (const { name } of this.actors) this.journeys.set(name, new Roam(this.world.km, speed, RIDES[0]));
-    this.began = this.time;
+    [this.began, this.from] = [this.time, this.world.road];
   }
 
   /** Everyone sets off at once, each in their own ride. */
   go() {
-    this.began = this.time;
+    [this.began, this.from] = [this.time, this.world.road];
     this.actors = this.actors.map((actor) => {
       if (actor.gained) this.journeys.set(actor.name, new Outing(actor.km, actor.gained, actor.ride));
       return { ...actor, km: actor.km + actor.gained, gained: 0 };
@@ -131,17 +133,22 @@ export class Stage {
       const journey = journeys.get(you.name);
       const seated = journey?.seated(t) ?? 0;
       const [drive, ride] = [journey?.drive(t) ?? 0, seated === 1 ? journey?.ride : undefined];
-      world.km = this.km(you, t);
-      world.speed = journey ? (journey.km(t + 0.03) - journey.km(t - 0.03)) / 0.06 : 0;
+      const km = this.km(you, t);
+      if (!journey && Math.abs(km - world.km) > 0.01) world.jump(km);
+      const speed = journey ? (journey.km(t + 0.03) - journey.km(t - 0.03)) / 0.06 : 0;
+      world.km = km;
+      world.rush = journey instanceof Outing ? (journey.ride?.rush ?? 1) : 1;
+      world.speed = speed * world.rush;
+      if (journey) world.road = this.from + journey.road(t);
       world.shake = ride?.shake?.(t, drive) ?? 0;
       world.warp = ride?.warp?.(drive) ?? 0;
-      if (!(journey instanceof Roam)) this.listen(journey, t, world.speed);
+      if (!(journey instanceof Roam)) this.listen(journey, t, speed);
       world.place += ((this.podium ? 0.5 : (ride?.place ?? 0.22)) - world.place) * (1 - Math.exp(-dt * 2.6));
     }
     world.covered += (this.cover - world.covered) * (1 - Math.exp(-dt * 9));
     world.cast = (view) => this.perform(view, t);
     world.draw(this.time);
-    document.documentElement.style.setProperty('--contrast', world.route.contrast(Route.stretch(world.km)));
+    document.documentElement.style.setProperty('--contrast', world.route.contrast(world.stretch));
     this.hud?.update(actors.map((actor) => ({ ...actor, km: this.km(actor, t) })), world.route);
     for (const [name, journey] of journeys) if (journey instanceof Outing && t > journey.over) journeys.delete(name);
     requestAnimationFrame(this.step);

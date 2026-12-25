@@ -7,6 +7,10 @@ export interface Journey {
   /** Not there when they stay where they are. */
   ride?: Ride;
   km: (time: number) => number;
+  /** Kilometres of scenery gone by. */
+  road: (time: number) => number;
+  /** Seconds since they set off. Below 0 until then. */
+  driving: (time: number) => number;
   /** From 0 on foot to 1 on board. */
   seated: (time: number) => number;
   /** Where the ride is: kilometres along the road, and pixels above it. */
@@ -22,7 +26,7 @@ export class Roam implements Journey {
   private readonly trip: Trip;
 
   constructor(
-    from: number,
+    private readonly from: number,
     speed: number,
     readonly ride: Ride,
   ) {
@@ -30,6 +34,8 @@ export class Roam implements Journey {
   }
 
   km = (time: number) => this.trip.km(time);
+  road = (time: number) => this.km(time) - this.from;
+  driving = (time: number) => time;
   seated = () => 1;
   at = (time: number): Point => [this.km(time), 0];
   drive = () => 0;
@@ -61,6 +67,8 @@ export class Outing implements Journey {
   }
 
   km = (time: number) => this.trip.km(time - this.start);
+  road = (time: number) => (this.km(time) - this.from) * (this.ride?.rush ?? 1);
+  driving = (time: number) => time - this.start;
   seated = (time: number) => (this.ride ? clamp((time - COME) / this.board) - clamp(1 - (this.done - time) / this.board) : 0);
   drive = (time: number) => clamp((time - this.start) / this.trip.seconds);
   after = (time: number) => time - this.done;

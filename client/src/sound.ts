@@ -116,10 +116,16 @@ const SOUNDS = {
   honk: () => {
     for (const at of [0, 0.19]) for (const pitch of [415, 523]) note(pitch, { at, long: 0.13, loud: 0.13, shape: 'sawtooth' });
   },
-  whoosh: () => {
-    hiss(300, 7000, { long: 0.9, loud: 0.55 });
-    note(70, { long: 0.9, loud: 0.25, to: 420, shape: 'sawtooth' });
-    note(110, { long: 1.1, loud: 0.6, to: 36, shape: 'sine' });
+  charge: () => {
+    hiss(200, 5000, { long: 0.9, loud: 0.25 });
+    note(60, { long: 0.9, loud: 0.3, to: 480, shape: 'sawtooth' });
+    note(120, { long: 0.9, loud: 0.2, to: 1900, shape: 'sine' });
+  },
+  blast: () => {
+    hiss(9000, 140, { long: 2, loud: 1 });
+    note(190, { long: 1.6, loud: 1.2, to: 27, shape: 'sine' });
+    note(95, { long: 0.8, loud: 0.4, to: 32, shape: 'sawtooth' });
+    note(1400, { long: 0.5, loud: 0.12, to: 90, shape: 'square' });
   },
   beam: () => {
     for (let i = 0; i < 12; i++) note(500 * 1.122 ** i, { at: i * 0.075, long: 0.16, loud: 0.12, to: 560 * 1.122 ** i, shape: 'sine' });

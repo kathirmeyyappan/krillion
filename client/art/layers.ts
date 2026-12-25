@@ -1,4 +1,4 @@
-import { BIOME_KM, EDGE, KM, NEAR, type Place } from '../src/world/biome';
+import { LAP_KM, EDGE, KM, NEAR, type Place } from '../src/world/biome';
 import { Art, fbm, noise, shade, smooth, type Look, type Point, type Rgb } from '../src/world/pixels';
 
 /** A finished layer: its picture, where it goes, and named spots for live things to sit on. */
@@ -10,8 +10,8 @@ export type Paint = (art: Art, mark: (name: string, x: number, y: number) => voi
 
 /** Far layers repeat every this many pixels. */
 export const STRIP = 1920;
-/** Near layers are as long as the biome, plus a border at both ends. */
-export const long = (depth: number) => (depth < NEAR ? STRIP : Math.round(BIOME_KM * KM * depth + EDGE * 2));
+/** Near layers are as long as a lap, plus a border at both ends. */
+export const long = (depth: number) => (depth < NEAR ? STRIP : Math.round(LAP_KM * KM * depth + EDGE * 2));
 
 /** Which parts of a border belong to the next biome. Just above ground whole columns switch, so grass keeps its roots. */
 const taken = (x: number, up: boolean, y: number) => {
@@ -38,14 +38,14 @@ function finish(art: Art, look: Look, paint: Paint) {
   return { art, marks };
 }
 
-/** Paints a layer across the whole biome in greys, then colours it. `shore` is for water and lava. */
+/** Paints a layer across a whole lap in greys, then colours it. `shore` is for water and lava. */
 export function strip(depth: number, height: number, look: Look, paint: Paint, { shore = false, ...place }: Partial<Place> & { shore?: boolean } = {}): Painting {
   const done = finish(new Art(long(depth), height, depth < NEAR), look, paint);
   if (depth >= NEAR) cut(done.art, place.hangs ? 0 : height - (place.drop ?? 0), shore);
   return { depth, ...place, ...done };
 }
 
-/** One thing that stands in one place, `at` kilometres into the biome. */
+/** One thing that stands in one place, `at` kilometres into a lap. */
 export const prop = (depth: number, at: number, [width, height]: Point, look: Look, paint: Paint, place: Partial<Place> = {}): Painting => ({
   depth,
   at,
