@@ -1,10 +1,13 @@
 import { Cast, pose } from './cast';
 import type { Hud, Racer } from './hud';
+import { label } from './labels';
+import { Podium } from './podium';
+import { hum, play } from './sound';
 import { KM, type View } from './world/biome';
 import { bubble, type Feeling } from './world/bubble';
 import type { Mood } from './world/characters';
-import { clamp } from './world/pixels';
-import { Outing, Roam, tractor, type Journey, type Ride } from './world/rides';
+import { clamp, lerp } from './world/pixels';
+import { Outing, Roam, tractor, type Beat, type Journey, type Ride } from './world/rides';
 import { Route } from './world/route';
 import { World } from './world/world';
 
@@ -24,6 +27,7 @@ interface Remark {
   began: number;
   /** When whoever said it left the screen. */
   left?: number;
+  y?: number;
 }
 
 /** The road with everyone on it. Knows who they are and where they are going, but not why. */
@@ -45,6 +49,9 @@ export class Stage {
   private readonly sides = new Map<string, number>();
   private readonly remarks = new Map<string, Remark>();
   private readonly bubbles = new Map<string, HTMLCanvasElement>();
+  /** Your ride a frame ago. */
+  private last?: Beat;
+  private podium?: Podium;
   private began = 0;
   private time = 0;
 
@@ -55,7 +62,9 @@ export class Stage {
     this.hud = hud;
     canvas.onpointerdown = ({ clientX }) => {
       const [name] = [...this.seen].find(([, at]) => Math.abs(at * canvas.clientWidth - clientX) < 40) ?? [];
-      if (name) this.leap(name);
+      if (!name) return;
+      this.leap(name);
+      play('pop');
     };
     requestAnimationFrame(this.step);
   }
@@ -100,6 +109,14 @@ export class Stage {
     this.sides.clear();
   }
 
+  /** Everyone meets at a podium, or goes back to the road. */
+  celebrate(yes: boolean) {
+    this.podium = yes ? new Podium([...this.actors].sort((a, b) => b.km - a.km)) : undefined;
+    if (!yes) return;
+    this.journeys.clear();
+    this.began = this.time;
+  }
+
   private km({ name, km }: Actor, t: number) {
     return this.journeys.get(name)?.km(t) ?? km;
   }
@@ -118,7 +135,8 @@ export class Stage {
       world.speed = journey ? (journey.km(t + 0.03) - journey.km(t - 0.03)) / 0.06 : 0;
       world.shake = ride?.shake?.(t, drive) ?? 0;
       world.warp = ride?.warp?.(drive) ?? 0;
-      world.place += ((ride?.place ?? 0.22) - world.place) * (1 - Math.exp(-dt * 2.6));
+      if (!(journey instanceof Roam)) this.listen(journey, t, world.speed);
+      world.place += ((this.podium ? 0.5 : (ride?.place ?? 0.22)) - world.place) * (1 - Math.exp(-dt * 2.6));
     }
     world.covered += (this.cover - world.covered) * (1 - Math.exp(-dt * 9));
     world.cast = (view) => this.perform(view, t);
@@ -129,8 +147,20 @@ export class Stage {
     requestAnimationFrame(this.step);
   };
 
+  /** Your own ride, out loud. */
+  private listen(journey: Journey | undefined, time: number, speed: number) {
+    const ride = journey?.ride;
+    const now = journey && { time, drive: journey.drive(time), seated: journey.seated(time), after: journey.after(time) };
+    hum(ride && !ride.gone?.(now!.after) ? ride.id : undefined, speed);
+    const cue = this.last && now && this.last.time < time && ride?.cue?.(this.last, now);
+    if (cue) play(cue);
+    this.last = now;
+  }
+
   private perform(view: View, t: number) {
-    const { width, snap } = view;
+    const { width, ground, snap } = view;
+    this.seen.clear();
+    if (this.podium) return this.podium.draw(view, this.cast, t, (name) => this.airborne(name), (name, x) => this.seen.set(name, x / width));
     const you = this.actors.find((actor) => actor.you);
     if (!you) return;
     const middle = snap(width * this.world.place);
@@ -145,17 +175,18 @@ export class Stage {
       effects: false,
     }));
 
-    this.seen.clear();
     const near = parts.filter(({ x }) => x > -260 && x < width + 200).sort((a, b) => Math.abs(a.x - middle) - Math.abs(b.x - middle));
     near.forEach((part, i) => (part.effects = i < EFFECTS));
     // You are in front
-    for (const part of near.reverse()) {
+    for (const part of [...near].reverse()) {
       this.cast.draw(view, part);
       this.seen.set(part.actor.name, part.x / width);
     }
-    parts.slice(1).forEach(({ actor, x }, i) => {
+    const heads = parts.map((part) => ({ ...part, y: ground - this.cast.top(part) }));
+    label(view, heads.filter(({ actor }) => actor !== you).sort((a, b) => Math.abs(a.x - middle) - Math.abs(b.x - middle)));
+    heads.slice(1).forEach(({ actor, x, y }, i) => {
       if (this.journeys.size) this.notice(actor.name, (this.km(actor, t) - this.world.km) * KM, x - middle);
-      this.remark(view, actor, x, i);
+      this.remark(view, actor, x, y - 14, i);
     });
   }
 
@@ -166,10 +197,11 @@ export class Stage {
     this.sides.set(name, side);
     if (before === undefined || before === side || !side) return;
     this.remarks.set(name, { feeling: side > 0 ? 'love' : 'grump', began: this.time });
+    play(side > 0 ? 'love' : 'grump');
   }
 
   /** A bubble follows whoever said it, and waits a second at the edge of the screen once they are gone. */
-  private remark({ ctx, width, ground, snap }: View, { name, colour }: Actor, x: number, lane: number) {
+  private remark({ ctx, width, ground, snap }: View, { name, colour }: Actor, x: number, over: number, lane: number) {
     const remark = this.remarks.get(name);
     if (!remark) return;
     const at = clamp(x, 22, width - 22);
@@ -182,7 +214,9 @@ export class Stage {
     const picture = this.bubbles.get(key)!;
     const size = Math.min(1, age / 0.12) * (1 + 0.25 * Math.max(0, 1 - Math.abs(age - 0.14) / 0.1));
     const shiver = remark.feeling === 'grump' ? Math.sin(this.time * 60) : 0;
-    const y = ground - 74 - (lane % 4) * 36 + Math.sin(this.time * 5 + lane) * 2;
+    const wanted = remark.left ? ground - 80 - (lane % 4) * 36 : over;
+    remark.y = lerp(remark.y ?? wanted, wanted, 0.2);
+    const y = remark.y + Math.sin(this.time * 5 + lane) * 2;
     ctx.drawImage(picture, snap(at + shiver - (picture.width / 2) * size), snap(y - picture.height * size), picture.width * size, picture.height * size);
   }
 }

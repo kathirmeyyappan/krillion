@@ -25,6 +25,17 @@ export interface Moment {
   you: boolean;
 }
 
+/** Noises a ride makes. */
+export type Cue = 'bang' | 'boom' | 'honk' | 'whoosh' | 'beam';
+
+/** How far along an outing is. */
+export interface Beat {
+  time: number;
+  drive: number;
+  seated: number;
+  after: number;
+}
+
 export interface Ride {
   id: string;
   frames: number;
@@ -61,6 +72,8 @@ export interface Ride {
   shake?: (time: number, drive: number) => number;
   /** How far the view stretches at the edges, 0–1. */
   warp?: (drive: number) => number;
+  /** What there is to hear between one frame and the next. */
+  cue?: (was: Beat, now: Beat) => Cue | undefined;
   /** Nothing left to draw. */
   gone?: (after: number) => boolean;
 }

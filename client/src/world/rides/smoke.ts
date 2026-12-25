@@ -25,7 +25,7 @@ export const STEAM = cloud(['#8b95a6', '#b4bdc9', '#dfe5ea', '#ffffff']);
 export const FIRE = cloud(['#8a1f14', '#e0511f', '#ffa03c', '#ffe9a0']);
 
 /** When the engine coughs. */
-const GAP = 1.55;
+export const GAP = 1.55;
 /** 0–1 just after a backfire, else 0. */
 export const backfire = (time: number) => clamp(1 - (time % GAP) / 0.22) * (time > GAP ? 1 : 0);
 

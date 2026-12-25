@@ -4,6 +4,7 @@ import { badge, Hud } from './hud';
 import { Stage, type Actor } from './stage';
 import { characters, type Mood } from './world/characters';
 import { ride } from './world/rides';
+import { isMuted, mute, play } from './sound';
 
 const HOME_URL = 'https://kathirm.com/krillion/';
 /** The same as on the server. */
@@ -21,7 +22,7 @@ interface Player {
 }
 
 interface State {
-  phase: 'waiting' | 'question' | 'reveal' | 'finished';
+  phase: 'waiting' | 'ready' | 'question' | 'reveal' | 'finished';
   you: string;
   host: string;
   seed: number;
@@ -39,7 +40,7 @@ const room = new URLSearchParams(location.search).get('room')!;
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const panel = find('.panel');
 const [timer, count, clock, title, locked, note] = ['#timer', '#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
-const [crew, board, lost, start, invite] = ['#crew', '#board', '#lost', '#start', '#invite'].map((id) => find(id));
+const [crew, board, caption, go, lost, start, invite, sound] = ['#crew', '#board', '#caption', '#go', '#lost', '#start', '#invite', '#mute'].map((id) => find(id));
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
@@ -48,6 +49,7 @@ let state: State | undefined;
 let stage: Stage;
 let ticking: number;
 let calming: number;
+let ending: number;
 
 const paint = document.createElement('canvas').getContext('2d')!;
 /** Far apart for people who joined one after another, and never the same twice. */
@@ -58,6 +60,7 @@ const colour = (i: number) => {
 
 const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
 const km = (metres: number) => `${(metres / 1000).toFixed(1)} km`;
+const ordinal = (place: number) => place + { one: 'st', two: 'nd', few: 'rd', other: 'th', many: 'th', zero: 'th' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(place)];
 const list = (names: string[]) => new Intl.ListFormat('en').format(names);
 
 /** Everyone on the road. While `held`, they are still where they were before this question. */
@@ -93,11 +96,12 @@ function row(actor: Actor, detail: string, distance: string) {
 }
 
 /** Best on top, turning up from the bottom. */
-function rank(rows: [by: number, row: HTMLElement][]) {
+function rank(heading: string, rows: [by: number, row: HTMLElement][], seconds = 2.4) {
   const sorted = rows.sort(([a], [b]) => b - a).map(([, item]) => item);
-  const gap = Math.min(0.35, 2.4 / sorted.length);
+  const gap = Math.min(0.35, seconds / sorted.length);
   sorted.forEach((item, i) => item.style.setProperty('--delay', `${(sorted.length - 1 - i) * gap}s`));
-  board.replaceChildren(...sorted);
+  board.querySelector('h2')!.textContent = heading;
+  board.querySelector('ol')!.replaceChildren(...sorted);
   board.hidden = false;
 }
 
@@ -107,10 +111,28 @@ function countDown({ seconds, remaining }: State) {
   timer.animate({ scale: [`${remaining / seconds} 1`, '0 1'] }, { duration: remaining * 1000, fill: 'forwards' });
   const tick = () => {
     const left = Math.max(0, Math.ceil((ends - performance.now()) / 1000));
+    if (clock.textContent === String(left)) return;
     clock.textContent = String(left);
     panel.classList.toggle('late', left <= 5);
+    if (left && left <= 5) play('tick');
   };
   ticking = setInterval(tick, 200);
+  tick();
+}
+
+/** 3, 2, 1. */
+function getSet({ remaining }: State) {
+  const ends = performance.now() + remaining * 1000;
+  const tick = () => {
+    const left = Math.max(1, Math.ceil((ends - performance.now()) / 1000));
+    if (left > 3 || go.textContent === String(left)) return;
+    go.textContent = String(left);
+    go.animate({ scale: ['1.9', '1'], opacity: [0, 1] }, { duration: 260, easing: 'cubic-bezier(0.3, 1.8, 0.6, 1)' });
+    stage.leap(state!.you, 16);
+    play('count');
+  };
+  go.textContent = '';
+  ticking = setInterval(tick, 50);
   tick();
 }
 
@@ -119,6 +141,7 @@ async function reveal(now: State) {
   const everyone = (stage.actors = actors(now, true));
   const answers = now.players.map(({ answer }) => answer);
   rank(
+    now.prompt!,
     now.players.map(({ answer, gained }, i) => {
       const same = answers.filter((other) => other === answer).length;
       const detail = answer ? answer + (same > 1 ? ` · split ${same} ways` : '') : 'No answer';
@@ -127,11 +150,18 @@ async function reveal(now: State) {
   );
   const gained = everyone.find(({ you }) => you)!.gained;
   react(gained ? 'happy' : 'sad', gained ? RESULTS_SECONDS : 60);
+  play(gained ? 'end' : 'aww');
   stage.warm();
   await wait(RESULTS_SECONDS);
   if (state!.phase !== 'reveal') return;
   board.hidden = true;
+  if (now.playing && everyone.some(({ gained }) => gained)) say(gained ? `You're going ${gained.toFixed(1)} km further` : 'No answer, so no ride this time');
   stage.go();
+}
+
+function say(text: string) {
+  caption.textContent = text;
+  caption.hidden = false;
 }
 
 function render(next: State) {
@@ -151,6 +181,11 @@ function render(next: State) {
   const everyone = (stage.actors = actors(next));
   stage.ready(you.depth / 1000 + 9);
   clearInterval(ticking);
+  if (fresh) {
+    clearTimeout(ending);
+    note.hidden = false;
+  }
+  if (fresh) clock.textContent = '';
 
   panel.hidden = phase === 'reveal';
   panel.classList.remove('late');
@@ -160,17 +195,22 @@ function render(next: State) {
   crew.hidden = invite.hidden = phase !== 'waiting';
   start.hidden = !host || !['waiting', 'finished'].includes(phase);
   start.textContent = phase === 'finished' ? 'Play again' : 'Start';
-  if (fresh) board.hidden = true;
+  go.hidden = phase !== 'ready';
+  if (fresh) board.hidden = caption.hidden = true;
   if (fresh || !guessing) note.textContent = '';
 
   for (const { name, locked } of players) {
     const was = before?.players.find((player) => player.name === name);
-    if (before && (!was || (phase === 'question' && locked && !was.locked))) stage.leap(name, 34);
+    if (before && (!was || (phase === 'question' && locked && !was.locked))) {
+      stage.leap(name, 34);
+      play(name === next.you ? 'lock' : 'pop');
+    }
   }
 
   if (phase === 'waiting') {
     count.textContent = `Room ${room}`;
     title.textContent = host ? "Start when everyone's here" : `Waiting for ${next.host} to start`;
+    note.textContent = 'Everyone gets the same question. The fewer people who would say your answer, the further it takes you.';
     crew.replaceChildren(
       ...everyone.map((actor, i) => {
         const item = document.createElement('li');
@@ -181,40 +221,61 @@ function render(next: State) {
     );
   }
 
+  if (phase === 'ready') {
+    getSet(next);
+    count.textContent = `Question ${number} of ${next.questions}`;
+    title.textContent = number > 1 ? 'Next question in' : 'First question in';
+    note.textContent = `Everyone answers at once. You have ${next.seconds} seconds.`;
+    if (fresh && number > 1) rank('Standings', players.map(({ depth }, i) => [depth, row(everyone[i], '', km(depth))]), 1);
+  }
+
   if (phase === 'question') {
     countDown(next);
+    if (fresh) play('go');
     if (fresh) title.animate({ opacity: [0, 1], translate: ['0 14px', '0'] }, { duration: 260, easing: 'ease-out' });
-    count.textContent = `${number} / ${next.questions}`;
+    count.textContent = `Question ${number} of ${next.questions}`;
     title.textContent = next.prompt;
     if (!next.playing) note.textContent = "You're in from the next question";
     if (you.locked) {
       const thinking = players.filter(({ locked, connected }) => connected && !locked).map(({ name }) => name);
       locked.textContent = you.answer;
       if (!before?.players.find(({ name }) => name === next.you)?.locked) react('happy', 2.4);
-      note.textContent = `Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
+      note.textContent = `Locked in! Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
     } else if (fresh && guessing) {
       stage.mood = undefined;
+      note.textContent = 'Think of one nobody else will. Wrong guesses are free.';
       form.classList.remove('sent');
       guess.value = '';
       guess.focus({ preventScroll: true });
     }
   }
 
-  if (phase === 'reveal' && before) reveal(next);
+  if (phase === 'reveal') {
+    if (before) reveal(next);
+    else say("You're in from the next question");
+  }
+
+  if (fresh) stage.celebrate(phase === 'finished');
 
   if (phase === 'finished') {
     const best = Math.max(...players.map(({ depth }) => depth));
     const winners = players.filter(({ depth }) => depth === best).map(({ name }) => name);
     count.textContent = 'The end';
-    title.textContent = `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`;
-    if (!host) note.textContent = `${next.host} can start another`;
+    const place = players.filter(({ depth }) => depth > you.depth).length + 1;
+    note.textContent = `You came ${ordinal(place)} with ${km(you.depth)}${host ? '' : `. ${next.host} can start another game`}`;
     if (!fresh) return;
-    rank(players.map(({ depth }, i) => [depth, row(everyone[i], '', km(depth))]));
-    react(you.depth === best ? 'happy' : 'sad', 8);
+    title.textContent = 'And the winner is…';
+    note.hidden = true;
+    ending = setTimeout(() => {
+      title.textContent = winners.length > 3 ? `A ${winners.length}-way tie!` : `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`;
+      note.hidden = false;
+      play('cheer');
+    }, 2600);
   }
 }
 
 function reject(text: string) {
+  play('wrong');
   form.classList.remove('sent');
   form.animate({ translate: ['0', '-12px', '11px', '-8px', '6px', '-3px', '0'] }, { duration: 380, easing: 'ease-out' });
   navigator.vibrate?.(60);
@@ -224,6 +285,7 @@ function reject(text: string) {
 }
 
 function suggest(text: string) {
+  play('suggest');
   form.classList.remove('sent');
   form.animate({ scale: ['1', '1.03', '1'] }, { duration: 220 });
   guess.value = text;
@@ -233,6 +295,7 @@ function suggest(text: string) {
 guess.oninput = () => {
   send({ type: 'draft', text: guess.value });
   stage.leap(state!.you, 5);
+  play('type');
 };
 
 const send = (message: object) => socket.send(JSON.stringify(message));
@@ -253,6 +316,16 @@ invite.onclick = async () => {
   invite.textContent = 'Copied!';
   setTimeout(() => (invite.textContent = 'Copy invite'), 1500);
 };
+
+board.onanimationstart = () => play('row');
+
+const showSound = () => sound.classList.toggle('muted', isMuted());
+sound.onclick = () => {
+  mute();
+  showSound();
+  play('press');
+};
+showSound();
 
 function connect() {
   socket = new WebSocket(`/ws${location.search}`);

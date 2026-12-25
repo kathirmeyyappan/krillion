@@ -106,5 +106,6 @@ export const racer: Ride = {
     ctx.globalAlpha = 1;
   },
   shake: (_, drive) => nitro(drive) * 1.6,
+  cue: (was, now) => (was.drive < 0.26 && now.drive >= 0.26 ? 'whoosh' : undefined),
   warp: nitro,
 };

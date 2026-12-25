@@ -9,4 +9,4 @@ export const ride = (metres: number): Ride => (metres < 2500 ? tractor : metres 
 
 export { tractor };
 export * from './outing';
-export type { Ride } from './ride';
+export type { Beat, Cue, Ride } from './ride';

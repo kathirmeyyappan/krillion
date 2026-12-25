@@ -102,5 +102,6 @@ export const saucer: Ride = {
     if (seated > 0 && seated < 1) beam(view, x, y - HOVER - 4, view.ground + 3, clamp(Math.sin(seated * Math.PI) * 3));
     if (drive > 0) stardust(view, path, x - 30, y - HOVER - 14);
   },
+  cue: (was, now) => ((was.seated === 0 && now.seated > 0) || (was.seated === 1 && now.seated < 1) ? 'beam' : undefined),
   warp: (drive) => smooth(clamp(drive / 0.12)) * smooth(clamp((1 - drive) / 0.15)) * 0.6,
 };

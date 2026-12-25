@@ -5,7 +5,7 @@ import { halo } from '../light';
 import { explosion } from './explosion';
 import { part } from './part';
 import { hop, rollIn, type Ride } from './ride';
-import { backfire, fumes, startled } from './smoke';
+import { backfire, fumes, GAP, startled } from './smoke';
 import { sputter } from './trip';
 
 /** Seconds between being left alone and blowing up. */
@@ -200,5 +200,9 @@ export const tractor: Ride = {
     if (after > FUSE) explosion(view, x, y, after - FUSE);
   },
   shake: (time, drive) => (drive < 1 ? backfire(time) * 1.2 : 0),
+  cue(was, now) {
+    if (was.after < FUSE && now.after >= FUSE) return 'boom';
+    if (now.after < 0 && Math.floor(was.time / GAP) < Math.floor(now.time / GAP)) return 'bang';
+  },
   gone: (after) => after > FUSE,
 };

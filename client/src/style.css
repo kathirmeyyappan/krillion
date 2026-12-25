@@ -248,6 +248,21 @@ button:disabled {
   animation: beat 1s infinite;
 }
 
+.ask {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+#go {
+  min-width: 1.2em;
+  height: 1em;
+  color: var(--contrast);
+  font: 48px/1 var(--pixel);
+  text-align: center;
+}
+
 #title {
   font: 32px/1.05 var(--body);
   text-wrap: balance;
@@ -299,16 +314,43 @@ button:disabled {
 
 #board {
   position: fixed;
+  display: grid;
+  grid-template-rows: auto 1fr;
   top: calc(112px + var(--top, 0px));
   bottom: calc(var(--cover, 0px) + 20px);
   left: 50%;
   z-index: 1;
   width: min(620px, 100vw - 24px);
+  translate: -50%;
+}
+
+#board h2 {
+  margin-bottom: 10px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+#board h2,
+#caption {
+  font: 32px/1.05 var(--body);
+  -webkit-text-stroke: 6px var(--ink);
+  paint-order: stroke fill;
+}
+
+#board ol {
   padding: 0;
   overflow: auto;
   scrollbar-width: none;
-  translate: -50%;
   list-style: none;
+}
+
+#caption {
+  position: fixed;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  inset-inline: 16px;
+  z-index: 1;
+  text-align: center;
+  animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.6, 1);
 }
 
 #board li {
@@ -358,6 +400,27 @@ button:disabled {
   font: 14px var(--pixel);
 }
 
+#mute {
+  position: fixed;
+  top: calc(104px + var(--top, 0px));
+  left: 24px;
+  z-index: 2;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+}
+
+#mute svg {
+  display: block;
+  width: 24px;
+  fill: currentColor;
+}
+
+#mute:not(.muted) .off,
+#mute.muted .on {
+  display: none;
+}
+
 #lost {
   position: fixed;
   top: 50%;
@@ -385,7 +448,24 @@ button:disabled {
   }
 }
 
+@media (max-width: 899px) {
+  #mute {
+    top: calc(74px + var(--top, 0px));
+    left: 12px;
+    height: 34px;
+  }
+
+  #mute svg {
+    width: 19px;
+  }
+}
+
 @media (min-width: 900px) {
+  #board h2,
+  #caption {
+    font-size: 40px;
+  }
+
   #board b {
     font-size: 18px;
   }

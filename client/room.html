@@ -9,11 +9,18 @@
   </head>
   <body>
     <canvas></canvas>
-    <ol id="board" hidden></ol>
+    <button id="mute" class="quiet" aria-label="Sound">
+      <svg viewBox="0 0 12 10" shape-rendering="crispEdges"><path d="M0 3h2v4H0zM2 2h2v6H2zM4 0h2v10H4z" /><path class="on" d="M7 3h1v4H7zM9 1h1v8H9z" /><path class="off" d="M7 3h1v1H7zM11 3h1v1h-1zM8 4h1v1H8zM10 4h1v1h-1zM9 5h1v1H9zM8 6h1v1H8zM10 6h1v1h-1zM7 7h1v1H7zM11 7h1v1h-1z" /></svg>
+    </button>
+    <section id="board" hidden>
+      <h2></h2>
+      <ol></ol>
+    </section>
+    <p id="caption" hidden></p>
     <section class="panel" hidden>
       <div id="timer"></div>
       <div class="top"><span id="count"></span><span id="clock"></span></div>
-      <h2 id="title"></h2>
+      <div class="ask"><h2 id="title"></h2><b id="go"></b></div>
       <form id="guess" class="join">
         <input placeholder="Your answer" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" />
         <button>Go</button>

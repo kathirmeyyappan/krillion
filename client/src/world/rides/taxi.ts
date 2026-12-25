@@ -8,6 +8,8 @@ import { wheel } from './wheel';
 
 const [WIDTH, HEIGHT, ROAD, MIDDLE] = [150, 82, 74, 74];
 const FRAMES = 10;
+/** When it beeps at whoever is waiting. */
+const HELLO = 1.1;
 const PAINT: Look = { ramp: ['#5a2a10', '#a35a14', '#e09a22', '#ffc53a', '#ffe07a', '#fff4c0'] };
 const CHROME: Look = { ramp: ['#2b2a3a', '#5d6076', '#a4a9bd', '#e8ecf5'] };
 const GLASS: Look = { ramp: ['#141a30', '#22304f', '#3a5478', '#7fb0c8'] };
@@ -84,8 +86,9 @@ export const taxi: Ride = {
     halo(view.ctx, x - 1, y - 67, 26, '#ffe27a', 0.5);
   },
   over({ view: { ctx, time }, x, y, after }) {
-    const beeping = (after > 0 ? after : time - 1.1) * 5;
+    const beeping = (after > 0 ? after : time - HELLO) * 5;
     if (beeping > 0 && beeping < 3 && beeping % 1.5 < 0.9) beep(ctx, x + 72, y - 34);
   },
+  cue: (was, now) => ((was.time < HELLO && now.time >= HELLO) || (was.after < 0 && now.after >= 0) ? 'honk' : undefined),
   shake: (time) => clamp(hash(Math.floor(time * 3)) - 0.9) * 4,
 };

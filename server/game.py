@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 import prompts
 
+READY_SECONDS = 5
 RESULTS_SECONDS = 5
 # Has to outlast `Outing` in the client
 RIDE_SECONDS = 8.5
@@ -36,7 +37,7 @@ class Room:
     seconds: int
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
-    phase: Literal["waiting", "question", "reveal", "finished"] = "waiting"
+    phase: Literal["waiting", "ready", "question", "reveal", "finished"] = "waiting"
     number: int = 0
     prompt: prompts.Prompt | None = None
     deadline: float = 0
@@ -52,10 +53,17 @@ class Room:
             player.depth = 0
         for self.number, file in enumerate(random.sample(prompts.FILES, self.questions), 1):
             self.prompt = await asyncio.to_thread(prompts.load, file)
+            await self.ready()
             await self.ask()
             await self.reveal()
         self.phase = "finished"
         await self.broadcast()
+
+    async def ready(self):
+        self.deadline = time.monotonic() + READY_SECONDS
+        self.phase = "ready"
+        await self.broadcast()
+        await asyncio.sleep(READY_SECONDS)
 
     async def ask(self):
         for player in self.players.values():
@@ -123,7 +131,7 @@ class Room:
             "seed": self.seed,
             "number": self.number,
             "questions": self.questions,
-            "prompt": self.prompt.text if self.prompt else None,
+            "prompt": self.prompt.text if self.prompt and self.phase != "ready" else None,
             "seconds": self.seconds,
             "remaining": max(0, self.deadline - time.monotonic()),
             "playing": viewer.playing,

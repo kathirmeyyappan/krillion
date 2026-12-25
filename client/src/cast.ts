@@ -2,7 +2,7 @@ import type { Racer } from './hud';
 import { KM, type View } from './world/biome';
 import { frame, FLOOR, idle, still, X, type Character, type Mood, type Motion } from './world/characters';
 import { halo } from './world/light';
-import { mod } from './world/pixels';
+import { lerp, mod } from './world/pixels';
 import type { Journey, Ride } from './world/rides';
 import type { World } from './world/world';
 
@@ -11,6 +11,9 @@ const LOOP = 14.4;
 const STEPS = 15;
 const KEPT = 1200;
 const JUMP: Motion = { ...still, mood: 'happy', squash: -0.12, arms: [1.6, 1.6], drag: [0, -1.5], look: [1, 0] };
+
+/** From someone's feet to just over their head. */
+export const HEAD = 62;
 
 export interface Part {
   actor: Racer;
@@ -43,7 +46,7 @@ export class Cast {
     const { ctx, ground, snap } = view;
     const y = ground + 3;
     const ride = journey?.ride;
-    if (!journey || !ride) return this.stand(view, actor.character, x, y - leap, pose);
+    if (!journey || !ride) return this.stand(view, actor.character, x, y, pose, leap);
 
     const [seated, drive, after] = [journey.seated(t), journey.drive(t), journey.after(t)];
     const [km, up] = journey.at(t);
@@ -52,7 +55,7 @@ export class Cast {
     const person = () => {
       if (seated === 1) return;
       const jump = seated ? ride.climb(seated) : leap;
-      this.stand(view, actor.character, x, y - jump, jump > 8 ? JUMP : pose);
+      this.stand(view, actor.character, x, y, jump > 8 ? JUMP : pose, jump);
     };
 
     if (effects) ride.under?.(moment);
@@ -67,6 +70,13 @@ export class Cast {
     if (effects) ride.over?.(moment);
   }
 
+  /** How high the top of someone is, wherever they are sitting. */
+  top({ leap, journey, t }: Part) {
+    const ride = journey?.ride;
+    if (!ride) return HEAD + leap;
+    return lerp(HEAD + leap, ride.base[1] + journey.at(t)[1], journey.seated(t));
+  }
+
   /** Draws a ride before it is needed, a little at a time. */
   async warm(ride: Ride, character: Character) {
     for (const mood of [undefined, ...ride.moods]) {
@@ -77,10 +87,11 @@ export class Cast {
     }
   }
 
-  private stand({ ctx, snap, ground }: View, character: Character, x: number, y: number, motion: Motion) {
-    const up = ground + 3 - y;
+  /** `up` is how far off the floor they are. */
+  stand({ ctx, snap }: View, character: Character, x: number, floor: number, motion: Motion, up = 0) {
+    const y = floor - up;
     ctx.fillStyle = 'rgba(4,8,16,.5)';
-    if (up < 40) ctx.fillRect(x - 12 + up / 8, ground + 2, 24 - up / 4, 3);
+    if (up < 40) ctx.fillRect(x - 12 + up / 8, floor - 1, 24 - up / 4, 3);
     if (character.glow) halo(ctx, x, y - 28, 60, character.glow, 0.4);
     const key = motion === JUMP ? 'jump' : motion.time.toFixed(2) + motion.mood;
     ctx.drawImage(this.sprite(character.id + key, () => frame(character, motion, this.rim).canvas), x - X, snap(y - FLOOR));
