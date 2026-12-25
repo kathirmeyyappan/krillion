@@ -101,6 +101,7 @@ export const racer: Ride = {
   },
   shake: (_, drive) => (drive > 0 && drive < NITRO ? 0.8 : nitro(drive) * (2 + 5 * clamp(1 - (drive - NITRO) / 0.1))),
   cue(was, now) {
+    if (!was.drive && now.drive) return 'skid';
     if (was.drive < NITRO && now.drive >= NITRO) return 'blast';
     if (was.drive < 0.86 && now.drive >= 0.86) return 'pops';
   },

@@ -27,9 +27,10 @@ The client, from the outside in:
 
 - `room.ts` turns the server's state into the panel at the bottom and the board of answers.
 - `stage.ts` puts everyone on the road and sends them on their rides. `cast.ts` draws them, `labels.ts` their names, and `podium.ts` the end of a game.
-- `hud.ts` is the line at the top and the standings. `sound.ts` makes every sound in code, so there are no audio files.
+- `hud.ts` is the line at the top and the standings. `sound.ts` plays the clips in `client/public/sounds/`: real recordings, cut down to 8 bits at 11 kHz. Engines are loops that speed up.
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
+- Every clip's source and licence is in `client/public/sounds/CREDITS.md`. Add a line for each new one.
 
 Everyone in a room has the same `seed`, so they drive through the same biomes in the same order. A biome lasts 5 km. Its 3 km of scenery go round again until then, and faster rides go through them faster (`rush`), while other players still go by at the real distance.
 
@@ -93,4 +94,5 @@ What Kathir has said:
 - Everything reacts, such as the box shaking on a wrong answer.
 - Expressions only change for a reason, such as wide eyes on a boost.
 - Every vehicle has its own sound, with plenty of bass. You only hear your own, one clear sound at a time, and it follows what you see. The race car idles until it moves, then revs like mad. The UFO makes crazy warp noises.
+- Sounds are 8-bit versions of real clips, not made up in code, and it should be obvious what each one is.
 - Characters make their own noise, or say their line, when they turn up, and everything that changes on screen makes a small one.

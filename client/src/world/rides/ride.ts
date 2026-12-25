@@ -28,7 +28,7 @@ export interface Moment {
 }
 
 /** Noises a ride makes. */
-export type Cue = 'bang' | 'boom' | 'honk' | 'blast' | 'pops' | 'descend' | 'beam' | 'warp' | 'ascend';
+export type Cue = 'bang' | 'boom' | 'honk' | 'skid' | 'blast' | 'pops' | 'descend' | 'beam' | 'warp' | 'ascend';
 
 /** How far along an outing is. */
 export interface Beat {
