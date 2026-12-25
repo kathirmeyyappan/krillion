@@ -36,8 +36,8 @@ export function foliage(art: Art, cx: number, cy: number, rx: number, ry: number
   }
 }
 
-/** An old twisted tree. */
-export function tree(art: Art, x: number, floor: number, tall: number, seed: number, light = 0.5, leaves = 1) {
+/** An old twisted tree. Its leaves can go on a picture of their own, to get other colours. */
+export function tree(art: Art, x: number, floor: number, tall: number, seed: number, light = 0.5, leaves = 1, crown = art) {
   const lean = (hash(seed, 1) - 0.5) * 0.5;
   const thick = tall * 0.09;
   const trunk = stroke(art, [x, floor], -Math.PI / 2 - lean, tall * 0.55, thick, thick * 0.55, lean * 2.4, light, seed);
@@ -67,7 +67,7 @@ export function tree(art: Art, x: number, floor: number, tall: number, seed: num
   for (const side of [-1, 0, 1]) grow(trunk.end, trunk.angle + side * 0.75, tall * 0.2, thick * 0.5, 2, seed * 7 + side + 3);
   if (!leaves) return;
   tips.sort((a, b) => b.at[1] - a.at[1]);
-  tips.forEach(({ at, size }, i) => foliage(art, at[0], at[1], size * 1.4 * leaves + 5, size * 0.62 * leaves + 3, seed + i * 13, [light * 0.1, light * 1.7]));
+  tips.forEach(({ at, size }, i) => foliage(crown, at[0], at[1], size * 1.4 * leaves + 5, size * 0.62 * leaves + 3, seed + i * 13, [light * 0.1, light * 1.7]));
 }
 
 /** Blades growing from a line, darker at the root. */
@@ -320,4 +320,10 @@ export function dripstone(art: Art, x: number, base: number, wide: number, tall:
       art.dot(x + dx, base + i * way, tone(light * (0.55 + across * 0.35 + (noise(across * 3 + 20, i / 30, 999, seed + 1) - 0.5) * 0.7 + (i % 11 < 2 ? 0.12 : 0) + t * 0.2)));
     }
   }
+}
+
+/** A sagging line between two points, calling back along the way. */
+export function sag([x0, y0]: Point, [x1, y1]: Point, drop: number, each: (x: number, y: number) => void) {
+  const steps = Math.round(Math.abs(x1 - x0));
+  for (let i = 0; i <= steps; i++) each(lerp(x0, x1, i / steps), lerp(y0, y1, i / steps) + Math.sin((i / steps) * Math.PI) * drop);
 }

@@ -116,3 +116,41 @@ export const CAVE = {
   ice: { dark: '#1c5fa0', mid: '#37a4d8', light: '#8be8f4', edge: '#f0ffff' },
   rose: { dark: '#6a2a96', mid: '#b04cc8', light: '#f08ae0', edge: '#ffeaff' },
 };
+
+export const WASTELAND = {
+  sky: ['#1c2633', '#33434c', '#5d675c', '#968a5e', '#cfa963', '#ecd08c'],
+  far: ['#7c7354', '#94845a', '#b09a63', '#d0b776'],
+  mid: ['#252a30', '#3b3d3a', '#5c5342', '#8a7148', '#bb975a'],
+  near: ['#101318', '#1e2022', '#38302c', '#604733', '#93693f', '#cfa262'],
+  earth: ['#0c0e13', '#17181b', '#2a2624', '#46382f', '#765a40', '#ab8656', '#dcbc80'],
+  rust: ['#1c1416', '#3c1f1c', '#6e3220', '#a8502a', '#d98a4a'],
+  haze: '#cdaa68',
+  rim: '#ffe6a0',
+};
+
+export const BLOSSOM = {
+  sky: ['#4a6fb4', '#7c96cc', '#b0b4de', '#dcc4de', '#f8d4cc', '#ffeccc'],
+  peak: ['#40548a', '#5c74a6', '#8c9cc4', '#cdd2e6', '#ffffff'],
+  water: ['#5478ac', '#7898c0', '#a4b4d2', '#d4c4d8', '#f6d8d4'],
+  petals: ['#b0588a', '#d67aa2', '#f0a0ba', '#fcc6d2', '#fff2f0'],
+  bark: ['#1c1428', '#34223a', '#543a4c', '#80605e', '#b89480'],
+  leaf: ['#1c3a48', '#2c5a52', '#4a8456', '#86b45c', '#d2dc80'],
+  earth: ['#140f1e', '#22182c', '#3a2a3c', '#5a4648', '#5c8a54', '#96c060', '#dce68a'],
+  red: ['#5a1428', '#9a2430', '#d83c34', '#ff7a4c'],
+  haze: '#ecc8dc',
+  rim: '#fff4dc',
+};
+
+export const REEF = {
+  sea: ['#021026', '#03224a', '#05406e', '#0a6a96', '#1e9cba', '#74dcd8', '#d4fff0'],
+  rock: ['#03142c', '#08284a', '#114766', '#2a7484', '#62b0a4'],
+  kelp: ['#052630', '#0a4442', '#1c6c4a', '#4c9c4c', '#a8cc5c'],
+  coral: [
+    ['#4a1440', '#8c245c', '#d84878', '#ff8a94', '#ffd4c4'],
+    ['#5a2418', '#a8481c', '#ee8430', '#ffc060', '#fff0b0'],
+    ['#2a1c60', '#4c349c', '#7c5cd4', '#b494f4', '#e8dcff'],
+  ],
+  sand: ['#04182c', '#0a2c44', '#164a5c', '#2f7074', '#649c88', '#aecca0', '#eef4c8'],
+  haze: '#0c6c98',
+  rim: '#b4fff0',
+};

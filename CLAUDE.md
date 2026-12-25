@@ -67,7 +67,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 ## Still needed
 
-- More biomes. There are seven of at least ten.
+- More characters. There are three.
 
 ## Design
 
