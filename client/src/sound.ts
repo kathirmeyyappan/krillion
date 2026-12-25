@@ -93,8 +93,8 @@ function hiss(from: number, to: number, { at = 0, long = 0.3, loud = 0.3 }: Note
   source.stop(start + long);
 }
 
-/** A throat. Its pitch and how open its mouth is each go through a list, evenly spread over the time it takes. */
-function sing(pitches: number[], mouth: number[], { at = 0, long = 0.4, loud = 0.4, shape = 'sawtooth' }: Note = {}, wobble = 0) {
+/** A throat. Its pitch and how open its mouth is each go through a list, evenly spread over the time it takes. Lower `bright` is more muffled. */
+function sing(pitches: number[], mouth: number[], { at = 0, long = 0.4, loud = 0.4, shape = 'sawtooth' }: Note = {}, wobble = 0, bright = 15) {
   const start = context!.currentTime + at;
   const voice = new OscillatorNode(context!, { type: shape });
   const shiver = new OscillatorNode(context!, { frequency: 5.5 });
@@ -107,7 +107,9 @@ function sing(pitches: number[], mouth: number[], { at = 0, long = 0.4, loud = 0
     vowel.frequency.setValueCurveAtTime(mouth.map((open) => open * times), start, long);
     voice.connect(vowel).connect(volume);
   }
-  volume.connect(master);
+  const lips = new BiquadFilterNode(context!, { type: 'lowpass' });
+  lips.frequency.setValueCurveAtTime(mouth.map((open) => open * bright), start, long);
+  volume.connect(lips).connect(master);
   for (const part of [voice, shiver]) {
     part.start(start);
     part.stop(start + long);
@@ -212,8 +214,11 @@ const CRIES: Record<string, () => void> = {
     for (const at of [0, 0.15]) sing([330, 470, 380], [380, 520, 420], { at, long: 0.13, loud: 0.45 });
     for (const at of [0.33, 0.49]) sing([520, 860, 640], [800, 1250, 950], { at, long: 0.14, loud: 0.35 });
   },
-  // Opens its mouth halfway through the moo
-  cow: () => sing([128, 150, 158, 150, 112], [260, 300, 620, 560, 320], { long: 0.95, loud: 0.6 }, 18),
+  // One flat note: "mm" with its mouth shut, then "oo"
+  cow: () => {
+    sing([118, 122, 122, 122, 122, 116], [200, 210, 400, 420, 400, 280], { long: 1.3, loud: 0.8 }, 0, 2.5);
+    note(122, { long: 1.2, loud: 0.2, to: 116, shape: 'sine' });
+  },
   ghost: () => {
     sing([300, 430, 620, 540, 330], [340, 480, 700, 600, 380], { long: 1.1, loud: 0.35, shape: 'triangle' }, 45);
     hiss(500, 900, { long: 1, loud: 0.06 });
