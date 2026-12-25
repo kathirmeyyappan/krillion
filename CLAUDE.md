@@ -54,7 +54,7 @@ uvicorn --app-dir server game:api
 - Phases: `waiting` → (`question` → `reveal`) for each question → `finished`.
 - The first person into a room sets questions (default 7) and seconds (default 25).
 - The host is the earliest joiner who is connected. Only they can start or replay.
-- Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. A question ends early once everyone connected has locked in.
+- Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer split its depth, rounded to the metre.

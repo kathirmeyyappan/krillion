@@ -152,6 +152,7 @@ function render(next: State) {
   clearInterval(ticking);
 
   panel.hidden = phase === 'reveal';
+  panel.classList.remove('late');
   timer.hidden = clock.hidden = phase !== 'question';
   form.hidden = !guessing;
   locked.hidden = phase !== 'question' || !you.locked;
@@ -160,6 +161,11 @@ function render(next: State) {
   start.textContent = phase === 'finished' ? 'Play again' : 'Start';
   if (fresh) board.hidden = true;
   if (fresh || !guessing) note.textContent = '';
+
+  for (const { name, locked } of players) {
+    const was = before?.players.find((player) => player.name === name);
+    if (before && (!was || (phase === 'question' && locked && !was.locked))) stage.leap(name, 34);
+  }
 
   if (phase === 'waiting') {
     count.textContent = `Room ${room}`;
@@ -176,16 +182,18 @@ function render(next: State) {
 
   if (phase === 'question') {
     countDown(next);
+    if (fresh) title.animate({ opacity: [0, 1], translate: ['0 14px', '0'] }, { duration: 260, easing: 'ease-out' });
     count.textContent = `${number} / ${next.questions}`;
     title.textContent = next.prompt;
     if (!next.playing) note.textContent = "You're in from the next question";
     if (you.locked) {
       const thinking = players.filter(({ locked, connected }) => connected && !locked).map(({ name }) => name);
       locked.textContent = you.answer;
-      note.textContent = `Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
       if (!before?.players.find(({ name }) => name === next.you)?.locked) react('happy', 2.4);
+      note.textContent = `Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
     } else if (fresh && guessing) {
       stage.mood = undefined;
+      form.classList.remove('sent');
       guess.value = '';
       guess.focus({ preventScroll: true });
     }
@@ -206,6 +214,7 @@ function render(next: State) {
 }
 
 function reject(text: string) {
+  form.classList.remove('sent');
   form.animate({ translate: ['0', '-12px', '11px', '-8px', '6px', '-3px', '0'] }, { duration: 380, easing: 'ease-out' });
   navigator.vibrate?.(60);
   react('cross', 1.2);
@@ -214,16 +223,24 @@ function reject(text: string) {
 }
 
 function suggest(text: string) {
+  form.classList.remove('sent');
   form.animate({ scale: ['1', '1.03', '1'] }, { duration: 220 });
   guess.value = text;
   note.textContent = 'Did you mean this? Press enter again to lock it in';
 }
 
+guess.oninput = () => {
+  send({ type: 'draft', text: guess.value });
+  stage.leap(state!.you, 5);
+};
+
 const send = (message: object) => socket.send(JSON.stringify(message));
 
 form.onsubmit = (event) => {
   event.preventDefault();
-  if (guess.value.trim()) send({ type: 'guess', text: guess.value });
+  if (!guess.value.trim()) return;
+  send({ type: 'guess', text: guess.value });
+  form.classList.add('sent');
 };
 // Keeps a phone's keyboard open
 form.querySelector('button')!.onpointerdown = (event) => event.preventDefault();

@@ -93,7 +93,7 @@ export class Puppet {
       const [cx, cy] = this.at([x + side * apart + look[0] * 2, y + look[1] * 2]).map(Math.round);
       const [wide, tall] = [Math.max(1, Math.round(size * 0.5)), Math.round(size)];
       if (mood === 'shock') art.disc(cx, cy, tall, tall, INK).disc(cx, cy, tall - 1, tall - 1, '#ffffff').rect(cx + look[0], cy + look[1], 1, 1, INK);
-      else if (blink) art.rect(cx - wide, cy + 1, wide * 2 + 1, 1, INK);
+      else if (blink && mood !== 'happy') art.rect(cx - wide, cy + 1, wide * 2 + 1, 1, INK);
       else if (mood === 'happy') art.line(cx - wide - 1, cy + 1, cx, cy - 2, INK, 2).line(cx, cy - 2, cx + wide + 1, cy + 1, INK, 2);
       else {
         art.disc(cx, cy, wide, tall, INK).rect(cx - wide + 1, cy - tall + 1, Math.max(1, wide - 1), 2, '#ffffff');

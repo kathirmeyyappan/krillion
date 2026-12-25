@@ -28,6 +28,7 @@ function stepper<T>(id: string, choices: T[], start: T, show = String as (choice
   const move = (step: number) => {
     at = mod(at + step, choices.length);
     output.value = show(choices[at]);
+    if (step) output.animate({ translate: [`${step * 14}px`, '0'], opacity: [0, 1] }, { duration: 140, easing: 'ease-out' });
     changed?.(choices[at]);
   };
   form.querySelector(`#${id}`)?.append(button('<', -1), output, button('>', 1));
