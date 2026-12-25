@@ -203,8 +203,8 @@ export class Stage {
     const before = this.sides.get(name);
     this.sides.set(name, side);
     if (before === undefined || before === side || side !== end) return;
-    this.remarks.set(name, { feeling: side > 0 ? 'love' : 'grump', began: this.time });
-    play(side > 0 ? 'love' : 'grump');
+    this.remarks.set(name, { feeling: side > 0 ? 'laugh' : 'grump', began: this.time });
+    play(side > 0 ? 'laugh' : 'grump');
   }
 
   /** A bubble follows whoever said it, and waits a second at the edge of the screen once they are gone. */
@@ -221,9 +221,10 @@ export class Stage {
     const picture = this.bubbles.get(key)!;
     const size = Math.min(1, age / 0.12) * (1 + 0.25 * Math.max(0, 1 - Math.abs(age - 0.14) / 0.1));
     const shiver = remark.feeling === 'grump' ? Math.sin(this.time * 60) : 0;
+    const bounce = remark.feeling === 'laugh' ? Math.abs(Math.sin(this.time * 14)) * 3 : 0;
     const wanted = remark.left ? ground - 80 - (lane % 4) * 36 : over;
     remark.y = lerp(remark.y ?? wanted, wanted, 0.2);
-    const y = remark.y + Math.sin(this.time * 5 + lane) * 2;
+    const y = remark.y + Math.sin(this.time * 5 + lane) * 2 - bounce;
     ctx.drawImage(picture, snap(at + shiver - (picture.width / 2) * size), snap(y - picture.height * size), picture.width * size, picture.height * size);
   }
 }

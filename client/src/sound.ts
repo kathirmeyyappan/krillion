@@ -100,7 +100,9 @@ const SOUNDS = {
   row: () => note(D, { long: 0.12, loud: 0.3, to: A, shape: 'triangle' }),
   cheer: () => tune([C, E, G, C2, G, C2, E2, G2], 0.09, { long: 0.26, loud: 0.16 }),
   aww: () => tune([392, 370, 349, 330], 0.17, { long: 0.24, loud: 0.3, shape: 'triangle' }),
-  love: () => tune([A, E2], 0.09, { long: 0.16, loud: 0.3, shape: 'sine' }),
+  laugh: () => {
+    for (let i = 0; i < 5; i++) note(640 - i * 40, { at: i * 0.1, long: 0.08, loud: 0.24, to: 420 - i * 30, shape: 'triangle' });
+  },
   grump: () => tune([150, 120, 165, 110], 0.07, { long: 0.09, loud: 0.16, shape: 'sawtooth' }),
   bang: () => {
     hiss(2200, 160, { long: 0.2, loud: 0.5 });

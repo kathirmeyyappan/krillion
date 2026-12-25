@@ -1,9 +1,26 @@
 import { INK } from './characters';
 import { draw } from './pixels';
 
-export type Feeling = 'love' | 'grump';
+export type Feeling = 'laugh' | 'grump';
 
-const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+const LAUGH = [
+  '.......yyyyyyy.......',
+  '.....yyyyyyyyyyy.....',
+  '....yyyyyyyyyyyyy....',
+  '...yyyyyyyyyyyyyyy...',
+  '..yyydddyyyyydddyyy..',
+  '..yydyyydyyydyyydyy..',
+  '..bbyyyyyyyyyyyyybb..',
+  '.bbbyyyyyyyyyyyyybbb.',
+  'bbBbdddddddddddddbBbb',
+  'bbbbdwwwwwwwwwwwdbbbb',
+  'bbbbydwwwwwwwwwdybbbb',
+  '.bb.yydddrrrdddyy.bb.',
+  '....oyydrrrrrdyyo....',
+  '.....ooydddddyoo.....',
+  '.......ooooooo.......',
+];
+const TINTS: Record<string, string> = { y: '#ffd23c', o: '#f09a2a', d: '#4a2418', w: '#ffffff', r: '#f0486a', b: '#4ab4ff', B: '#c8ecff' };
 
 /** A speech bubble with its tail at the bottom middle, edged in someone's colour. */
 export const bubble = (feeling: Feeling, colour: string) =>
@@ -16,9 +33,8 @@ export const bubble = (feeling: Feeling, colour: string) =>
     shape(2, INK);
     shape(1, colour);
     shape(-1, '#fff8ea');
-    if (feeling === 'love') {
-      HEART.forEach((row, y) => [...row].forEach((dot, x) => dot === '#' && art.rect(10 + x * 2, 7 + y * 2, 2, 2, y > 3 ? '#c81e44' : '#ff3d62')));
-      art.rect(12, 9, 2, 2, '#ffc2cf');
+    if (feeling === 'laugh') {
+      LAUGH.forEach((row, y) => [...row].forEach((dot, x) => dot !== '.' && art.rect(7 + x, 6 + y, 1, 1, TINTS[dot])));
       return;
     }
     // A knot of scribble, going nowhere
