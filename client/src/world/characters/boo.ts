@@ -1,31 +1,28 @@
-import { INK, FLOOR, X, type Character } from './character';
+import { Art } from '../pixels';
+import { FLOOR, HEIGHT, INK, WIDTH, X, type Character } from './puppet';
 
-const [SHEET, SHADE] = ['#ffffff', '#b9c4f5'];
+const [SHEET, SHADE] = ['#f2f7ff', '#a9b6e8'];
 
-/** Not scary. Floats, so the legs in a pose do nothing. */
+/** Floats, so its feet do nothing. */
 export const boo: Character = {
   id: 'boo',
   name: 'Boo',
-  paint(art, pose) {
-    const y = FLOOR - 42 + pose.dip * 2;
-    const wave = pose.tick % 4 > 1 ? 2 : 0;
-    const raised = pose.front[1] < -25;
-    art.part(INK, (piece) => {
-      for (let row = -26; row < 33; row++) {
-        const half = row < 0 ? Math.sqrt(1 - (row / 26.5) ** 2) * 17 : 17 + (row / 33) ** 2 * 5;
-        const lean = Math.sin(row * 0.09 + pose.tick * 0.5) * 2;
-        for (let x = -Math.round(half); x <= half; x++) {
-          if (row > 27 + Math.sin(x * 0.55 + pose.tick * 0.9) * 4) continue;
-          piece.dot(X + x + lean, y + row, x > half * 0.62 - row * 0.05 ? SHADE : SHEET);
-        }
+  glow: '#8fb4ff',
+  paint(puppet) {
+    const { time, drag, squash, lean, hop } = puppet.motion;
+    const bob = 5 + Math.sin(time * 2.6) * 2;
+    puppet.motion.hop += bob;
+    puppet.arm(0, [-11, 21], 8, SHADE, SHADE);
+    const sheet = new Art(WIDTH, HEIGHT);
+    for (let y = 44; y > -3; y -= 0.5) {
+      const half = (y > 28 ? Math.sqrt(1 - ((y - 28) / 16.5) ** 2) * 13.5 : 13.5 + ((28 - y) / 28) ** 2 * 4) * (1 + squash * 0.8);
+      const trail = ((28 - Math.min(28, y)) / 28) ** 2 * (Math.sin(time * 4 + y * 0.15) * 2 + drag[0] * 4);
+      for (let x = -half; x <= half; x++) {
+        if (y < 3 + Math.sin(x * 0.7 + time * 6) * 2.6) continue;
+        sheet.dot(X + x + trail + (lean * y * y) / 60, FLOOR - y * (1 - squash) - hop - bob, x < -half * 0.55 + (28 - y) * 0.06 ? SHADE : SHEET);
       }
-    });
-    art.part(INK, (piece) => piece.ball(X - 18, y + (raised ? -10 : 9) + wave, 6, 4, [SHADE, SHEET]));
-    if (pose.blink) art.rect(X - 7, y - 8, 9, 2, INK).rect(X + 6, y - 10, 7, 2, INK);
-    else art.disc(X - 2, y - 9, 5, 7, INK).disc(X + 11, y - 11, 3, 5, INK).disc(X - 3, y - 12, 1, 2, '#ffffff').disc(X + 10, y - 13, 1, 1, '#ffffff');
-    art.rect(X - 12, y - 1, 6, 3, '#ff9ec4').rect(X + 13, y - 2, 4, 3, '#ff9ec4');
-    art.part(INK, (piece) => piece.ball(X + 5, y + 4, 7, 5, ['#5b2a6e', '#5b2a6e']));
-    art.part(INK, (piece) => piece.noodle([X + 6, y + 6], [X + 10, y + 16], [X + 14 + wave, y + 13], '#ff5f9e', 6));
-    art.part(INK, (piece) => piece.ball(X + 21, y + (raised ? -12 : 7) - wave, 6, 4, [SHADE, SHEET]));
+    }
+    puppet.art.ctx.drawImage(sheet.outline(INK).canvas, 0, 0);
+    puppet.face([2, 30], 5, 5, [2, 22]).arm(1, [11, 21], 8, SHEET, SHEET);
   },
 };

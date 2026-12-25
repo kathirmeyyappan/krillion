@@ -1,7 +1,7 @@
 import { boo } from './boo';
-import type { Character } from './character';
 import { daisy } from './daisy';
 import { momo } from './momo';
+import type { Character } from './puppet';
 
 export const characters: Character[] = [momo, daisy, boo];
-export * from './character';
+export * from './puppet';

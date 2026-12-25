@@ -1,34 +1,24 @@
-import type { Ramp } from '../pixels';
-import { arm, eyes, FLOOR, INK, legs, X, type Character } from './character';
+import type { Character } from './puppet';
 
-const HIDE: Ramp = ['#c9c3e0', '#ffffff'];
-const PATCH: Ramp = ['#2a2040', '#4a3a6b'];
-const HOOF: Ramp = ['#2a2040', '#4a3a6b', '#8f7cc0'];
-const SNOUT: Ramp = ['#ee7a94', '#ffaebb', '#ffe0e2'];
+const [HIDE, SHADE, PATCH, PINK, ROSE, HORN] = ['#f7efe2', '#bfb0bd', '#40304f', '#f5a9a6', '#c8738a', '#e9cf95'];
 
-/** A snout with a cow attached. */
 export const daisy: Character = {
   id: 'daisy',
   name: 'Daisy',
-  paint(art, pose) {
-    const y = FLOOR - 46 + pose.dip * 1.5;
-    const flick = pose.tick % 8 > 5 ? 5 : 0;
-    art.part(INK, (piece) => piece.noodle([X - 10, FLOOR - 16], [X - 20, FLOOR - 12], [X - 23, FLOOR - 22 - flick], HIDE[1], 2).ball(X - 23, FLOOR - 24 - flick, 4, 4, PATCH));
-    arm(art, pose, 'back', [10, 25], HIDE[1], HOOF);
-    legs(art, pose, HIDE[1], HOOF, 6);
-    art.part(INK, (piece) => {
-      piece.ball(X, FLOOR - 21 + pose.dip, 14, 13, HIDE).ball(X - 8, FLOOR - 19 + pose.dip, 5, 6, PATCH);
-      piece.ball(X + 4, FLOOR - 11 + pose.dip, 7, 4, SNOUT).rect(X, FLOOR - 8 + pose.dip, 2, 3, SNOUT[0]).rect(X + 6, FLOOR - 8 + pose.dip, 2, 3, SNOUT[0]);
-    });
-    for (const out of [-1, 1]) {
-      art.part(INK, (piece) => piece.ball(X + 1 + out * 17, y - 13 + (flick ? out : 0), 7, 4, out < 0 ? HIDE : PATCH).rect(X - 1 + out * 17, y - 13 + (flick ? out : 0), 5, 2, SNOUT[1]));
-      art.part(INK, (piece) => piece.noodle([X + 1 + out * 7, y - 20], [X + 1 + out * 13, y - 23], [X + 1 + out * 11, y - 30], '#ffe3a0', 4));
+  paint(puppet) {
+    const { drag, look } = puppet.motion;
+    puppet.limb([-7, 12], [-18, 12], [-17 + drag[0] * 3, 3 + drag[1] * 3], 2, SHADE, [2, PATCH]).arm(0, [-7, 17], 11, SHADE, PATCH);
+    puppet.leg(0, [-4, 7], SHADE, PATCH).leg(1, [4, 7], SHADE, PATCH).body(HIDE, SHADE, [0, 12, 9, 8]).body(PATCH, PATCH, [-4, 12, 2, 3]).body(PINK, ROSE, [3, 6, 4, 2]);
+    for (const side of [-1, 1]) {
+      puppet.limb([side * 10, 35], [side * 16, 36 + drag[1]], [side * 20 + drag[0], 31 - drag[1] * 2], 4, side < 0 ? SHADE : PATCH, [2, side < 0 ? PINK : PATCH]);
+      puppet.limb([side * 6, 40], [side * 9, 42], [side * 8, 47], 3, HORN);
     }
-    art.part(INK, (piece) => piece.ball(X + 1, y - 9, 13, 13, HIDE).ball(X - 6, y - 12, 7, 8, PATCH));
-    eyes(art, X - 1, y - 12, 5, pose, '#b48cff', 2);
-    art.part(INK, (piece) => piece.ball(X + 5, y + 3, 20, 11, SNOUT));
-    art.disc(X + 1, y, 2, 3, '#a83258').disc(X + 14, y, 2, 3, '#a83258').noodle([X - 7, y + 7], [X + 6, y + 12], [X + 18, y + 6], '#a83258', 1);
-    art.part(INK, (piece) => piece.rect(X - 6, y + 17, 15, 3, '#ff4d4d').ball(X + 2, y + 24, 5, 5, ['#d98b1f', '#ffcf3f', '#fff3b0']).rect(X + 1, y + 26, 3, 3, INK));
-    arm(art, pose, 'front', [11, 25], HIDE[1], HOOF);
+    puppet.body(HIDE, SHADE, [0, 31, 13, 11]).body(PATCH, PATCH, [-7, 38, 5, 3]).body(PINK, ROSE, [2 + look[0], 23, 13, 6]);
+    puppet.face([1, 32], 5, 4, [2, 20]);
+    for (const side of [-1, 1]) {
+      const [x, y] = puppet.at([2 + look[0] * 2 + side * 5, 25]);
+      puppet.art.rect(x, y, 2, 2, ROSE);
+    }
+    puppet.body('#ffd15c', '#c98a2e', [1, 14, 2.6, 2.6]).arm(1, [7, 17], 11, HIDE, PATCH);
   },
 };

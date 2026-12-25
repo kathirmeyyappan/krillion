@@ -1,13 +1,10 @@
+/** Colours from darkest to lightest. */
 export type Ramp = string[];
 export type Point = [number, number];
 
-/** The outline around everything in the foreground. */
-export const INK = '#20172c';
-
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-
-/** Whether an ordered dither covers this pixel at a 0–1 density. */
-export const dither = (x: number, y: number, density: number) => BAYER[(y & 3) * 4 + (x & 3)] < density * 16;
+/** An ordered dither threshold, 0–1. */
+export const bayer = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 
 /** A repeatable 0–1 value for any numbers. */
 export function hash(...values: number[]) {
@@ -17,22 +14,45 @@ export function hash(...values: number[]) {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
 
-export function random(seed: number) {
-  let count = 0;
-  return (min = 0, max = 1) => min + hash(seed, count++) * (max - min);
-}
-
 export const mod = (value: number, by: number) => ((value % by) + by) % by;
 export const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 export const smooth = (t: number) => t * t * (3 - 2 * t);
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Smooth 0–1 noise that repeats every `period` steps. */
-export function noise(x: number, period: number, seed: number) {
-  const cell = Math.floor(x);
-  const a = hash(mod(cell, period), seed);
-  const b = hash(mod(cell + 1, period), seed);
-  return a + (b - a) * smooth(x - cell);
+/** Smooth 0–1 noise that repeats every `period` steps sideways. */
+export function noise(x: number, y: number, period: number, seed: number) {
+  const [cx, cy] = [Math.floor(x), Math.floor(y)];
+  const [tx, ty] = [smooth(x - cx), smooth(y - cy)];
+  const at = (dx: number, dy: number) => hash(mod(cx + dx, period), cy + dy, seed);
+  return lerp(lerp(at(0, 0), at(1, 0), tx), lerp(at(0, 1), at(1, 1), tx), ty);
 }
+
+/** Layered noise, for clouds, mist and rock. */
+export function fbm(x: number, y: number, period: number, seed: number, octaves = 4) {
+  let [sum, size, total] = [0, 1, 0];
+  for (let i = 0; i < octaves; i++) {
+    sum += noise(x * 2 ** i, y * 2 ** i, period * 2 ** i, seed + i) * size;
+    total += size;
+    size /= 2;
+  }
+  return sum / total;
+}
+
+export type Rgb = [number, number, number];
+export const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+/** A colour part way along a ramp, 0–1. */
+export function along(ramp: Rgb[], t: number) {
+  const at = clamp(t) * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(at));
+  return mix(ramp[i], ramp[i + 1], at - i);
+}
+
+/** A grey for shapes that `shade` will colour later. */
+export const tone = (light: number) => {
+  const level = Math.round(clamp(light) * 255);
+  return `rgb(${level},${level},${level})`;
+};
 
 /** A small canvas drawn in whole pixels. With `wraps`, shapes crossing one side come back on the other. */
 export class Art {
@@ -50,13 +70,11 @@ export class Art {
   }
 
   rect(x: number, y: number, width: number, height: number, colour: string) {
-    x = Math.round(x);
-    y = Math.round(y);
+    [x, y, width, height] = [Math.round(x), Math.round(y), Math.round(width), Math.round(height)];
     this.ctx.fillStyle = colour;
-    this.ctx.fillRect(x, y, Math.round(width), Math.round(height));
-    if (!this.wraps) return this;
-    if (x < 0) this.ctx.fillRect(x + this.width, y, Math.round(width), Math.round(height));
-    if (x + width > this.width) this.ctx.fillRect(x - this.width, y, Math.round(width), Math.round(height));
+    this.ctx.fillRect(x, y, width, height);
+    if (this.wraps && x < 0) this.ctx.fillRect(x + this.width, y, width, height);
+    if (this.wraps && x + width > this.width) this.ctx.fillRect(x - this.width, y, width, height);
     return this;
   }
 
@@ -73,10 +91,8 @@ export class Art {
   }
 
   line(x0: number, y0: number, x1: number, y1: number, colour: string, width = 1) {
-    const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let i = 0; i <= steps; i++) {
-      this.rect(x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps, width, width, colour);
-    }
+    const steps = Math.ceil(Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0)));
+    for (let i = 0; i <= steps; i++) this.rect(lerp(x0, x1, i / steps), lerp(y0, y1, i / steps), width, width, colour);
     return this;
   }
 
@@ -97,86 +113,26 @@ export class Art {
     return this;
   }
 
-  /** A scalloped lump in flat tones, lit from the upper left. For leaves, clouds and smoke. */
-  blob(cx: number, cy: number, rx: number, ry: number, ramp: Ramp, seed = 1, rough = 0.16) {
-    const lumps = Math.max(6, Math.round((rx + ry) / 4));
-    const spin = hash(seed) * Math.PI;
-    for (let y = -Math.ceil(ry); y <= ry; y++) {
-      for (let x = -Math.ceil(rx); x <= rx; x++) {
-        const reach = (px: number, py: number) => Math.hypot(px / rx, py / ry) / (1 - rough + rough * Math.abs(Math.sin((Math.atan2(py / ry, px / rx) * lumps) / 2 + spin)));
-        if (reach(x, y) > 1) continue;
-        let tone = 0;
-        while (tone < ramp.length - 1 && reach(x + rx * 0.2 * (tone + 1), y + ry * 0.24 * (tone + 1)) < 1 - tone * 0.24) tone++;
-        this.dot(cx + x, cy + y, ramp[tone]);
+  /** Sets every pixel from a function that returns red, green, blue and 0–1 alpha, softened into pixel-art steps. */
+  paint(at: (x: number, y: number) => [...Rgb, number], steps = 20) {
+    const image = this.ctx.createImageData(this.width, this.height);
+    const size = 255 / steps;
+    for (let y = 0, i = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++, i += 4) {
+        const colour = at(x, y);
+        const nudge = bayer(x, y);
+        for (let c = 0; c < 3; c++) image.data[i + c] = Math.floor(colour[c] / size + nudge) * size;
+        image.data[i + 3] = (Math.floor(colour[3] * 12 + nudge) / 12) * 255;
       }
     }
-    return this;
-  }
-
-  /** A flat cartoon ball: a shadow crescent, the main colour and an optional shine. */
-  ball(cx: number, cy: number, rx: number, ry: number, [shade, base, shine]: Ramp) {
-    for (let y = -Math.ceil(ry); y <= ry; y++) {
-      for (let x = -Math.ceil(rx); x <= rx; x++) {
-        if (Math.hypot(x / (rx + 0.2), y / (ry + 0.2)) > 1) continue;
-        const lit = Math.hypot((x + rx * 0.22) / rx, (y + ry * 0.24) / ry) < 1;
-        const shiny = shine && Math.hypot((x + rx * 0.45) / rx, (y + ry * 0.55) / ry) < 0.22;
-        this.dot(cx + x, cy + y, shiny ? shine : lit ? base : shade);
-      }
-    }
-    return this;
-  }
-
-  /** A bendy line of one colour. For arms, legs and hoses. */
-  noodle([x0, y0]: Point, [bendX, bendY]: Point, [x1, y1]: Point, colour: string, width = 3) {
-    for (let t = 0; t <= 1; t += 0.02) {
-      const u = 1 - t;
-      const x = u * u * x0 + 2 * u * t * bendX + t * t * x1;
-      const y = u * u * y0 + 2 * u * t * bendY + t * t * y1;
-      this.rect(x - width / 2, y - width / 2, width, width, colour);
-    }
-    return this;
-  }
-
-  /** Draws a piece with its own coloured edge, so pieces stay readable where they overlap. */
-  part(edge: string, paint: (art: Art) => void) {
-    const piece = new Art(this.width, this.height);
-    paint(piece);
-    return this.stamp(piece.outline(edge), 0, 0);
-  }
-
-  /** A box shaded round, darkest at the right. For trunks, towers and silos. */
-  column(x: number, y: number, width: number, height: number, ramp: Ramp) {
-    for (let dx = 0; dx < width; dx++) {
-      const light = 1 - Math.abs((dx + 0.5) / width - 0.32) * 1.45;
-      for (let dy = 0; dy < height; dy++) this.dot(x + dx, y + dy, pick(ramp, light));
-    }
-    return this;
-  }
-
-  /** Fills everything below a skyline. `shade` returns a 0–1 light level. */
-  land(top: (x: number) => number, ramp: Ramp, shade: (x: number, depth: number, slope: number) => number) {
-    for (let x = 0; x < this.width; x++) {
-      const start = Math.round(top(x));
-      const slope = top(x + 3) - top(x - 3);
-      for (let y = Math.max(0, start); y < this.height; y++) this.dot(x, y, pick(ramp, shade(x, y - start, slope)));
-    }
-    return this;
-  }
-
-  stamp(art: Art, x: number, y: number) {
-    x = Math.round(x);
-    y = Math.round(y);
-    this.ctx.drawImage(art.canvas, x, y);
-    if (this.wraps && x < 0) this.ctx.drawImage(art.canvas, x + this.width, y);
-    if (this.wraps && x + art.width > this.width) this.ctx.drawImage(art.canvas, x - this.width, y);
+    this.ctx.putImageData(image, 0, 0);
     return this;
   }
 
   /** Adds a one-pixel edge around everything drawn so far. */
   outline(colour: string) {
     const { data } = this.ctx.getImageData(0, 0, this.width, this.height);
-    const solid = (x: number, y: number) =>
-      x >= 0 && y >= 0 && x < this.width && y < this.height && data[(y * this.width + x) * 4 + 3] > 0;
+    const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < this.width && y < this.height && data[(y * this.width + x) * 4 + 3] > 0;
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) this.dot(x, y, colour);
@@ -186,8 +142,48 @@ export class Art {
   }
 }
 
-/** The ramp colour for a 0–1 light level, in hard steps. */
-export const pick = (ramp: Ramp, light: number) => ramp[Math.round(clamp(light) * (ramp.length - 1))];
+export interface Look {
+  ramp: Ramp;
+  /** Colour of the edges that face the light. */
+  rim?: string;
+  /** Which way the light is. */
+  sun?: Point;
+  /** Air in front of the layer: its colour, and how thick it is at the top and at the bottom. */
+  haze?: [colour: string, top: number, bottom: number];
+}
+
+/** Colours a layer drawn in greys: ramp, lit edges, then haze. Pixels that aren't grey glow, so they are left alone. */
+export function shade(art: Art, { ramp, rim, sun = [1, -1], haze }: Look) {
+  const { width, height, ctx, wraps } = art;
+  const image = ctx.getImageData(0, 0, width, height);
+  const { data } = image;
+  const source = data.slice();
+  const colours = ramp.map(rgb);
+  const edge = rim && rgb(rim);
+  const air = haze && rgb(haze[0]);
+  const empty = (x: number, y: number) => {
+    if (wraps) x = mod(x, width);
+    return y >= 0 && x >= 0 && x < width && y < height && source[(y * width + x) * 4 + 3] === 0;
+  };
+  for (let y = 0, i = 0; y < height; y++) {
+    const thick = haze ? lerp(haze[1], haze[2], y / height) : 0;
+    for (let x = 0; x < width; x++, i += 4) {
+      if (!source[i + 3]) continue;
+      const nudge = bayer(x, y) - 0.5;
+      let colour: Rgb = [source[i], source[i + 1], source[i + 2]];
+      if (colour[0] === colour[1] && colour[1] === colour[2]) {
+        colour = colours[Math.round(clamp((colour[0] / 255) * (colours.length - 1) + nudge * 0.7, 0, colours.length - 1))];
+        const open = edge && empty(x + sun[0] * 3, y + sun[1] * 3) && empty(x + sun[0] * 5, y + sun[1] * 5);
+        if (open && empty(x + sun[0], y + sun[1])) colour = mix(colour, edge!, 0.85);
+        else if (open && empty(x + sun[0] * 2, y + sun[1] * 2)) colour = mix(colour, edge!, 0.35);
+      }
+      if (air) colour = mix(colour, air, clamp(Math.round((thick + nudge * 0.1) * 14) / 14));
+      [data[i], data[i + 1], data[i + 2]] = colour;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return art;
+}
 
 export function draw(width: number, height: number, paint: (art: Art) => void) {
   const art = new Art(width, height);
