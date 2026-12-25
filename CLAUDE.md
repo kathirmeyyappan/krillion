@@ -49,12 +49,11 @@ uvicorn --app-dir server game:api
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer split its depth, rounded to the metre.
-- Matching ignores case, accents, punctuation and a leading article, then allows one typo per four letters. Guesses under six letters get none, and the first letter has to be right. Ties go to the more common answer.
+- Matching allows small typos in longer guesses. The full rules are in `autocorrect.md`; update it with any change to them.
 - Players are kept by name, so rejoining under the same name resumes. New players play from the next question.
 
 ## Still needed
 
-- A full game on real Modal. Only joining through the lobby is confirmed there.
 - A GitHub Pages deploy. The menu and invite links don't work until then.
 - Other names, like "USA". The solver's `official/` files hold Krillion's own alternate names. Match them exactly, never with typos: that is how "sonos" scored in the original. No AI.
 - Ended rooms. An open page retries forever instead of going back through the lobby.
