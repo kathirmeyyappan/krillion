@@ -1,4 +1,5 @@
 import { along, Art, clamp, fbm, hash, mix, noise, rgb, tone, type Point, type Ramp } from '../src/world/pixels';
+import { stag } from './animals';
 import { long, mist, prop, sky, skyline, STRIP, strip } from './layers';
 import { boulder, fern, foliage, grass, masonry, pane, stroke, tree, vine } from '../src/world/shapes';
 
@@ -79,7 +80,7 @@ const valley = () =>
   });
 
 const woods = () =>
-  strip(0.16, 330, { ramp: ['#0e3a49', '#154e52', '#22675c', '#3d8466', '#74aa70'], rim: RIM, haze: ['#6da687', 0, 0.72] }, (art, mark) => {
+  strip(0.16, 330, { ramp: ['#0e3a49', '#154e52', '#22675c', '#3d8466', '#74aa70'], rim: RIM, haze: ['#6da687', 0, 0.72] }, (art) => {
     const top = skyline(300, 40, 8, 33);
     for (let i = 0; i < 13; i++) {
       const x = (i + 0.2 + hash(i, 13) * 0.6) * (STRIP / 13);
@@ -90,17 +91,7 @@ const woods = () =>
       const x = hash(i, 21) * STRIP;
       foliage(art, x, top(x) + 6, 10 + hash(i, 22) * 18, 6 + hash(i, 23) * 10, i + 200, [0.05, 0.85], 2);
     }
-    // A stag, looking back.
-    const [sx, sy] = [1405, Math.round(top(1405)) - 4];
-    for (const [dx, lean] of [[-13, -0.05], [-9, 0.08], [9, -0.06], [13, 0.05]]) stroke(art, [sx + dx, sy - 16], Math.PI / 2 + lean, 19, 3, 1, 0, 0.35);
-    art.disc(sx, sy - 22, 16, 7, tone(0.4)).disc(sx + 11, sy - 25, 7, 7, tone(0.45));
-    stroke(art, [sx + 13, sy - 27], -1.15, 20, 6, 4, 0, 0.45);
-    art.disc(sx + 23, sy - 47, 5, 3, tone(0.5)).disc(sx + 28, sy - 46, 3, 2, tone(0.5));
-    for (const side of [-1, 1]) {
-      stroke(art, [sx + 21, sy - 50], -Math.PI / 2 + side * 0.75, 20, 1, 1, -side * 1.1, 1.3);
-      for (const t of [6, 11]) stroke(art, [sx + 21 + side * t * 0.8, sy - 50 - t * 0.7], -Math.PI / 2, 8, 1, 1, side * 0.4, 1.3);
-    }
-    mark('stag', sx + 24, sy - 47);
+    stag(art, 1405, Math.round(top(1405)) - 7, 0.4);
     grass(art, 0, STRIP, (x) => top(x) + 4, 13, 71, [0.2, 0.85], 1);
   });
 

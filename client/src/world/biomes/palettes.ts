@@ -74,3 +74,23 @@ export const CITY: City[] = [
   },
 ];
 export const [PINK, CYAN, AMBER, GREEN] = ['#ff4f8b', '#4fe3ff', '#ffb648', '#7dffa0'];
+
+export const AURORA = {
+  night: ['#02050e', '#050d20', '#0a1b38', '#0f3050', '#184c64', '#2c7078'],
+  /** From the top of a ray to its foot. */
+  lights: ['#5a2a9c', '#7a3fc0', '#2f9fa8', '#35e08a', '#8dffb0'],
+  snow: ['#0a1428', '#142a48', '#24486a', '#46759a', '#86b4c8', '#c8e8e4', '#f4fffa'],
+  ice: ['#071226', '#0d2340', '#17405e', '#2a6a82', '#58a0a8'],
+  haze: '#27586f',
+  rim: '#a8ffd0',
+};
+
+export const SAVANNAH = {
+  dusk: ['#1c1638', '#3a1f4c', '#76304f', '#c24f42', '#f0823c', '#ffb950', '#ffe08c'],
+  far: ['#6a3a50', '#8f4c50', '#b8684c', '#dc9258', '#fff2dc'],
+  mid: ['#2c1628', '#4a2430', '#743a32', '#a96238', '#dda04c'],
+  near: ['#160b18', '#2a1420', '#4c2626', '#7c4a2a', '#b98238', '#efc25c'],
+  earth: ['#0f0812', '#1e0f18', '#34191c', '#562a20', '#8a4a28', '#c4803a', '#f2c460'],
+  haze: '#f09a4c',
+  rim: '#ffd27a',
+};

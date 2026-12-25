@@ -91,3 +91,15 @@ export const flock = (count: number, colour: string, height: number): Live => ({
     ctx.fillRect(x + 2, y - flap, 2, 1);
   }
 };
+
+/** Animals walking by. Their picture holds the frames of a stride, one above the other. `at` says where each one goes, in pixels. */
+export const herd = (layer: Layer, frames: number, depth: number, at: number[], pace: number, up = 0): Live => ({ ctx, width, ground, scroll, time, snap }) => {
+  const { image, width: wide = 1, height = 1 } = layer;
+  const tall = height / frames;
+  const around = Math.max(width, 900) + 700;
+  at.forEach((from, i) => {
+    const x = snap(mod(from + time * pace - scroll * depth + 300, around) - 300);
+    if (x > width || x < -wide) return;
+    ctx.drawImage(image!, 0, Math.floor(mod(time * 5 + i * 1.7, frames)) * tall, wide, tall, x, ground - tall - up, wide, tall);
+  });
+};

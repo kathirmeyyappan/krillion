@@ -161,6 +161,12 @@ export function fan(motion: Motion, t: number): Motion {
   return { ...motion, blink: true, squash: 0.13 + Math.sin(t * Math.PI * 14) * 0.05, lean: -0.12, look: [0, 1], arms: [0.3, 1.75 + flap * 0.3], drag: [flap, -1] };
 }
 
+/** For places that are far too cold. */
+export function shiver(motion: Motion, t: number): Motion {
+  const shake = Math.sin(t * Math.PI * 40);
+  return { ...motion, squash: 0.12 + shake * 0.02, lean: shake * 0.045, look: [0, 1], arms: [1.25 + shake * 0.1, 1.25 - shake * 0.1], drag: [shake, 0] };
+}
+
 /** For places with music in the air. */
 export function groove(motion: Motion, t: number): Motion {
   const beat = Math.sin(t * Math.PI * 8);
