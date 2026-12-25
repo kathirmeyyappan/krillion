@@ -2,17 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>krillion</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#120d1c" />
+    <title>Krillion</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <a id="invite"></a>
-    <h1 id="title"></h1>
-    <p id="status"></p>
-    <form id="guess"><input placeholder="your answer" autocomplete="off" /></form>
-    <ul id="players"></ul>
-    <button id="start" class="wide">START</button>
+    <canvas></canvas>
+    <ol id="board" hidden></ol>
+    <section class="panel" hidden>
+      <div id="timer"></div>
+      <div class="top"><span id="count"></span><span id="clock"></span></div>
+      <h2 id="title"></h2>
+      <form id="guess" class="join">
+        <input placeholder="Your answer" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" />
+        <button>Go</button>
+      </form>
+      <p id="locked"></p>
+      <p id="note" aria-live="polite"></p>
+      <ul id="crew"></ul>
+      <div class="pair">
+        <button id="start"></button>
+        <button id="invite" class="quiet">Copy invite</button>
+      </div>
+    </section>
+    <p id="lost" hidden>Reconnecting…</p>
     <script type="module" src="/src/room.ts"></script>
   </body>
 </html>

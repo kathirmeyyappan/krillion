@@ -1,13 +1,10 @@
 .hud {
-  --contrast: #ffd95a;
-  --ink: #120d1c;
   position: absolute;
   inset: 0;
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  font-family: VT323, monospace;
-  color: #fff6e0;
+  --half: 36px;
 }
 
 .hud img {
@@ -17,7 +14,7 @@
 
 .hud .line {
   position: absolute;
-  top: 28px;
+  top: calc(28px + var(--top, 0px));
   left: 28px;
   right: 28px;
   height: 36px;
@@ -27,8 +24,14 @@
   transition: background-color 1.2s;
 }
 
-.hud .mark {
+.hud .mark,
+.hud .pin {
   position: absolute;
+  /* Keeps your icon whole at both ends. */
+  left: calc(var(--half) + var(--along) * (100% - 2 * var(--half)));
+}
+
+.hud .mark {
   inset-block: 0;
   width: 4px;
   margin-left: -2px;
@@ -36,7 +39,6 @@
 }
 
 .hud .pin {
-  position: absolute;
   top: 50%;
   padding: 0;
   border: 0;
@@ -62,12 +64,12 @@
   filter: drop-shadow(0 4px 0 rgb(10 8 20 / 50%));
 }
 
-.hud .pin:is(:hover, :focus-visible, .open) {
+.hud .pin:is(.open, :focus-visible) {
   z-index: 3;
   outline: none;
 }
 
-.hud .pin:is(:hover, :focus-visible, .open) img {
+.hud .pin:is(.open, :focus-visible) img {
   scale: 1.15;
 }
 
@@ -88,7 +90,7 @@
     translate 0.15s;
 }
 
-.hud .pin:is(:hover, :focus-visible, .open) span {
+.hud .pin:is(.open, :focus-visible) span {
   opacity: 1;
   translate: calc(var(--along) * -100%) 0;
 }
@@ -150,14 +152,43 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hud .pin.ready::after,
+.hud .row.ready::after {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background: #5be08a;
+  border: 3px solid var(--ink);
+  color: var(--ink);
+  font: 700 13px/1 system-ui;
+}
+
+.hud .pin.ready::after {
+  right: -4px;
+  bottom: -4px;
+}
+
+.hud .row.ready::after {
+  left: 42px;
+  bottom: -2px;
+  scale: 0.7;
+}
+
 /* No room for both on a phone, so the line does the work. */
 @media (max-width: 899px) {
+  .hud {
+    --half: 25px;
+  }
+
   .hud .standings {
     display: none;
   }
 
   .hud .line {
-    top: 24px;
+    top: calc(24px + var(--top, 0px));
     left: 12px;
     right: 12px;
     height: 26px;

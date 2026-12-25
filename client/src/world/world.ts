@@ -13,11 +13,14 @@ export class World {
   shake = 0;
   /** Where on the screen `km` is, from 0 at the left to 1 at the right. */
   place = 0.22;
+  /** CSS pixels covered at the bottom. The road moves up to stay in view. */
+  covered = 0;
 
   private readonly ctx: CanvasRenderingContext2D;
   private readonly spare = document.createElement('canvas').getContext('2d')!;
   /** Steps per art pixel. Two where art pixels are big enough to see slow layers tick, unless the computer can't keep up. */
   private fine = 1;
+  private scale = 1;
   private slow = false;
   private late = 0;
   private last = 0;
@@ -43,7 +46,8 @@ export class World {
     const width = this.canvas.clientWidth * devicePixelRatio;
     const height = this.canvas.clientHeight * devicePixelRatio;
     const scale = Math.max(1, Math.round(Math.min(height / this.rows, width / 340)));
-    this.fine = !this.slow && scale / devicePixelRatio > 1.2 ? 2 : 1;
+    this.scale = scale / devicePixelRatio;
+    this.fine = !this.slow && this.scale > 1.2 ? 2 : 1;
     this.width = Math.max(1, Math.ceil(width / scale));
     this.height = Math.max(1, Math.ceil(height / scale));
     for (const { canvas } of [this.ctx, this.spare]) [canvas.width, canvas.height] = [this.width * this.fine, this.height * this.fine];
@@ -56,7 +60,7 @@ export class World {
       ctx,
       width,
       height,
-      ground: height - Math.round(Math.max(84, height * 0.2)),
+      ground: height - this.verge - Math.round(Math.max(0, this.covered / this.scale + 34 - this.verge)),
       scroll: km * KM,
       into: 0,
       time,
@@ -104,6 +108,11 @@ export class World {
   /** Where a stretch of road begins on the screen, for a depth. */
   private border(stretch: number, depth: number) {
     return this.width * this.place + (Route.start(stretch) - this.km) * KM * depth;
+  }
+
+  /** How much road shows below the ground line when nothing covers it. */
+  private get verge() {
+    return Math.round(Math.max(84, this.height * 0.2));
   }
 
   private inSight(stretch: number) {
@@ -173,7 +182,7 @@ export class World {
   }
 
   private top({ height = 0, drop = 0, hangs, sits }: Layer, ground: number) {
-    return hangs ? drop : (sits ? this.height : ground) + drop - height;
+    return hangs ? drop : (sits ? ground + this.verge : ground) + drop - height;
   }
 
   private picture(layer: Layer, stretch: number, view: View) {

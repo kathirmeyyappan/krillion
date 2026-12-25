@@ -8,6 +8,8 @@ export const HEIGHT = 126;
 /** Where the wheels touch the ground, and the middle. */
 export const ROAD = 116;
 export const MIDDLE = 82;
+/** Where the driver sits, from the middle of the wheels. */
+export const SEAT: Point = [-30, -34];
 /** Frames in the loop, and how many play each second. */
 export const FRAMES = 14;
 export const RATE = 14;
@@ -97,7 +99,7 @@ export function tractor(driver: Character | null, tick: number, rim: string) {
   art.rect(26, 63 + rear, 4, 2, '#d8c9a6').rect(25, 65 + rear, 2, 4, '#b7a583').rect(30, 71 + rear, 3, 2, '#d8c9a6');
   if (driver) {
     const jolt = thump > 0.3;
-    art.stamp(frame(driver, { ...still, look: [1, jolt ? -0.6 : 0.2], mood: jolt ? 'shock' : 'calm', squash: rear < -1 ? -0.07 : 0.03, hop: thump * 6, arms: [0.8, 0.95], drag: [-1.5, thump * 3 - 0.8] }, rim), 52 - X, 82 + rear - FLOOR);
+    art.stamp(frame(driver, { ...still, look: [1, jolt ? -0.6 : 0.2], mood: jolt ? 'shock' : 'calm', squash: rear < -1 ? -0.07 : 0.03, hop: thump * 6, arms: [0.8, 0.95], drag: [-1.5, thump * 3 - 0.8] }, rim), MIDDLE + SEAT[0] - X, ROAD + SEAT[1] + rear - FLOOR);
   }
 
   // What is left of the back end.

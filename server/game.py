@@ -12,12 +12,16 @@ from fastapi.staticfiles import StaticFiles
 
 import prompts
 
-REVEAL_SECONDS = 10
+RESULTS_SECONDS = 5
+# Has to outlast `Outing` in the client
+RIDE_SECONDS = 7.5
+RIDE_SECONDS_PER_METRE = 0.0005
 
 
 @dataclass
 class Player:
     name: str
+    character: str = ""
     socket: WebSocket | None = None
     depth: int = 0
     playing: bool = False
@@ -30,6 +34,7 @@ class Player:
 class Room:
     questions: int
     seconds: int
+    seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
     phase: Literal["waiting", "question", "reveal", "finished"] = "waiting"
     number: int = 0
@@ -72,7 +77,10 @@ class Room:
                 player.depth += player.gained
         self.phase = "reveal"
         await self.broadcast()
-        await asyncio.sleep(REVEAL_SECONDS)
+        await asyncio.sleep(RESULTS_SECONDS)
+        if matching:
+            longest = max(player.gained for player in self.players.values())
+            await asyncio.sleep(RIDE_SECONDS + longest * RIDE_SECONDS_PER_METRE)
 
     async def guess(self, player: Player, text: str):
         if self.phase != "question" or not player.playing or player.answer:
@@ -99,6 +107,7 @@ class Room:
             revealed = self.phase == "reveal"
             return {
                 "name": player.name,
+                "character": player.character,
                 "connected": player.socket is not None,
                 "depth": player.depth,
                 "locked": player.answer is not None,
@@ -110,9 +119,11 @@ class Room:
             "phase": self.phase,
             "you": viewer.name,
             "host": self.host.name if self.host else None,
+            "seed": self.seed,
             "number": self.number,
             "questions": self.questions,
             "prompt": self.prompt.text if self.prompt else None,
+            "seconds": self.seconds,
             "remaining": max(0, self.deadline - time.monotonic()),
             "playing": viewer.playing,
             "players": [describe(player) for player in self.players.values()],
@@ -132,13 +143,14 @@ rooms: dict[str, Room] = {}
 async def connect(
     socket: WebSocket,
     name: str,
+    character: str = "",
     questions: Annotated[int, Query(ge=1, le=20)] = 7,
     seconds: Annotated[int, Query(ge=5, le=60)] = 25,
 ):
     room = rooms.setdefault(socket.headers.get("x-modal-server-session-id", "local"), Room(questions, seconds))
     player = room.players.setdefault(name, Player(name))
     await socket.accept()
-    player.socket = socket
+    player.socket, player.character = socket, character
     await room.broadcast()
 
     async for message in socket.iter_json():

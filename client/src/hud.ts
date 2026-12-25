@@ -1,4 +1,3 @@
-import '@fontsource/vt323';
 import './hud.css';
 import { icon, type Character } from './world/characters';
 import { Route } from './world/route';
@@ -10,6 +9,8 @@ export interface Racer {
   colour: string;
   km: number;
   you?: boolean;
+  /** Marked with a tick. */
+  ready?: boolean;
 }
 
 /** Rows shown before the list is cut short. You are always in it. */
@@ -22,6 +23,13 @@ const element = (className: string, parent: Element) => {
   return made;
 };
 
+export function badge({ character, colour }: Pick<Racer, 'character' | 'colour'>) {
+  const image = new Image();
+  image.src = icon(character, colour).canvas.toDataURL();
+  image.alt = '';
+  return image;
+}
+
 /** One player's icon on the line and row in the standings. */
 class Entry {
   readonly pin: HTMLElement;
@@ -30,27 +38,20 @@ class Entry {
   private readonly rank: HTMLElement;
   private readonly distance: HTMLElement;
 
-  constructor(racer: Racer, line: Element, list: Element) {
-    const badge = () => {
-      const image = new Image();
-      image.src = icon(racer.character, racer.colour).canvas.toDataURL();
-      image.alt = '';
-      return image;
-    };
+  constructor(private readonly racer: Racer, line: Element, list: Element) {
     this.pin = document.createElement('button');
     this.pin.className = 'pin';
     this.tip = document.createElement('span');
-    this.pin.append(badge(), this.tip);
+    this.pin.append(badge(racer), this.tip);
     line.append(this.pin);
-    // Phones can't hover.
-    this.pin.onclick = () => {
-      this.pin.classList.add('open');
-      setTimeout(() => this.pin.classList.remove('open'), 2500);
-    };
+    const open = (yes: boolean) => () => this.pin.classList.toggle('open', yes);
+    this.pin.onpointerenter = open(true);
+    // A finger leaves as soon as it lifts
+    this.pin.onpointerleave = ({ pointerType }) => setTimeout(open(false), pointerType === 'touch' ? 2500 : 0);
 
     this.row = element('row', list);
     this.rank = element('rank', this.row);
-    this.row.append(badge());
+    this.row.append(badge(racer));
     element('name', this.row).textContent = racer.name;
     this.distance = element('distance', this.row);
     for (const part of [this.pin, this.row]) {
@@ -59,15 +60,23 @@ class Entry {
     }
   }
 
+  /** Someone can come back with another character. */
+  fits = ({ character, colour }: Racer) => character === this.racer.character && colour === this.racer.colour;
+
+  remove() {
+    this.pin.remove();
+    this.row.remove();
+  }
+
   show(racer: Racer, along: number, lift: number, place: number, slot: number) {
     const distance = `${racer.km.toFixed(1)} km`;
-    this.pin.style.left = `${along * 100}%`;
     this.pin.style.setProperty('--along', String(along));
     this.pin.style.setProperty('--lift', `${lift}px`);
     this.pin.setAttribute('aria-label', `${racer.name}, ${distance}`);
     this.tip.textContent = `${racer.name} · ${distance}`;
     this.rank.textContent = String(place + 1);
     this.distance.textContent = distance;
+    for (const part of [this.pin, this.row]) part.classList.toggle('ready', Boolean(racer.ready));
     this.row.hidden = slot < 0;
     this.row.style.setProperty('--slot', String(slot));
   }
@@ -91,13 +100,10 @@ export class Hud {
   /** Call as often as the distances change. The leader sits at nine tenths, so the line keeps growing under everyone. */
   update(racers: Racer[], route: Route) {
     const far = Math.max(1, ...racers.map(({ km }) => km)) / 0.9;
-    const me = racers.find(({ you }) => you);
-    this.root.style.setProperty('--contrast', route.contrast(Route.stretch(me?.km ?? 0)));
-
     const borders = Route.stretch(far);
     while (this.marks.childElementCount < borders) element('mark', this.marks);
     [...this.marks.children].forEach((mark, i) => {
-      (mark as HTMLElement).style.left = `${(Route.start(i + 1) / far) * 100}%`;
+      (mark as HTMLElement).style.setProperty('--along', String(Route.start(i + 1) / far));
       (mark as HTMLElement).hidden = i >= borders;
     });
 
@@ -106,6 +112,10 @@ export class Hud {
     const width = this.line.clientWidth;
     racers.forEach((racer, i) => {
       let entry = this.entries.get(racer.name);
+      if (entry && !entry.fits(racer)) {
+        entry.remove();
+        entry = undefined;
+      }
       if (!entry) this.entries.set(racer.name, (entry = new Entry(racer, this.line, this.list)));
       const place = ranked.indexOf(racer);
       // Everyone has a lane, and only moves into it when others are close.

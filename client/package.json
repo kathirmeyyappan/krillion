@@ -14,6 +14,7 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
+    "@fontsource/press-start-2p": "5.3.1",
     "@fontsource/vt323": "5.3.1"
   }
 }

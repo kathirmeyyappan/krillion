@@ -2,7 +2,9 @@ import type { View } from '../biome';
 import { halo } from '../light';
 import { clamp, draw, fbm, hash, shade, tone, type Art, type Ramp } from '../pixels';
 import { KM } from '../biome';
-import type { Trip } from './trip';
+
+/** Whatever is smoking, and where it is at any time. */
+type Mover = { km: (time: number) => number };
 
 const SIZES = [4, 7, 10, 14, 19];
 const cloud = (ramp: Ramp) =>
@@ -28,7 +30,7 @@ const GAP = 1.55;
 export const backfire = (time: number) => clamp(1 - (time % GAP) / 0.22) * (time > GAP ? 1 : 0);
 
 /** Puffs stay where they were made, so they stream behind as the ride moves on. */
-function trail({ ctx, time, snap }: View, trip: Trip, puffs: Art[], options: { x: number; y: number; every: number; life: number; size: number; rise: number; alpha: number; seed: number }) {
+function trail({ ctx, time, snap }: View, trip: Mover, puffs: Art[], options: { x: number; y: number; every: number; life: number; size: number; rise: number; alpha: number; seed: number }) {
   const { x, y, every, life, size, rise, alpha, seed } = options;
   const now = trip.km(time);
   for (let i = Math.floor((time - life) / every); i * every < time; i++) {
@@ -47,7 +49,7 @@ function trail({ ctx, time, snap }: View, trip: Trip, puffs: Art[], options: { x
 }
 
 /** Everything that comes out of the tractor, or off it. `x` and `y` are its middle on the road. */
-export function fumes(view: View, trip: Trip, x: number, y: number) {
+export function fumes(view: View, trip: Mover, x: number, y: number) {
   const { ctx, time, snap } = view;
   const now = trip.km(time);
   /** Where something left behind at a moment is now. */
