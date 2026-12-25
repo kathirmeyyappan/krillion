@@ -21,6 +21,7 @@ class Player:
     socket: WebSocket | None = None
     depth: int = 0
     playing: bool = False
+    suggestion: prompts.Answer | None = None
     answer: prompts.Answer | None = None
     gained: int = 0
 
@@ -53,13 +54,15 @@ class Room:
 
     async def ask(self):
         for player in self.players.values():
-            player.playing, player.answer, player.gained = True, None, 0
+            player.playing, player.suggestion, player.answer, player.gained = True, None, None, 0
         self.all_locked.clear()
         self.deadline = time.monotonic() + self.seconds
         self.phase = "question"
         await self.broadcast()
         with suppress(TimeoutError):
             await asyncio.wait_for(self.all_locked.wait(), self.seconds)
+        for player in self.players.values():
+            player.answer = player.answer or player.suggestion
 
     async def reveal(self):
         matching = Counter(player.answer for player in self.players.values() if player.answer)
@@ -74,10 +77,14 @@ class Room:
     async def guess(self, player: Player, text: str):
         if self.phase != "question" or not player.playing or player.answer:
             return
-        player.answer = prompts.match(text, self.prompt)
-        if not player.answer:
+        player.suggestion = prompts.match(text, self.prompt)
+        if not player.suggestion:
             await send(player.socket, {"rejected": text})
             return
+        if prompts.normalize(text) != prompts.normalize(player.suggestion.text):
+            await send(player.socket, {"suggested": player.suggestion.text})
+            return
+        player.answer = player.suggestion
         await self.broadcast()
         if all(p.answer for p in self.players.values() if p.playing and p.socket):
             self.all_locked.set()
