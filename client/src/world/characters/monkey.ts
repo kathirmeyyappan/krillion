@@ -2,9 +2,9 @@ import type { Character } from './puppet';
 
 const [FUR, DARK, FACE, WARM] = ['#8a5140', '#57303a', '#f6dcb0', '#d9a983'];
 
-export const momo: Character = {
-  id: 'momo',
-  name: 'Momo',
+export const monkey: Character = {
+  id: 'monkey',
+  name: 'Monkey',
   paint(puppet) {
     const { drag, look } = puppet.motion;
     puppet.limb([-5, 7], [-24, 2 + drag[1] * 2], [-19 + drag[0] * 3, 20 + drag[1] * 3], 2, DARK).arm(0, [-5, 15], 12, DARK, WARM);

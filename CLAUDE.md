@@ -42,7 +42,7 @@ mkdir -p dataset
 curl -fL https://github.com/fwsoapy/krillion-solver/archive/2a58d46833bdeeae3476ea03621033caaec3e378.tar.gz | tar xz --strip-components=1 -C dataset
 ```
 
-Then build, serve, and open http://localhost:8000/?room=local&name=you&character=momo:
+Then build, serve, and open http://localhost:8000/?room=local&name=you&character=monkey:
 
 ```bash
 (cd client && npm install && npm run build)

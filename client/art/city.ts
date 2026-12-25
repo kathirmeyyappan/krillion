@@ -151,9 +151,9 @@ export function city(look: number) {
         word(art, bottom, 97, y + 62, ink, { big: 2 });
         for (let line = 0; line < 114; line += 3) for (let px = 0; px < 170; px += 2) art.dot(px, y + line, back);
       };
-      poster(0, '#ffcf4a', '#ffdf86', 'daisy', 'happy', 'MOO', 'COLA', '#d8324a');
-      poster(1, '#2b1d5c', '#40298a', 'boo', 'shock', 'BOO', 'TOURS', '#7dffa0');
-      poster(2, '#e8447a', '#f56a96', 'momo', 'happy', 'GO', 'BANANA', '#fff3cf');
+      poster(0, '#ffcf4a', '#ffdf86', 'cow', 'happy', 'MOO', 'COLA', '#d8324a');
+      poster(1, '#2b1d5c', '#40298a', 'ghost', 'shock', 'BOO', 'TOURS', '#7dffa0');
+      poster(2, '#e8447a', '#f56a96', 'monkey', 'happy', 'GO', 'BANANA', '#fff3cf');
     });
 
   // An elevated line, with a station.
