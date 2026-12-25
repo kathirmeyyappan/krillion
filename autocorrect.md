@@ -1,0 +1,9 @@
+# Autocorrect rules
+
+1. Ignore case, accents, apostrophes and a leading "a", "an" or "the". "&" is "and", and other punctuation is a space.
+2. An exact match wins.
+3. Otherwise the closest answer wins, if it starts with the same character and is within the typo limit.
+4. Typo limit: none under 6 characters, then one per 4 characters, rounded down. Spaces count.
+5. A typo is one wrong, missing or extra character, or two neighbours swapped.
+6. Ties go to the more common answer.
+7. Anything else is rejected, and the player can try again.
