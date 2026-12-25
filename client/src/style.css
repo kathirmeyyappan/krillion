@@ -399,7 +399,7 @@ button:disabled {
   position: fixed;
   top: 30%;
   inset-inline: 0;
-  z-index: 1;
+  z-index: 2;
   font: clamp(38px, 9vw, 96px) / 1 var(--pixel);
   letter-spacing: -0.04em;
   text-align: center;
