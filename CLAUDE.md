@@ -87,7 +87,7 @@ What Kathir has said:
 - The reveal is a screen of everyone's answers, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in purple-hot fire, blur and fisheye.
-- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you sends a heart, and whoever you pass is annoyed.
+- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you sends a heart, but only if they finish ahead of you. Whoever you pass is annoyed.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium with everyone else crowded around it. It should hold up with 100 players.

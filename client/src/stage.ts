@@ -192,17 +192,17 @@ export class Stage {
     const heads = parts.map((part) => ({ ...part, y: ground - this.cast.top(part) }));
     label(view, heads.filter(({ actor }) => actor !== you).sort((a, b) => Math.abs(a.x - middle) - Math.abs(b.x - middle)));
     heads.slice(1).forEach(({ actor, x, y }, i) => {
-      if (this.journeys.size) this.notice(actor.name, (this.km(actor, t) - this.world.km) * KM, x - middle);
+      if (this.journeys.size) this.notice(actor.name, (this.km(actor, t) - this.world.km) * KM, x - middle, Math.sign(actor.km - you.km));
       this.remark(view, actor, x, y - 14, i);
     });
   }
 
-  /** Someone passing you, or being passed, has feelings about it. */
-  private notice(name: string, lead: number, along: number) {
+  /** Someone passing you, or being passed, has feelings about it, as long as it lasts. `end` is the side they finish on. */
+  private notice(name: string, lead: number, along: number, end: number) {
     const side = lead > 20 ? 1 : along < -20 ? -1 : 0;
     const before = this.sides.get(name);
     this.sides.set(name, side);
-    if (before === undefined || before === side || !side) return;
+    if (before === undefined || before === side || side !== end) return;
     this.remarks.set(name, { feeling: side > 0 ? 'love' : 'grump', began: this.time });
     play(side > 0 ? 'love' : 'grump');
   }
