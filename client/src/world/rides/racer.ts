@@ -1,7 +1,7 @@
 import { frame, FLOOR, still, X, type Character, type Mood } from '../characters';
 import { halo } from '../light';
 import { Art, clamp, lerp, smooth, tone, type Look, type Point } from '../pixels';
-import { blast, BLUE, flame, streaks } from './blast';
+import { blast, RED_HOT, flame, streaks } from './blast';
 import { part } from './part';
 import { hop, rollIn, rollOut, type Ride } from './ride';
 import { SOOT, STEAM, trail } from './smoke';
@@ -93,11 +93,11 @@ export const racer: Ride = {
     if (!boost) trail(view, path, SOOT, { x: x - 86, y: y - 18, every: 0.05, life: 0.4, size: 1.6, rise: 8, alpha: 0.5, seed: 8 });
     halo(ctx, x + 78, y - 16, 60, '#fff0b0', 0.6);
     if (!boost) return;
-    for (const up of [25, 12]) flame(view, x - 82, y - up, (190 + Math.sin(time * 40 + up) * 24) * boost, 13, BLUE, up);
+    for (const up of [25, 12]) flame(view, x - 82, y - up, (190 + Math.sin(time * 40 + up) * 24) * boost, 13, RED_HOT, up);
   },
   over({ view, x, y, drive, driving, you }) {
-    if (drive) blast(view, x - 84, y - 20, driving - (driving / drive) * NITRO, BLUE, you);
-    if (you) streaks(view, nitro(drive), ['#ffffff', BLUE[2], BLUE[0]]);
+    if (drive) blast(view, x - 84, y - 20, driving - (driving / drive) * NITRO, RED_HOT, you);
+    if (you) streaks(view, nitro(drive), ['#ffffff', RED_HOT[2], RED_HOT[0]]);
   },
   shake: (_, drive) => (drive > 0 && drive < NITRO ? 0.8 : nitro(drive) * (2 + 5 * clamp(1 - (drive - NITRO) / 0.1))),
   cue(was, now) {

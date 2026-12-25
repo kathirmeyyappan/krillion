@@ -5,7 +5,7 @@ import { clamp, hash, mod, noise } from '../pixels';
 /** Fire, from its cool edge to its white-hot middle. */
 export type Heat = [edge: string, body: string, core: string, middle: string];
 export const VIOLET: Heat = ['#4a14c8', '#a02cff', '#ff6bff', '#fff0ff'];
-export const BLUE: Heat = ['#b41cff', '#2a5bff', '#4fd0ff', '#f0fcff'];
+export const RED_HOT: Heat = ['#a80f0c', '#f0321a', '#ff8a1e', '#fff2b8'];
 
 /** Seconds an explosion lasts. */
 const LASTS = 0.9;
