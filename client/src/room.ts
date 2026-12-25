@@ -63,7 +63,10 @@ function render(state: State) {
     countdown = setInterval(tick, 200, ends);
   }
 
-  if (guessing && form.hidden) guess.value = '';
+  if (guessing && form.hidden) {
+    guess.value = '';
+    guess.placeholder = 'your answer';
+  }
   form.hidden = !guessing;
   start.hidden = state.host !== state.you || !['waiting', 'finished'].includes(phase);
 
@@ -80,7 +83,6 @@ function render(state: State) {
 form.onsubmit = (event) => {
   event.preventDefault();
   socket.send(JSON.stringify({ type: 'guess', text: guess.value }));
-  guess.value = '';
 };
 
 start.onclick = () => socket.send(JSON.stringify({ type: 'start' }));
@@ -89,7 +91,10 @@ function connect() {
   socket = new WebSocket(`/ws${location.search}`);
   socket.onmessage = (event) => {
     const message = JSON.parse(event.data);
-    if (message.rejected) guess.placeholder = `not "${message.rejected}"`;
+    if ('rejected' in message) {
+      guess.value = '';
+      guess.placeholder = `not "${message.rejected}"`;
+    } else if ('suggested' in message) guess.value = message.suggested;
     else render(message);
   };
   socket.onclose = () => setTimeout(connect, 1000);
