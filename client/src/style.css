@@ -38,14 +38,14 @@ img {
 
 header {
   position: fixed;
-  top: clamp(28px, 9vh, 110px);
+  top: clamp(28px, 5vh, 110px);
   inset-inline: 16px;
   text-align: center;
 }
 
 header h1 {
   color: var(--contrast);
-  font: clamp(18px, 7.4vw, 92px) / 1 var(--pixel);
+  font: clamp(18px, min(7.4vw, 9vh), 92px) / 1 var(--pixel);
   letter-spacing: -0.04em;
   -webkit-text-stroke: 0.16em var(--ink);
   paint-order: stroke fill;
@@ -521,6 +521,11 @@ button:disabled {
 }
 
 @media (max-width: 899px) {
+  /* Leaves room for the answer above a phone's keyboard */
+  #title.long {
+    font-size: 25px;
+  }
+
   #mute {
     top: calc(74px + var(--top, 0px));
     left: 12px;
