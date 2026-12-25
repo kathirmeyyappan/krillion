@@ -1,0 +1,204 @@
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  --half: 36px;
+}
+
+.hud img {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.hud .line {
+  position: absolute;
+  top: calc(28px + var(--top, 0px));
+  left: 28px;
+  right: 28px;
+  height: 36px;
+  background: linear-gradient(rgb(255 255 255 / 45%) 0 7px, transparent 7px 27px, rgb(0 0 0 / 22%) 27px) var(--contrast);
+  border: 4px solid var(--ink);
+  box-shadow: 0 5px 0 rgb(10 8 20 / 45%);
+  transition: background-color 1.2s;
+}
+
+.hud .mark,
+.hud .pin {
+  position: absolute;
+  /* Keeps your icon whole at both ends. */
+  left: calc(var(--half) + var(--along) * (100% - 2 * var(--half)));
+}
+
+.hud .mark {
+  inset-block: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--ink);
+}
+
+.hud .pin {
+  top: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  transform: translate(-50%, calc(-50% + var(--lift, 0px)));
+}
+
+.hud .pin img {
+  width: 52px;
+  transition: scale 0.15s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.hud .pin.you {
+  z-index: 2;
+}
+
+.hud .pin.you img {
+  width: 84px;
+  filter: drop-shadow(0 4px 0 rgb(10 8 20 / 50%));
+}
+
+.hud .pin:is(.open, :focus-visible) {
+  z-index: 3;
+  outline: none;
+}
+
+.hud .pin:is(.open, :focus-visible) img {
+  scale: 1.15;
+}
+
+.hud .pin span {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  /* Leans inwards near the ends, so it never leaves the screen. */
+  translate: calc(var(--along) * -100%) -6px;
+  padding: 4px 10px 6px;
+  background: var(--ink);
+  border: 3px solid var(--colour);
+  font-size: 23px;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 0.12s,
+    translate 0.15s;
+}
+
+.hud .pin:is(.open, :focus-visible) span {
+  opacity: 1;
+  translate: calc(var(--along) * -100%) 0;
+}
+
+.hud .standings {
+  position: absolute;
+  top: 104px;
+  right: 24px;
+  width: 250px;
+  height: calc(var(--rows) * 38px + 12px);
+  background: rgb(18 13 28 / 78%);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 10%);
+}
+
+.hud .row {
+  position: absolute;
+  inset-inline: 6px;
+  top: 6px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  font-size: 25px;
+  translate: 0 calc(var(--slot) * 38px);
+  transition: translate 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.hud .row[hidden],
+.hud .mark[hidden] {
+  display: none;
+}
+
+.hud .row.you {
+  z-index: 1;
+  background: var(--colour);
+  color: var(--ink);
+}
+
+.hud .row img {
+  width: 30px;
+}
+
+.hud .rank {
+  width: 16px;
+  text-align: right;
+  opacity: 0.7;
+}
+
+.hud .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud .distance {
+  font-variant-numeric: tabular-nums;
+}
+
+.hud .pin.ready::after,
+.hud .row.ready::after {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background: #5be08a;
+  border: 3px solid var(--ink);
+  color: var(--ink);
+  font: 700 13px/1 system-ui;
+}
+
+.hud .pin.ready::after {
+  right: -4px;
+  bottom: -4px;
+}
+
+.hud .row.ready::after {
+  left: 42px;
+  bottom: -2px;
+  scale: 0.7;
+}
+
+/* No room for both on a phone, so the line does the work. */
+@media (max-width: 899px) {
+  .hud {
+    --half: 25px;
+  }
+
+  .hud .standings {
+    display: none;
+  }
+
+  .hud .line {
+    top: calc(24px + var(--top, 0px));
+    left: 12px;
+    right: 12px;
+    height: 26px;
+  }
+
+  .hud .pin img {
+    width: 40px;
+  }
+
+  .hud .pin.you img {
+    width: 62px;
+  }
+}

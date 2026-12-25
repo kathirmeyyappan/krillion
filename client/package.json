@@ -3,11 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "paint": "tsx art/paint.ts",
     "dev": "vite",
-    "build": "tsc && vite build"
+    "build": "tsc && npm run paint && vite build"
   },
   "devDependencies": {
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "5.3.1",
+    "@fontsource/vt323": "5.3.1"
   }
 }

@@ -14,13 +14,22 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
 
 ## How it works
 
-1. `client/index.html` + `home.ts`: the menu, meant for GitHub Pages at kathirm.com/krillion. Picks name, room, questions and seconds, then goes to the lobby.
+1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name, character and room, or settings for a new room, then goes to the lobby. `.github/workflows/pages.yml` deploys it from main.
 2. `server/lobby.py` (app `krillion`): finds or starts the room's sticky session and redirects there with its token. Modal's proxy swaps the token for a cookie.
 3. `server/room.py` (app `krillion-room`): the sessioned server. One session is one room, up to 10 rooms in one container.
 4. `server/game.py`: serves `client/room.html` and its WebSocket, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
 5. `server/prompts.py`: loads prompts and matches guesses.
 
 The page has to come from Modal, not Pages: the session cookie is `SameSite=Lax`, so a WebSocket from another site doesn't carry it.
+
+The client, from the outside in:
+
+- `room.ts` turns the server's state into the panel at the bottom and the board of answers.
+- `stage.ts` puts everyone on the road, and plays rides. `hud.ts` is the line at the top and the standings.
+- `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
+- `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
+
+Everyone in a room has the same `seed`, so they drive through the same biomes in the same order.
 
 Prompts come from [krillion-solver](https://github.com/fwsoapy/krillion-solver), pinned to a commit in `server/room.py` and below. Bump both together.
 
@@ -33,7 +42,7 @@ mkdir -p dataset
 curl -fL https://github.com/fwsoapy/krillion-solver/archive/2a58d46833bdeeae3476ea03621033caaec3e378.tar.gz | tar xz --strip-components=1 -C dataset
 ```
 
-Then build, serve, and open http://localhost:8000/?room=local&name=you:
+Then build, serve, and open http://localhost:8000/?room=local&name=you&character=momo:
 
 ```bash
 (cd client && npm install && npm run build)
@@ -54,19 +63,23 @@ uvicorn --app-dir server game:api
 
 ## Still needed
 
-- A GitHub Pages deploy. The menu and invite links don't work until then.
 - Other names, like "USA". The solver's `official/` files hold Krillion's own alternate names. Match them exactly, never with typos: that is how "sonos" scored in the original. No AI.
 - Ended rooms. An open page retries forever instead of going back through the lobby.
-- The UI.
+- Rides for each tier: taxi, race car and UFO, and the tractor blowing up. Every answer gets the tractor for now.
+- More biomes. There are three of at least ten.
 
 ## Design
 
-Theme undecided. Kathir picks it, and it drives everything else, so propose directions before building one.
+A pixel art road trip. Lush, detailed scenery in the spirit of Hollow Knight and Cuphead, with simple, bouncy, expressive characters.
 
-What he has said:
+What Kathir has said:
 - It should look excellent, tasteful and completely its own. No AI slop.
 - No colours or theme from kathir-world.
-- The reveal is a screen of everyone's answers, then a cutscene of the depths adding up. Not players sinking into the sea, as the original does.
+- No people. Characters are animals and ghosts.
+- Scenery is the star, so characters and rides stay small.
+- The road is flat. Everything else about a biome is its own: landmarks, things passing by, idle animations.
+- Any biome can follow any other, and they never fade into each other. Layers change at their own speeds.
+- The question and answer sit in a dark panel at the bottom, on phones and computers.
+- The reveal is a screen of everyone's answers, then a ride as far as yours got you.
 - Settings step with `<` and `>` on either side of the value.
-
-The current fonts, greys and button shapes are placeholders.
+- Everything reacts, such as the box shaking on a wrong answer.
