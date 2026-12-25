@@ -1,4 +1,4 @@
-import { type Art, clamp, hash, lerp, noise, tone, type Point } from './pixels';
+import { type Art, clamp, fbm, hash, lerp, noise, tone, type Point } from './pixels';
 
 /** A bending, tapering stroke, lighter on the right. Returns where it ends and its direction there. */
 export function stroke(art: Art, [x, y]: Point, angle: number, length: number, thick: number, thin: number, curl: number, light: number, seed = 1) {
@@ -169,4 +169,73 @@ const GLASS = ['#ffcf6e', '#ffb84d', '#ffe3a0'];
 export function pane(art: Art, x: number, y: number, wide = 6, tall = 8, colours = GLASS) {
   art.rect(x - 1, y - 1, wide + 2, tall + 2, tone(0.05)).rect(x, y, wide, tall, colours[1]).rect(x, y, wide, Math.ceil(tall / 2), colours[0]).rect(x, y, 1, 1, colours[2]);
   art.rect(x + Math.floor(wide / 2), y, 1, tall, tone(0.05)).rect(x, y + Math.floor(tall / 2), wide, 1, tone(0.05));
+}
+
+/** A mountain with one face in the light, and snow down to `snow` of its height. */
+export function mountain(art: Art, x: number, floor: number, half: number, tall: number, seed: number, { snow = 0.6, steep = 1.25, flat = 0 } = {}) {
+  for (let y = 0; y < tall; y++) {
+    const t = y / tall;
+    const wide = flat * half + (1 - flat) * half * t ** steep;
+    const ridge = (noise(y / 26, seed, 999, seed) - 0.5) * wide * 0.7 + (noise(y / 6, seed, 999, seed + 1) - 0.5) * 7;
+    const [left, right] = [wide + noise(y / 9, 1, 999, seed) * 7, wide + noise(y / 9, 2, 999, seed) * 7];
+    for (let dx = -left; dx <= right; dx++) {
+      if (y < flat * 40 * noise(dx / 15 + 40, 0, 99, seed + 9)) continue;
+      const side = dx > ridge ? 1 : -1;
+      const spur = noise((dx * 1.5 - side * y * 0.75) / (10 + t * 26) + 200, y / 60, 9999, seed + 2);
+      const lit = 0.5 + side * 0.2 + (spur - 0.5) * 0.75 + (noise((dx + 999) / 4, y / 4, 9999, seed + 3) - 0.5) * 0.12;
+      const white = t < snow + (spur - 0.5) * 0.5 + (noise((dx + 999) / 5, y / 9, 9999, seed + 4) - 0.5) * 0.3;
+      art.dot(x + dx, floor - tall + y, tone(white ? 0.5 + lit * 0.5 : lit * 0.5));
+    }
+  }
+}
+
+/** A fir with drooping boughs, wearing as much snow as `snow` says. */
+export function fir(art: Art, x: number, floor: number, tall: number, seed: number, light = 0.4, snow = 0) {
+  art.rect(x - tall * 0.02, floor - tall * 0.2, Math.max(2, tall * 0.04), tall * 0.2, tone(light * 0.4));
+  const tiers = Math.round(6 + tall / 22);
+  const fine = 1.6 + tall / 80;
+  for (let i = tiers - 1; i >= 0; i--) {
+    const t = (i + 1) / tiers;
+    const [half, deep] = [tall * 0.24 * t ** 0.85 * (0.85 + hash(i, seed) * 0.3), tall * 0.17 * (0.5 + t * 0.6)];
+    const top = floor - tall + tall * 0.86 * (i / tiers);
+    for (let dx = -half; dx <= half; dx++) {
+      const out = Math.abs(dx) / half;
+      const from = top + deep * out * 0.8 + noise(dx / 3 + 50, i, 99, seed) * 3;
+      const to = top + deep * (0.75 + out * 0.45) + (noise(dx / fine + 90, i, 999, seed + 1) - 0.4) * deep * 0.55;
+      for (let y = from; y < to; y++) {
+        const down = (y - from) / Math.max(1, to - from);
+        const frost = down < snow * (0.75 + noise(dx / fine / 1.8 + 70, i, 999, seed + 2) * 0.6);
+        art.dot(x + dx, y, tone(frost ? 0.72 + (dx / half) * 0.2 - down * 0.2 : light * (0.75 + (dx / half) * 0.45 - down * 0.45)));
+      }
+    }
+  }
+}
+
+/** A thorn tree with a wide flat crown. */
+export function acacia(art: Art, x: number, floor: number, tall: number, seed: number, light = 0.4) {
+  const lean = (hash(seed, 1) - 0.5) * 0.5;
+  const trunk = stroke(art, [x, floor], -Math.PI / 2 + lean, tall * 0.48, tall * 0.075, tall * 0.045, -lean * 1.6, light, seed);
+  const tips: Point[] = [];
+  for (let i = 0; i < 6; i++) {
+    const out = (i / 5 - 0.5) * 2;
+    const { end } = stroke(art, trunk.end, trunk.angle + out * 1.05, tall * (0.4 + Math.abs(out) * 0.24), tall * 0.032, 1, -out * 0.75, light, seed + i);
+    tips.push(end);
+    for (const side of [-1, 1]) stroke(art, [lerp(trunk.end[0], end[0], 0.6), lerp(trunk.end[1], end[1], 0.6)], -Math.PI / 2 + out * 0.45 + side * 0.3, tall * 0.16, 2, 1, 0, light, seed + i * 9 + side);
+  }
+  tips.forEach(([tx, ty], i) => {
+    for (let j = 0; j < 3; j++) foliage(art, tx + (hash(i, j, seed) - 0.5) * tall * 0.3, ty - tall * 0.02 + hash(j, i, seed) * tall * 0.05, tall * 0.17, tall * 0.045 + 2, seed + i * 7 + j, [light * 0.15, light * 1.9], tall > 90 ? 3 : 2);
+  });
+}
+
+/** Quiet ground under the road: a bright crust on dark layers. Its noise repeats every 2160 pixels, a lap, so laps join without a seam. */
+export function soil(art: Art, up: number, seed: number, crust = 0.55, stripes = 0) {
+  const lip = (x: number) => up + 5 + noise(x / 15, 0, 144, seed) * 9;
+  for (let x = 0; x < art.width; x++) {
+    for (let y = up; y < art.height; y++) {
+      const depth = y - lip(x);
+      const rock = fbm(x / 36, y / 12, 60, seed + 1, 5);
+      const band = noise(3, (y + noise(x / 90, 0, 24, seed + 2) * 26) / 9, 99, seed + 3) - 0.5;
+      art.dot(x, y, tone(depth < 0 ? crust - 0.22 + rock * 0.5 : clamp(0.42 - depth * 0.004, 0.16) * (0.45 + rock * 1.05 + band * stripes)));
+    }
+  }
 }
