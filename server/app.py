@@ -8,7 +8,7 @@ tokens = modal.Dict.from_name("krillion-tokens", create_if_missing=True)
 
 base_image = modal.Image.debian_slim(python_version="3.13").uv_pip_install("fastapi[standard]==0.168.4")
 room_image = (
-    base_image.uv_pip_install("rapidfuzz==4.0.1")
+    base_image.uv_pip_install("rapidfuzz==4.0.1", "PyStemmer==3.2.1")
     .add_local_file("server/game.py", "/root/game.py")
     .add_local_file("server/prompts.py", "/root/prompts.py")
     .add_local_dir("client/dist", "/root/client/dist")
