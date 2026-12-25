@@ -31,7 +31,7 @@ The client, from the outside in:
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
 
-Everyone in a room has the same `seed`, so they drive through the same biomes in the same order.
+Everyone in a room has the same `seed`, so they drive through the same biomes in the same order. A biome lasts 5 km. Its 3 km of scenery go round again until then, and faster rides go through them faster (`rush`), while other players still go by at the real distance.
 
 Prompts come from [krillion-solver](https://github.com/fwsoapy/krillion-solver), pinned to a commit in `server/app.py` and below. Bump both together.
 
@@ -86,7 +86,8 @@ What Kathir has said:
 - The question and answer sit in a dark panel at the bottom, on phones and computers.
 - The reveal is a screen of everyone's answers, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value.
-- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you sends a heart, and whoever you pass is annoyed.
+- Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in purple-hot fire, blur and fisheye.
+- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium with everyone else crowded around it. It should hold up with 100 players.

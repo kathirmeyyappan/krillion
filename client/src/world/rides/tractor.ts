@@ -185,6 +185,7 @@ export const tractor: Ride = {
   place: 0.3,
   board: 0.6,
   leave: 3,
+  rush: 1.6,
   pace: sputter,
   come: rollIn,
   go: () => [0, 0],

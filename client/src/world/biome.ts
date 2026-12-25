@@ -3,7 +3,10 @@ import type { Point } from './pixels';
 
 /** Ground pixels per kilometre. */
 export const KM = 720;
-export const BIOME_KM = 3;
+/** Kilometres of real distance that a biome lasts, more or less. */
+export const BIOME_KM = 5;
+/** Kilometres of scenery painted for each biome. It goes round again and again until the biome ends. */
+export const LAP_KM = 3;
 /** Layers at least this near have a real border on the road. */
 export const NEAR = 0.4;
 /** Half the width of a border. */
@@ -18,7 +21,7 @@ export interface View {
   ground: number;
   /** How far the road has scrolled. */
   scroll: number;
-  /** Kilometres since this biome began. Below 0 while it is still ahead. */
+  /** Kilometres since this lap of the biome began. Below 0 while it is still ahead. */
   into: number;
   time: number;
   /** Where the marked spots of a picture are on the screen, so live things can sit on them. */
@@ -33,7 +36,7 @@ export type Live = (view: View) => void;
 export interface Place {
   /** How fast it scrolls: 0 is the sky, 1 is the road, more is in front of the traveller. */
   depth: number;
-  /** Stands in one place, this many kilometres into the biome, instead of stretching across all of it. */
+  /** Stands in one place, this many kilometres into a lap, instead of stretching across all of it. */
   at?: number;
   /** Light, weather and mist. */
   air?: boolean;
@@ -55,8 +58,9 @@ export interface Painted extends Place {
 
 export interface Layer extends Place, Partial<Omit<Painted, keyof Place>> {
   image?: CanvasImageSource;
-  /** A smeared copy that takes over at speed. */
+  /** A smeared copy that takes over at speed, and one of nothing but streaks for when it all flies past. */
   fast?: CanvasImageSource;
+  streaks?: CanvasImageSource;
   live?: Live;
 }
 
@@ -91,13 +95,31 @@ function smear(image: ImageBitmap) {
   return createImageBitmap(ctx.canvas);
 }
 
+/** How much smaller streaks are kept. */
+const STREAK = 8;
+/** The average of every 128 pixels in a row. */
+function streak(image: ImageBitmap) {
+  let [from, to] = [0, 1].map(() => document.createElement('canvas').getContext('2d')!);
+  for (const { canvas } of [from, to]) [canvas.width, canvas.height] = [Math.ceil(image.width / STREAK), image.height];
+  from.imageSmoothingQuality = 'high';
+  from.drawImage(image, 0, 0, from.canvas.width, image.height);
+  for (const by of [1, 2, 4, 8]) {
+    to.clearRect(0, 0, to.canvas.width, image.height);
+    to.globalCompositeOperation = 'lighter';
+    to.globalAlpha = 0.5;
+    for (const x of [-by / 2, by / 2]) to.drawImage(from.canvas, x, 0);
+    [from, to] = [to, from];
+  }
+  return from.canvas;
+}
+
 export async function load(kind: BiomeKind, look: number): Promise<Biome> {
   const folder = `art/${kind.id}-${look}`;
   const painted: Record<string, Painted> = await (await fetch(`${folder}/layers.json`)).json();
   const layers = Object.entries(painted).map(async ([name, layer]): Promise<[string, Layer]> => {
     const image = await createImageBitmap(await (await fetch(`${folder}/${name}.webp`)).blob());
     const rushes = layer.depth > NEAR && layer.depth <= 1 && layer.at === undefined;
-    return [name, { ...layer, image, fast: rushes ? await smear(image) : undefined }];
+    return [name, { ...layer, image, fast: rushes ? await smear(image) : undefined, streaks: rushes ? streak(image) : undefined }];
   });
   return kind.make(look, Object.fromEntries(await Promise.all(layers)));
 }

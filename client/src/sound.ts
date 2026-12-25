@@ -100,7 +100,9 @@ const SOUNDS = {
   row: () => note(D, { long: 0.12, loud: 0.3, to: A, shape: 'triangle' }),
   cheer: () => tune([C, E, G, C2, G, C2, E2, G2], 0.09, { long: 0.26, loud: 0.16 }),
   aww: () => tune([392, 370, 349, 330], 0.17, { long: 0.24, loud: 0.3, shape: 'triangle' }),
-  love: () => tune([A, E2], 0.09, { long: 0.16, loud: 0.3, shape: 'sine' }),
+  laugh: () => {
+    for (let i = 0; i < 5; i++) note(640 - i * 40, { at: i * 0.1, long: 0.08, loud: 0.24, to: 420 - i * 30, shape: 'triangle' });
+  },
   grump: () => tune([150, 120, 165, 110], 0.07, { long: 0.09, loud: 0.16, shape: 'sawtooth' }),
   bang: () => {
     hiss(2200, 160, { long: 0.2, loud: 0.5 });
@@ -116,10 +118,16 @@ const SOUNDS = {
   honk: () => {
     for (const at of [0, 0.19]) for (const pitch of [415, 523]) note(pitch, { at, long: 0.13, loud: 0.13, shape: 'sawtooth' });
   },
-  whoosh: () => {
-    hiss(300, 7000, { long: 0.9, loud: 0.55 });
-    note(70, { long: 0.9, loud: 0.25, to: 420, shape: 'sawtooth' });
-    note(110, { long: 1.1, loud: 0.6, to: 36, shape: 'sine' });
+  charge: () => {
+    hiss(200, 5000, { long: 0.9, loud: 0.25 });
+    note(60, { long: 0.9, loud: 0.3, to: 480, shape: 'sawtooth' });
+    note(120, { long: 0.9, loud: 0.2, to: 1900, shape: 'sine' });
+  },
+  blast: () => {
+    hiss(9000, 140, { long: 2, loud: 1 });
+    note(190, { long: 1.6, loud: 1.2, to: 27, shape: 'sine' });
+    note(95, { long: 0.8, loud: 0.4, to: 32, shape: 'sawtooth' });
+    note(1400, { long: 0.5, loud: 0.12, to: 90, shape: 'square' });
   },
   beam: () => {
     for (let i = 0; i < 12; i++) note(500 * 1.122 ** i, { at: i * 0.075, long: 0.16, loud: 0.12, to: 560 * 1.122 ** i, shape: 'sine' });
