@@ -62,7 +62,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer split its depth, rounded to the metre.
-- Matching allows small typos in longer guesses. Other names count when spelled exactly, never with typos: that is how "sonos" scored in the original. No AI. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
+- Matching allows small typos in longer guesses, but never in a number. Short other names count only when spelled exactly: a typo of one is how "sonos" scored in the original. No AI. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
 - Players are kept by name, so rejoining under the same name resumes. New players play from the next question.
 
 ## Still needed

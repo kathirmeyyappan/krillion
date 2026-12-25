@@ -37,14 +37,19 @@ def normalize(text: str) -> str:
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     text = re.sub(r"['`]", "", text.replace("&", " and "))
     text = re.sub(r"[^a-z0-9]+", " ", text).strip()
-    return re.sub(r"^(a|an|the) ", "", text)
+    text = re.sub(r"^(a|an|the) ", "", text)
+    return re.sub(r"(?<=\d)(?=[a-z])|(?<=[a-z])(?=\d)", " ", text)
 
 
 def sound(text: str) -> str:
     text = normalize(text)
     for spelling, same in SAME_SOUNDS:
         text = re.sub(spelling, same, text)
-    return re.sub(r"(.)\1+", r"\1", text.translate(SAME_LETTERS).replace(" ", ""))
+    return re.sub(r"([a-z])\1+", r"\1", text.translate(SAME_LETTERS).replace(" ", ""))
+
+
+def numbers(text: str) -> list[str]:
+    return re.findall(r"\d+", text)
 
 
 def load(file: Path) -> Prompt:
@@ -54,6 +59,7 @@ def load(file: Path) -> Prompt:
         for text, *names in answers:
             answer = prompt.answers[normalize(text)] = Answer(text, int(points) * METRES_PER_POINT)
             prompt.names |= {normalize(name): answer for name in names}
+    prompt.names = {name: answer for name, answer in prompt.names.items() if name not in prompt.answers}
     for text, sounds in [*data["sounds"].items(), *OUR_NAMES.items()]:
         if answer := prompt.answers.get(normalize(text)):
             prompt.sounds |= {sound(name): answer for name in sounds}
@@ -66,7 +72,9 @@ def match(guess: str, prompt: Prompt) -> Answer | None:
         return answer
     # Made-up short words would land on rare answers
     limit = COMMON if len(guess) < 6 else math.inf
-    same_start = [key for key, answer in prompt.answers.items() if key[:1] == guess[:1] and answer.depth <= limit]
     # Answers are ordered most common first, and ties go to the first
-    closest = process.extractOne(guess, same_start, scorer=OSA.distance, score_cutoff=len(guess) // 4)
-    return prompt.answers[closest[0]] if closest else None
+    for known, typos in [(prompt.answers, len(guess) // 4), (prompt.names, len(guess) // 8)]:
+        close = [key for key, answer in known.items() if key[:1] == guess[:1] and answer.depth <= limit and numbers(key) == numbers(guess)]
+        if closest := process.extractOne(guess, close, scorer=OSA.distance, score_cutoff=typos):
+            return known[closest[0]]
+    return None
