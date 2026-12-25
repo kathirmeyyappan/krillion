@@ -75,12 +75,22 @@ function fail(text: string) {
   roomName.select();
 }
 
-form.oninput = () => (note.textContent = '');
+const other = form.querySelector<HTMLAnchorElement>('a')!;
+const elsewhere = other.href;
+/** What they typed is still there on the other page. */
+const keep = () => {
+  localStorage.setItem('name', name.value.trim());
+  other.href = `${elsewhere}?${new URLSearchParams({ room: roomName.value })}`;
+};
+keep();
+form.oninput = () => {
+  note.textContent = '';
+  keep();
+};
 roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(/[^a-z]/g, ''));
 
 form.onsubmit = async (event) => {
   event.preventDefault();
-  localStorage.setItem('name', name.value.trim());
   const room = roomName.value;
   submit.disabled = true;
   submit.textContent = 'Loading…';

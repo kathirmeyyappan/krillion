@@ -165,7 +165,7 @@ async function reveal(now: State) {
   await wait(RESULTS_SECONDS);
   if (state!.phase !== 'reveal') return;
   board.hidden = true;
-  if (ride) flash(LEVELS[ride.id], `+${gained.toFixed(1)} km`);
+  if (gained) flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
   else if (everyone.some((actor) => actor.gained)) say('No answer, so no ride this time');
   stage.go();
 }
@@ -257,6 +257,7 @@ function render(next: State) {
     if (fresh) title.animate({ opacity: [0, 1], translate: ['0 14px', '0'] }, { duration: 260, easing: 'ease-out' });
     count.textContent = `Question ${number} of ${next.questions}`;
     title.textContent = next.prompt;
+    title.classList.toggle('long', next.prompt!.length > 100);
     if (!next.playing) note.textContent = "You're in from the next question";
     if (you.locked) {
       const thinking = players.filter(({ locked, connected }) => connected && !locked).map(({ name }) => name);
@@ -284,7 +285,7 @@ function render(next: State) {
     const winners = players.filter(({ depth }) => depth === best).map(({ name }) => name);
     count.textContent = 'The end';
     const place = players.filter(({ depth }) => depth > you.depth).length + 1;
-    note.textContent = `You came ${ordinal(place)} with ${km(you.depth)}${host ? '' : `. ${next.host} can start another game`}`;
+    note.textContent = `You came ${ordinal(place)} with ${km(you.depth)}${host ? '' : `. ${next.host} can start another game.`}`;
     if (!fresh) return;
     title.textContent = 'And the winner is…';
     note.hidden = true;
@@ -366,6 +367,7 @@ function connect() {
   };
   socket.onclose = () => {
     clearTimeout(hanging);
+    lost.textContent = 'Reconnecting…';
     lost.hidden = false;
     if (++tries > TRIES) location.replace(`${HOME_URL}?${new URLSearchParams({ room })}`);
     else setTimeout(connect, 1000);

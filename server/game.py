@@ -103,7 +103,11 @@ class Room:
             return
         player.answer = answer
         await self.broadcast()
-        if all(p.answer for p in self.players.values() if p.playing and p.socket):
+        self.end_early()
+
+    def end_early(self):
+        connected = [player for player in self.players.values() if player.playing and player.socket]
+        if connected and all(player.answer for player in connected):
             self.all_locked.set()
 
     async def broadcast(self):
@@ -174,6 +178,7 @@ async def connect(
     if player.socket is socket:
         player.socket = None
         await room.broadcast()
+        room.end_early()
 
 
 @api.get("/")
