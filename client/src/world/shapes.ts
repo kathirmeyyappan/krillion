@@ -4,10 +4,10 @@ import { type Art, clamp, hash, lerp, noise, tone, type Point } from './pixels';
 export function stroke(art: Art, [x, y]: Point, angle: number, length: number, thick: number, thin: number, curl: number, light: number, seed = 1) {
   for (let i = 0; i < length; i++) {
     const t = i / length;
-    const width = Math.max(1, lerp(thick, thin, t ** 0.8) + (noise(i / 5, 0, 999, seed) - 0.5) * thick * 0.25);
+    const width = Math.max(1, lerp(thick, thin, t ** 0.8) + (noise(i / (4 + thick / 3), 0, 999, seed) - 0.5) * thick * 0.25);
     for (let w = 0; w < width; w++) {
       const across = w / width;
-      const bark = noise(across * 5 + seed, i / 9, 999, seed) * 0.3;
+      const bark = noise(across * 5 + seed, i / 9, 999, seed) * 0.3 + (thick > 24 ? (noise((across * thick) / 4 + 60, i / 30, 999, seed + 1) - 0.5) * 0.7 : 0);
       art.dot(x - width / 2 + w, y, tone(light * (0.35 + across * 0.55 + bark)));
       if (width > 3) art.dot(x - width / 2 + w, y + 1, tone(light * (0.35 + across * 0.55 + bark)));
     }
@@ -40,8 +40,23 @@ export function foliage(art: Art, cx: number, cy: number, rx: number, ry: number
 export function tree(art: Art, x: number, floor: number, tall: number, seed: number, light = 0.5, leaves = 1) {
   const lean = (hash(seed, 1) - 0.5) * 0.5;
   const thick = tall * 0.09;
-  for (const side of [-1, -0.4, 0.5, 1]) stroke(art, [x + side * thick * 0.4, floor - tall * 0.1], Math.PI / 2 - side * 0.9, tall * 0.14, thick * 0.5, 1, side * 0.5, light, seed + side);
   const trunk = stroke(art, [x, floor], -Math.PI / 2 - lean, tall * 0.55, thick, thick * 0.55, lean * 2.4, light, seed);
+  // Roots that fan out into the ground, along the same bend as the trunk.
+  const [length, flare] = [tall * 0.55, tall * 0.24];
+  let [cx, cy, angle] = [x, floor, -Math.PI / 2 - lean];
+  for (let i = 0; i < flare; i++) {
+    const spread = (1 - i / flare) ** 3.2;
+    const wide = lerp(thick, thick * 0.55, (i / length) ** 0.8);
+    const half = wide / 2 + thick * 1.25 * spread;
+    for (let dx = -half; dx <= half; dx++) {
+      const across = (dx / half + 1) / 2;
+      const gap = Math.abs(dx) - wide * 0.45 > (half - wide * 0.45) * (0.35 + noise(across * 5 + 20, 0, 99, seed + 5) * 1.3);
+      if (!gap) art.dot(cx + dx, cy, tone(light * (0.35 + across * 0.55 + noise(across * 5 + seed, cy / 9, 999, seed) * 0.3 + (noise((across * thick) / 4 + 60, i / 30, 999, seed + 1) - 0.5) * 0.7)));
+    }
+    cx += Math.cos(angle);
+    cy += Math.sin(angle);
+    angle += ((lean * 2.4) / length) * (0.4 + (i / length) * 1.2);
+  }
   const tips: { at: Point; size: number }[] = [];
   const grow = (from: Point, angle: number, length: number, width: number, depth: number, key: number) => {
     const { end, angle: out } = stroke(art, from, angle, length, width, Math.max(1, width * 0.5), (hash(key, seed) - 0.5) * 1.8, light, key);
@@ -154,70 +169,4 @@ const GLASS = ['#ffcf6e', '#ffb84d', '#ffe3a0'];
 export function pane(art: Art, x: number, y: number, wide = 6, tall = 8, colours = GLASS) {
   art.rect(x - 1, y - 1, wide + 2, tall + 2, tone(0.05)).rect(x, y, wide, tall, colours[1]).rect(x, y, wide, Math.ceil(tall / 2), colours[0]).rect(x, y, 1, 1, colours[2]);
   art.rect(x + Math.floor(wide / 2), y, 1, tall, tone(0.05)).rect(x, y + Math.floor(tall / 2), wide, 1, tone(0.05));
-}
-
-/** A crooked wooden house with a steep, sagging roof. `x` is its middle. */
-export function cottage(art: Art, x: number, floor: number, wide: number, tall: number, seed: number, light = 0.6, glow?: (x: number, y: number) => void) {
-  const half = wide / 2;
-  for (let y = 0; y < tall; y++) {
-    const lean = Math.sin(y / tall) * (hash(seed) - 0.5) * 6;
-    for (let dx = -half; dx < half; dx++) {
-      const plank = Math.floor((dx + 99) / 4);
-      art.dot(x + dx + lean, floor - y, tone(light * (0.45 + (dx / half) * 0.2 + hash(plank, seed) * 0.25 + (noise(plank * 3, y / 6, 999, seed) - 0.5) * 0.3 - ((dx + 99) % 4 < 1 ? 0.2 : 0))));
-    }
-  }
-  const [eave, peak] = [half + 6, wide * 0.72];
-  for (let y = 0; y < peak; y++) {
-    const reach = eave * (1 - y / peak) ** 0.8;
-    for (let dx = -reach; dx < reach; dx++) {
-      const row = Math.floor(y / 4);
-      art.dot(x + dx + (y / peak) * (hash(seed, 2) - 0.5) * 12, floor - tall - y + Math.abs(dx / eave) * 3, tone(light * (0.55 + (dx / eave) * 0.45 + hash(row, (dx + row * 3 + 99) / 5, seed) * 0.35 - (y % 4 === 0 ? 0.3 : 0))));
-    }
-  }
-  const windows = wide > 34 ? [-half * 0.5, half * 0.45] : [0];
-  for (const dx of windows) {
-    pane(art, x + dx - 3, floor - tall * 0.72);
-    glow?.(x + dx, floor - tall * 0.72 + 4);
-  }
-  if (hash(seed, 4) > 0.4) {
-    art.rect(x + half * 0.4, floor - tall - peak * 0.85, 5, peak * 0.6, tone(light * 0.7)).rect(x + half * 0.4 - 1, floor - tall - peak * 0.85, 7, 2, tone(light));
-  }
-}
-
-/** A sagging line between two points, calling back along the way. */
-export function sag([x0, y0]: Point, [x1, y1]: Point, drop: number, each: (x: number, y: number, i: number) => void) {
-  const steps = Math.round(Math.abs(x1 - x0));
-  for (let i = 0; i <= steps; i++) each(lerp(x0, x1, i / steps), lerp(y0, y1, i / steps) + Math.sin((i / steps) * Math.PI) * drop, i);
-}
-
-/** A plank bridge hung from ropes. */
-export function bridge(art: Art, from: Point, to: Point, drop: number, light = 0.6) {
-  sag(from, to, drop, (x, y, i) => {
-    if (i % 4 !== 3) art.rect(x, y, 1, 2, tone(light * (0.7 + hash(Math.floor(i / 4), 3) * 0.6)));
-    if (i % 12 === 0) art.rect(x, y - 11 - Math.abs(i - 0) * 0, 1, 11, tone(light * 0.5));
-  });
-  sag([from[0], from[1] - 12], [to[0], to[1] - 12], drop, (x, y) => art.dot(x, y, tone(light * 0.9)));
-}
-
-/** A toadstool with a pale stalk. Caps are given as three colours that glow, or left grey. */
-export function toadstool(art: Art, x: number, floor: number, tall: number, wide: number, seed: number, light = 0.6, cap?: [dark: string, mid: string, bright: string]) {
-  const lean = (hash(seed) - 0.5) * tall * 0.3;
-  for (let y = 0; y < tall; y++) {
-    const t = y / tall;
-    const half = Math.max(1, wide * (0.11 - t * 0.04) + (t < 0.15 ? 2 : 0));
-    for (let dx = -half; dx <= half; dx++) art.dot(x + lean * t * t + dx, floor - y, tone(light * (0.75 + (dx / half) * 0.4 - t * 0.25)));
-  }
-  const [cx, cy, rx, ry] = [x + lean, floor - tall, wide / 2, wide * 0.32];
-  for (let dx = -rx * 0.8; dx <= rx * 0.8; dx++) art.rect(cx + dx, cy, 1, 3 - Math.abs(dx / rx) * 2, Math.round(dx + 99) % 3 ? tone(light * 0.35) : tone(light * 0.7));
-  for (let y = -ry; y <= 1; y++) {
-    const half = rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2));
-    for (let dx = -half; dx <= half; dx++) {
-      const lit = 0.45 + (dx / rx) * 0.3 - (y / ry) * 0.35 + (noise((dx + 90) / 5, (y + 90) / 4, 999, seed) - 0.5) * 0.3;
-      art.dot(cx + dx, cy + y, cap ? cap[lit < 0.42 ? 0 : lit < 0.74 ? 1 : 2] : tone(light * lit * 1.5));
-    }
-  }
-  for (let i = 0; i < wide / 5; i++) {
-    const [dx, dy] = [(hash(i, seed, 5) - 0.5) * rx * 1.4, -hash(i, seed, 6) * ry * 0.75];
-    art.disc(cx + dx, cy + dy * Math.sqrt(1 - (dx / rx) ** 2) - 1, 1 + hash(i, seed, 7) * wide * 0.03, 1, cap ? '#fff6dc' : tone(light * 1.7));
-  }
 }

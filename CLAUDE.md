@@ -80,6 +80,7 @@ What Kathir has said:
 - No people. Characters are animals and ghosts.
 - Scenery is the star, so characters and rides stay small.
 - The road is flat. Everything else about a biome is its own: landmarks, things passing by, idle animations.
+- A biome is sweeping, not cluttered: one big landmark with open space around it, and only things you would expect to find there. No gags in the scenery.
 - Any biome can follow any other, and they never fade into each other. Layers change at their own speeds.
 - The question and answer sit in a dark panel at the bottom, on phones and computers.
 - The reveal is a screen of everyone's answers, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
