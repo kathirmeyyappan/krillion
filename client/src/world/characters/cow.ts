@@ -2,9 +2,9 @@ import type { Character } from './puppet';
 
 const [HIDE, SHADE, PATCH, PINK, ROSE, HORN] = ['#f7efe2', '#bfb0bd', '#40304f', '#f5a9a6', '#c8738a', '#e9cf95'];
 
-export const daisy: Character = {
-  id: 'daisy',
-  name: 'Daisy',
+export const cow: Character = {
+  id: 'cow',
+  name: 'Cow',
   paint(puppet) {
     const { drag, look } = puppet.motion;
     puppet.limb([-7, 12], [-18, 12], [-17 + drag[0] * 3, 3 + drag[1] * 3], 2, SHADE, [2, PATCH]).arm(0, [-7, 17], 11, SHADE, PATCH);

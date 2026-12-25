@@ -4,9 +4,9 @@ import { FLOOR, HEIGHT, INK, WIDTH, X, type Character } from './puppet';
 const [SHEET, SHADE] = ['#f2f7ff', '#a9b6e8'];
 
 /** Floats, so its feet do nothing. */
-export const boo: Character = {
-  id: 'boo',
-  name: 'Boo',
+export const ghost: Character = {
+  id: 'ghost',
+  name: 'Ghost',
   glow: '#8fb4ff',
   paint(puppet) {
     const { time, drag, squash, lean, hop } = puppet.motion;
