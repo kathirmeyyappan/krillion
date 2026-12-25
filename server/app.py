@@ -58,6 +58,10 @@ def join():
     def link(token: str) -> str:
         return f"{Room.get_url()}?{urlencode({'modal_session_token': token})}"
 
+    def is_open(room: str) -> bool:
+        token = tokens.get(room)
+        return bool(token) and httpx.get(Room.get_url(), headers={"Modal-Authorization": f"Bearer {token}"}).is_success
+
     @api.post("/warm")
     def warm():
         # Starting a session is what boots a container
@@ -65,14 +69,15 @@ def join():
 
     @api.post("/create")
     def create(room: str):
+        if is_open(room):
+            raise HTTPException(409)
         tokens[room] = Room.sessions.start(idle_timeout=120).token
         return link(tokens[room])
 
     @api.post("/join")
     def enter(room: str):
-        token = tokens.get(room)
-        if not token or httpx.get(Room.get_url(), headers={"Modal-Authorization": f"Bearer {token}"}).is_error:
+        if not is_open(room):
             raise HTTPException(404)
-        return link(token)
+        return link(tokens[room])
 
     return api
