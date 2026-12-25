@@ -4,10 +4,10 @@ import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
 
-const LOBBY_URL = 'https://kathirmey--krillion-join.modal.run';
+const JOIN_URL = 'https://kathirmey--krillion-join.modal.run';
 
 // Boots the server while they fill in the form
-fetch(`${LOBBY_URL}/warm`, { mode: 'no-cors' });
+fetch(`${JOIN_URL}/warm`, { mode: 'no-cors' });
 
 const form = document.querySelector('form')!;
 const name = form.querySelector<HTMLInputElement>('[name=name]')!;
@@ -69,7 +69,7 @@ form.onsubmit = (event) => {
   submit.disabled = true;
   submit.textContent = 'Loading…';
   stage.roam(0.5);
-  location.href = `${LOBBY_URL}?${params}`;
+  location.href = `${JOIN_URL}?${params}`;
 };
 
 // The back button brings the page back as it was left

@@ -14,11 +14,12 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
 
 ## How it works
 
-1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name, character and room, or settings for a new room, then goes to the lobby. `.github/workflows/pages.yml` deploys it from main.
-2. `server/lobby.py` (app `krillion`): finds or starts the room's sticky session and redirects there with its token. Modal's proxy swaps the token for a cookie. The menu calls `/warm` as it opens, which boots a room server while the player fills in the form.
-3. `server/room.py` (app `krillion-room`): the sessioned server. One session is one room, up to 10 rooms in one container.
-4. `server/game.py`: serves `client/room.html` and its WebSocket, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
-5. `server/prompts.py`: loads prompts and matches guesses.
+1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name, character and room, or settings for a new room, then goes to `join`. `.github/workflows/pages.yml` deploys it from main.
+2. `server/app.py` (app `krillion`): everything on Modal, in one deploy.
+   - `join` finds or starts the room's sticky session and redirects there with its token. Modal's proxy swaps the token for a cookie. The menu calls `/warm` as it opens, which boots a room server while the player fills in the form.
+   - `Room` is the sessioned server. One session is one room, up to 10 rooms in one container.
+3. `server/game.py`: serves `client/room.html` and its WebSocket, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
+4. `server/prompts.py`: loads prompts and matches guesses.
 
 The page has to come from Modal, not Pages: the session cookie is `SameSite=Lax`, so a WebSocket from another site doesn't carry it.
 
@@ -32,7 +33,7 @@ The client, from the outside in:
 
 Everyone in a room has the same `seed`, so they drive through the same biomes in the same order.
 
-Prompts come from [krillion-solver](https://github.com/fwsoapy/krillion-solver), pinned to a commit in `server/room.py` and below. Bump both together.
+Prompts come from [krillion-solver](https://github.com/fwsoapy/krillion-solver), pinned to a commit in `server/app.py` and below. Bump both together.
 
 ## Running locally
 
@@ -49,6 +50,8 @@ Then build, serve, and open http://localhost:8000/?room=local&name=you&character
 (cd client && npm install && npm run build)
 uvicorn --app-dir server game:api
 ```
+
+To try the Modal side too, run `modal serve server/app.py` and open the `join` URL it prints with `?room=test&name=you&character=monkey`. The menu always goes to the deployed app.
 
 ## Rules of the game
 

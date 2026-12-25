@@ -7,6 +7,5 @@ I was sort of frustrated with the low quality of existing multiplayer Krillion c
 ```bash
 pip install -r requirements.txt
 (cd client && npm install && npm run build)
-modal deploy server/room.py
-modal deploy server/lobby.py
+modal deploy server/app.py
 ```
