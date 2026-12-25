@@ -4,6 +4,7 @@ import { badge, Hud } from './hud';
 import { Stage, type Actor } from './stage';
 import { characters, type Mood } from './world/characters';
 import { ride } from './world/rides';
+import { shake } from './shake';
 import { isMuted, mute, play } from './sound';
 
 const HOME_URL = 'https://kathirm.com/krillion/';
@@ -298,8 +299,7 @@ function render(next: State) {
 function reject(text: string) {
   play('wrong');
   form.classList.remove('sent');
-  form.animate({ translate: ['0', '-12px', '11px', '-8px', '6px', '-3px', '0'] }, { duration: 380, easing: 'ease-out' });
-  navigator.vibrate?.(60);
+  shake(form);
   react('cross', 1.2);
   note.textContent = `“${text}” isn't on the list`;
   guess.select();

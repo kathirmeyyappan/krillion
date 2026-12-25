@@ -1,19 +1,24 @@
 import './fonts';
 import { dock } from './dock';
+import { shake } from './shake';
 import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
 
-const LOBBY_URL = 'https://kathirmey--krillion-join.modal.run';
+const JOIN_URL = import.meta.env.VITE_JOIN_URL ?? 'https://kathirmey--krillion-join.modal.run';
+/** Kilometres a second behind the menu. */
+const CRUISE = 0.1;
 
 // Boots the server while they fill in the form
-fetch(`${LOBBY_URL}/warm`, { mode: 'no-cors' });
+fetch(`${JOIN_URL}/warm`, { method: 'POST' });
 
 const form = document.querySelector('form')!;
 const name = form.querySelector<HTMLInputElement>('[name=name]')!;
 /** Only when joining. A new room gets a made-up code. */
 const code = form.querySelector<HTMLInputElement>('[name=room]');
 const submit = form.querySelector<HTMLButtonElement>('button')!;
+const ask = submit.textContent;
+const note = form.querySelector<HTMLElement>('#note')!;
 
 const stage = new Stage(document.querySelector('canvas')!, Math.floor(Math.random() * 1e6));
 dock(form, stage);
@@ -46,7 +51,7 @@ const show = (character: typeof saved) => {
   stage.actors = [{ name: 'You', character, colour: '#ffffff', km: 0, gained: 0, you: true }];
 };
 const character = stepper('character', characters, saved, ({ name }) => name, show);
-stage.roam(0.1);
+stage.roam(CRUISE);
 const questions = stepper('questions', range(1, 20, 1), 7);
 const seconds = stepper('seconds', range(5, 60, 5), 25);
 
@@ -56,20 +61,41 @@ if (code) code.value = new URLSearchParams(location.search).get('room') ?? '';
 const LETTERS = 'bcdfghjkmnpqrstvwxz';
 const invent = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 
-form.onsubmit = (event) => {
+/** Resolves to the room's address, or nothing when there is no such room. */
+async function address(room: string) {
+  const answer = await fetch(`${JOIN_URL}/${code ? 'join' : 'create'}?${new URLSearchParams({ room })}`, { method: 'POST' });
+  if (answer.status === 404) return;
+  if (!answer.ok) throw new Error(answer.statusText);
+  return (await answer.json()) as string;
+}
+
+function fail(text: string) {
+  submit.disabled = false;
+  submit.textContent = ask;
+  stage.roam(CRUISE);
+  note.textContent = text;
+  shake(form);
+  code?.select();
+}
+
+form.oninput = () => (note.textContent = '');
+
+form.onsubmit = async (event) => {
   event.preventDefault();
   localStorage.setItem('name', name.value.trim());
-  const params = new URLSearchParams({
-    name: name.value.trim(),
-    character: character().id,
-    room: code?.value.trim().toLowerCase() ?? invent(),
-    questions: String(questions()),
-    seconds: String(seconds()),
-  });
+  const room = code?.value.trim().toLowerCase() ?? invent();
   submit.disabled = true;
   submit.textContent = 'Loading…';
+  note.textContent = '';
   stage.roam(0.5);
-  location.href = `${LOBBY_URL}?${params}`;
+  try {
+    const url = await address(room);
+    if (!url) return fail(`There's no room called “${room}”. Check the code, or create one.`);
+    const settings = { room, name: name.value.trim(), character: character().id, questions: String(questions()), seconds: String(seconds()) };
+    location.href = `${url}&${new URLSearchParams(settings)}`;
+  } catch {
+    fail("Couldn't reach the game. Try again in a moment.");
+  }
 };
 
 // The back button brings the page back as it was left
