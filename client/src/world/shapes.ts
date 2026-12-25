@@ -99,3 +99,22 @@ export function vine(art: Art, x: number, y: number, length: number, seed: numbe
     }
   }
 }
+
+/** A cluster of six-sided stone pillars, tallest in the middle. */
+export function basalt(art: Art, x: number, floor: number, count: number, tall: number, seed: number, light = 0.6) {
+  const order = Array.from({ length: count }, (_, i) => i).sort((a, b) => hash(a, seed) - hash(b, seed));
+  for (const i of order) {
+    const wide = 7 + hash(i, seed, 1) * 6;
+    const left = x + (i - count / 2) * 8.5;
+    const middle = 1 - Math.abs((i + 0.5) / count - 0.5) * 1.5;
+    const top = Math.round(floor - tall * (0.25 + middle * 0.55 + hash(i, seed, 2) * 0.3));
+    for (let dx = 0; dx < wide; dx++) {
+      const side = dx / wide < 0.3 ? 0.35 : dx / wide < 0.72 ? 0.7 : 1;
+      for (let y = top; y < floor; y++) {
+        const joint = (y + Math.floor(hash(i, seed, 3) * 20)) % 23 === 0 ? 0.3 : 0;
+        art.dot(left + dx, y, tone(light * (side - joint) + (noise(dx / 2 + i * 9, y / 9, 999, seed) - 0.5) * 0.22));
+      }
+    }
+    art.rect(left + 1, top - 1, wide - 2, 1, tone(light * 1.3)).rect(left, top, wide, 2, tone(light * 1.45));
+  }
+}

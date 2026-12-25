@@ -1,4 +1,4 @@
-import { Art, clamp, hash, lerp, type Point } from '../pixels';
+import { Art, hash, lerp, type Point } from '../pixels';
 
 export const WIDTH = 96;
 export const HEIGHT = 92;
@@ -110,13 +110,13 @@ export class Puppet {
   }
 
   private add(piece: Art) {
-    this.art.ctx.drawImage(piece.outline(INK).canvas, 0, 0);
+    this.art.stamp(piece.outline(INK));
     return this;
   }
 }
 
 /** What someone does while waiting: mostly breathing and looking about, now and then something daft. */
-export function idle(time: number, seed = 0): Motion {
+export function idle(time: number, seed = 0, special: (motion: Motion, t: number) => Motion = sneeze): Motion {
   const breath = Math.sin(time * 3.2);
   const act = Math.floor(time / 2.4 + seed);
   const t = (time / 2.4 + seed) % 1;
@@ -129,7 +129,7 @@ export function idle(time: number, seed = 0): Motion {
     blink: hash(Math.floor(time * 7), seed) > 0.95,
     drag: [Math.sin(time * 2) * 0.4, breath * 0.4],
   };
-  return [motion, hops(motion, t), motion, dance(motion, t), motion, sneeze(motion, t)][act % 6];
+  return [motion, hops(motion, t), motion, dance(motion, t), motion, special(motion, t)][act % 6];
 }
 
 function hops(motion: Motion, t: number): Motion {
@@ -143,11 +143,18 @@ function dance(motion: Motion, t: number): Motion {
   return { ...motion, mood: 'happy', lean: beat * 0.32, squash: Math.abs(beat) * 0.13 - 0.05, arms: [1.1 + beat * 0.8, 1.1 - beat * 0.8], feet: [[Math.max(0, beat) * 4, Math.max(0, -beat) * 4], [0, 0]], look: [beat, 0], drag: [-beat * 1.6, 0.5] };
 }
 
-function sneeze(motion: Motion, t: number): Motion {
+/** For places full of pollen. */
+export function sneeze(motion: Motion, t: number): Motion {
   if (t < 0.5) return { ...motion, mood: 'sad', squash: -0.2 * t, lean: -t * 0.5, look: [0, 1], arms: [0.5, 0.9] };
   const after = (t - 0.5) * 2;
   const kick = Math.exp(-after * 5) * Math.cos(after * 16);
   return { ...motion, mood: after < 0.55 ? 'shock' : 'calm', squash: kick * 0.34, lean: kick * 0.55, hop: Math.max(0, kick) * 3, arms: [1.6 * (1 - after), 1.6 * (1 - after)], drag: [-kick * 2.4, kick * 2] };
+}
+
+/** For places that are far too hot. */
+export function fan(motion: Motion, t: number): Motion {
+  const flap = Math.sin(t * Math.PI * 22);
+  return { ...motion, mood: 'sad', squash: 0.13 + Math.sin(t * Math.PI * 14) * 0.05, lean: -0.12, look: [0, 1], arms: [0.3, 1.75 + flap * 0.3], drag: [flap, -1] };
 }
 
 /** A bouncy walk. */
@@ -170,10 +177,9 @@ export interface Character {
 export function frame(character: Character, motion: Motion, rim: string) {
   const puppet = new Puppet(motion);
   character.paint(puppet);
-  const { ctx, canvas } = puppet.art;
-  const { data } = ctx.getImageData(0, 0, WIDTH, HEIGHT);
-  const solid = (x: number, y: number) => data[(clamp(y, 0, HEIGHT - 1) * WIDTH + clamp(x, 0, WIDTH - 1)) * 4 + 3] > 0;
-  ctx.fillStyle = rim;
-  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) if (solid(x, y) && !solid(x + 1, y - 1) && !solid(x + 3, y - 3)) ctx.fillRect(x, y, 1, 1);
-  return canvas;
+  const { art } = puppet;
+  const lit: Point[] = [];
+  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) if (art.solid(x, y) && !art.solid(x + 1, y - 1) && !art.solid(x + 3, y - 3)) lit.push([x, y]);
+  for (const [x, y] of lit) art.dot(x, y, rim);
+  return art;
 }

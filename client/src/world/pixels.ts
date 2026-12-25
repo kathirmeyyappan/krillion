@@ -7,9 +7,10 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bayer = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 
 /** A repeatable 0–1 value for any numbers. */
-export function hash(...values: number[]) {
-  let h = 2166136261;
-  for (const value of values) h = Math.imul(h ^ Math.floor(value), 16777619) ^ (h >>> 13);
+export function hash(a: number, b?: number, c?: number) {
+  let h = Math.imul(2166136261 ^ Math.floor(a), 16777619) ^ (2166136261 >>> 13);
+  if (b !== undefined) h = Math.imul(h ^ Math.floor(b), 16777619) ^ (h >>> 13);
+  if (c !== undefined) h = Math.imul(h ^ Math.floor(c), 16777619) ^ (h >>> 13);
   h = Math.imul(h ^ (h >>> 15), 2246822507);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
@@ -23,8 +24,8 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export function noise(x: number, y: number, period: number, seed: number) {
   const [cx, cy] = [Math.floor(x), Math.floor(y)];
   const [tx, ty] = [smooth(x - cx), smooth(y - cy)];
-  const at = (dx: number, dy: number) => hash(mod(cx + dx, period), cy + dy, seed);
-  return lerp(lerp(at(0, 0), at(1, 0), tx), lerp(at(0, 1), at(1, 1), tx), ty);
+  const [left, right] = [mod(cx, period), mod(cx + 1, period)];
+  return lerp(lerp(hash(left, cy, seed), hash(right, cy, seed), tx), lerp(hash(left, cy + 1, seed), hash(right, cy + 1, seed), tx), ty);
 }
 
 /** Layered noise, for clouds, mist and rock. */
@@ -50,31 +51,74 @@ export function along(ramp: Rgb[], t: number) {
 
 /** A grey for shapes that `shade` will colour later. */
 export const tone = (light: number) => {
-  const level = Math.round(clamp(light) * 255);
-  return `rgb(${level},${level},${level})`;
+  const level = Math.round(clamp(light) * 255).toString(16).padStart(2, '0');
+  return `#${level}${level}${level}`;
 };
 
-/** A small canvas drawn in whole pixels. With `wraps`, shapes crossing one side come back on the other. */
+/** Packed pixels for hex colours. */
+const packed = new Map<string, number>();
+function pack(colour: string) {
+  let value = packed.get(colour);
+  if (value === undefined) {
+    const [r, g, b] = rgb(colour);
+    packed.set(colour, (value = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0));
+  }
+  return value;
+}
+
+/** A small picture drawn in whole pixels. With `wraps`, shapes crossing one side come back on the other. */
 export class Art {
-  readonly canvas = document.createElement('canvas');
-  readonly ctx: CanvasRenderingContext2D;
+  /** Red, green, blue and alpha bytes. */
+  readonly data: Uint8ClampedArray<ArrayBuffer>;
+  private readonly pixels: Uint32Array;
+  private baked?: HTMLCanvasElement;
 
   constructor(
     readonly width: number,
     readonly height: number,
     readonly wraps = false,
   ) {
-    this.canvas.width = width;
-    this.canvas.height = height;
-    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
+    this.data = new Uint8ClampedArray(width * height * 4);
+    this.pixels = new Uint32Array(this.data.buffer);
+  }
+
+  /** The finished picture. Draw nothing more after asking for it. */
+  get canvas() {
+    if (!this.baked) {
+      this.baked = document.createElement('canvas');
+      this.baked.width = this.width;
+      this.baked.height = this.height;
+      this.baked.getContext('2d')!.putImageData(new ImageData(this.data, this.width, this.height), 0, 0);
+    }
+    return this.baked;
+  }
+
+  solid(x: number, y: number) {
+    if (this.wraps) x = mod(x, this.width);
+    return x >= 0 && y >= 0 && x < this.width && y < this.height && this.pixels[y * this.width + x] !== 0;
   }
 
   rect(x: number, y: number, width: number, height: number, colour: string) {
     [x, y, width, height] = [Math.round(x), Math.round(y), Math.round(width), Math.round(height)];
-    this.ctx.fillStyle = colour;
-    this.ctx.fillRect(x, y, width, height);
-    if (this.wraps && x < 0) this.ctx.fillRect(x + this.width, y, width, height);
-    if (this.wraps && x + width > this.width) this.ctx.fillRect(x - this.width, y, width, height);
+    const value = pack(colour);
+    for (let row = Math.max(0, y); row < Math.min(this.height, y + height); row++) {
+      for (let at = x; at < x + width; at++) {
+        const column = this.wraps ? mod(at, this.width) : at;
+        if (column >= 0 && column < this.width) this.pixels[row * this.width + column] = value;
+      }
+    }
+    return this;
+  }
+
+  /** Copies another picture on top. */
+  stamp(art: Art, x = 0, y = 0) {
+    for (let row = 0; row < art.height; row++) {
+      for (let column = 0; column < art.width; column++) {
+        const value = art.pixels[row * art.width + column];
+        const [tx, ty] = [x + column, y + row];
+        if (value && tx >= 0 && ty >= 0 && tx < this.width && ty < this.height) this.pixels[ty * this.width + tx] = value;
+      }
+    }
     return this;
   }
 
@@ -115,30 +159,53 @@ export class Art {
 
   /** Sets every pixel from a function that returns red, green, blue and 0–1 alpha, softened into pixel-art steps. */
   paint(at: (x: number, y: number) => [...Rgb, number], steps = 20) {
-    const image = this.ctx.createImageData(this.width, this.height);
+    const { data } = this;
     const size = 255 / steps;
     for (let y = 0, i = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++, i += 4) {
         const colour = at(x, y);
         const nudge = bayer(x, y);
-        for (let c = 0; c < 3; c++) image.data[i + c] = Math.floor(colour[c] / size + nudge) * size;
-        image.data[i + 3] = (Math.floor(colour[3] * 12 + nudge) / 12) * 255;
+        for (let c = 0; c < 3; c++) data[i + c] = Math.floor(colour[c] / size + nudge) * size;
+        data[i + 3] = (Math.floor(colour[3] * 12 + nudge) / 12) * 255;
       }
     }
-    this.ctx.putImageData(image, 0, 0);
     return this;
   }
 
   /** Adds a one-pixel edge around everything drawn so far. */
   outline(colour: string) {
-    const { data } = this.ctx.getImageData(0, 0, this.width, this.height);
-    const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < this.width && y < this.height && data[(y * this.width + x) * 4 + 3] > 0;
+    const edge: Point[] = [];
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
-        if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) this.dot(x, y, colour);
+        if (!this.solid(x, y) && (this.solid(x - 1, y) || this.solid(x + 1, y) || this.solid(x, y - 1) || this.solid(x, y + 1))) edge.push([x, y]);
       }
     }
+    for (const [x, y] of edge) this.dot(x, y, colour);
     return this;
+  }
+
+  /** A copy smeared sideways, for scenery rushing past. */
+  smeared(reach: number) {
+    const copy = new Art(this.width, this.height, this.wraps);
+    const span = reach * 2 + 1;
+    for (let y = 0; y < this.height; y++) {
+      const sum = [0, 0, 0, 0];
+      const add = (x: number, sign: number) => {
+        const i = (y * this.width + mod(x, this.width)) * 4;
+        const alpha = this.data[i + 3] * sign;
+        for (let c = 0; c < 3; c++) sum[c] += this.data[i + c] * alpha;
+        sum[3] += alpha;
+      };
+      for (let x = -reach; x <= reach; x++) add(x, 1);
+      for (let x = 0; x < this.width; x++) {
+        const i = (y * this.width + x) * 4;
+        if (sum[3] > 0) for (let c = 0; c < 3; c++) copy.data[i + c] = sum[c] / sum[3];
+        copy.data[i + 3] = sum[3] / span;
+        add(x - reach, -1);
+        add(x + reach + 1, 1);
+      }
+    }
+    return copy;
   }
 }
 
@@ -154,9 +221,7 @@ export interface Look {
 
 /** Colours a layer drawn in greys: ramp, lit edges, then haze. Pixels that aren't grey glow, so they are left alone. */
 export function shade(art: Art, { ramp, rim, sun = [1, -1], haze }: Look) {
-  const { width, height, ctx, wraps } = art;
-  const image = ctx.getImageData(0, 0, width, height);
-  const { data } = image;
+  const { width, height, data, wraps } = art;
   const source = data.slice();
   const colours = ramp.map(rgb);
   const edge = rim && rgb(rim);
@@ -181,7 +246,6 @@ export function shade(art: Art, { ramp, rim, sun = [1, -1], haze }: Look) {
       [data[i], data[i + 1], data[i + 2]] = colour;
     }
   }
-  ctx.putImageData(image, 0, 0);
   return art;
 }
 

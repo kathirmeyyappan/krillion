@@ -1,3 +1,4 @@
+import type { Motion } from './characters';
 import { Art, fbm, noise, shade, type Look, type Rgb } from './pixels';
 
 /** What a biome sees when it draws live: the canvas, where the ground starts, and how far things have scrolled. */
@@ -19,6 +20,8 @@ export interface Layer {
   /** Pixels from the ground line to its bottom edge, or from the top of the screen when it hangs. */
   drop?: number;
   hangs?: boolean;
+  /** A smeared copy that takes over at speed. */
+  fast?: Art;
   /** Pixels per second it moves by itself. */
   wind?: number;
 }
@@ -33,6 +36,14 @@ export interface Biome {
   front: (Layer | Live)[];
   /** Light that lands on the traveller. */
   rim: string;
+  /** What the traveller does here while waiting. `t` runs 0–1. */
+  idle: (motion: Motion, t: number) => Motion;
+}
+
+/** Biomes are painted when first needed. Each can come in several looks. */
+export interface BiomeKind {
+  looks: number;
+  make: (look: number) => Biome;
 }
 
 export const STRIP = 960;
@@ -43,7 +54,8 @@ export const GROUND = 46;
 export function strip(speed: number, height: number, look: Look, paint: (art: Art) => void, rest: Partial<Layer> = {}): Layer {
   const art = new Art(STRIP, height, true);
   paint(art);
-  return { speed, art: shade(art, look), ...rest };
+  shade(art, look);
+  return { speed, art, fast: speed > 0.4 && speed <= 1 ? art.smeared(10) : undefined, ...rest };
 }
 
 /** A rolling skyline that repeats with the strip. */

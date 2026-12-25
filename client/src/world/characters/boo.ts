@@ -22,7 +22,7 @@ export const boo: Character = {
         sheet.dot(X + x + trail + (lean * y * y) / 60, FLOOR - y * (1 - squash) - hop - bob, x < -half * 0.55 + (28 - y) * 0.06 ? SHADE : SHEET);
       }
     }
-    puppet.art.ctx.drawImage(sheet.outline(INK).canvas, 0, 0);
+    puppet.art.stamp(sheet.outline(INK));
     puppet.face([2, 30], 5, 5, [2, 22]).arm(1, [11, 21], 8, SHEET, SHEET);
   },
 };
