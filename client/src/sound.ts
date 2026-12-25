@@ -92,9 +92,9 @@ const SOUNDS = {
   monkey: [{ loud: 0.48 }],
   cow: [{ loud: 1 }],
   ghost: [{ loud: 0.69 }],
-  santa: [{ loud: 1.15 }],
-  maye: [{ loud: 1.2 }],
-  snoop: [{ loud: 0.92 }],
+  santa: [{ loud: 0.68 }],
+  maye: [{ loud: 0.62 }],
+  snoop: [{ loud: 1 }],
 } satisfies Record<string, Take[]>;
 
 export type Sound = keyof typeof SOUNDS;
