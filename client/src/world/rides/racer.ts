@@ -104,5 +104,5 @@ export const racer: Ride = {
     if (was.drive < NITRO && now.drive >= NITRO) return 'blast';
     if (was.drive < 0.86 && now.drive >= 0.86) return 'pops';
   },
-  warp: nitro,
+  warp: (drive) => nitro(drive) * 0.3,
 };
