@@ -12,6 +12,4 @@ Every clip was trimmed, cleaned up, often mixed or repitched, and reduced to 8 b
 | `saucer` | SuperTuxKart: "metamorphmuses" | CC BY 3.0 |
 | `cheer` | [Dust Racing 2D](https://github.com/juzzlin/DustRacing2D): Jussi Lind | GPL-3+ |
 | `laugh`, `grump` | [Battle for Wesnoth](https://www.wesnoth.org) | GPL-2+ |
-| `snoop` | An original beat, played with samples from [LMMS](https://lmms.io) | GPL-2+ |
-| `snoop`, `maye` | Spoken by [Piper](https://github.com/OHF-Voice/piper1-gpl)'s "joe" voice | CC0 |
-| `santa` | Sleigh bells from [Fluid (R3) GM](https://packages.ubuntu.com/noble/fluid-soundfont-gm): Frank Wen | MIT |
+| `snoop`, `maye`, `santa` | Played with [Fluid (R3) GM](https://packages.ubuntu.com/noble/fluid-soundfont-gm): Frank Wen. The first two are original tunes, and the third is "Jingle Bells" (1857) | MIT |

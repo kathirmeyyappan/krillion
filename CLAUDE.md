@@ -95,4 +95,5 @@ What Kathir has said:
 - Expressions only change for a reason, such as wide eyes on a boost.
 - Every vehicle has its own sound, with plenty of bass. You only hear your own, one clear sound at a time, and it follows what you see. The race car idles until it moves, then revs like mad. The UFO makes crazy warp noises.
 - Sounds are 8-bit versions of real clips, not made up in code, and it should be obvious what each one is.
-- Characters make their own noise, or say their line, when they turn up, and everything that changes on screen makes a small one.
+- No computer voices.
+- Characters make their own noise, or play their own tune, when they turn up, and everything that changes on screen makes a small one.

@@ -88,13 +88,13 @@ const SOUNDS = {
   beam: [{ loud: 0.43 }],
   warp: [{ loud: 1.23 }],
   ascend: [{ loud: 0.37 }],
-  // What each character says
+  // The noise or tune of each character
   monkey: [{ loud: 0.48 }],
   cow: [{ loud: 1 }],
   ghost: [{ loud: 0.69 }],
-  santa: [{ loud: 0.68 }],
-  maye: [{ loud: 0.62 }],
-  snoop: [{ loud: 1 }],
+  santa: [{ loud: 0.77 }],
+  maye: [{ loud: 0.79 }],
+  snoop: [{ loud: 0.87 }],
 } satisfies Record<string, Take[]>;
 
 export type Sound = keyof typeof SOUNDS;
@@ -134,19 +134,25 @@ function duck(seconds: number) {
   under.gain.setTargetAtTime(1, context!.currentTime + seconds, 0.25);
 }
 
-export function play(sound: Sound) {
+export function play(sound: Sound, out: AudioNode = master) {
   if (!isAwake() || muted) return;
   if (sound === 'boom' || sound === 'warp') duck(0.7);
   for (const { clip = sound, at = 0, loud = 1, rate = 1, vary = 0 } of SOUNDS[sound] as Take[]) {
     if (!clips.has(clip)) continue;
     const source = new AudioBufferSourceNode(context!, { buffer: clips.get(clip), playbackRate: rate * (1 + (Math.random() - 0.5) * vary) });
-    source.connect(new GainNode(context!, { gain: loud })).connect(master);
+    source.connect(new GainNode(context!, { gain: loud })).connect(out);
     source.start(context!.currentTime + at);
   }
 }
 
-/** What a character says when it turns up. */
-export const cry = (character: string) => play(character as Sound);
+let crying: GainNode | undefined;
+/** The noise or tune of a character when it turns up. It cuts off the last one. */
+export function cry(character: string) {
+  crying?.gain.setTargetAtTime(0, context!.currentTime, 0.03);
+  crying = new GainNode(context!);
+  crying.connect(master);
+  play(character as Sound, crying);
+}
 
 let running: { ride: string; steer: (power: number, near: number) => void; stop: () => void } | undefined;
 
