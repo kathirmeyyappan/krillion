@@ -167,6 +167,12 @@ export function shiver(motion: Motion, t: number): Motion {
   return { ...motion, squash: 0.12 + shake * 0.02, lean: shake * 0.045, look: [0, 1], arms: [1.25 + shake * 0.1, 1.25 - shake * 0.1], drag: [shake, 0] };
 }
 
+/** For places worth looking up at. */
+export function gaze(motion: Motion, t: number): Motion {
+  const rise = Math.sin(t * Math.PI);
+  return { ...motion, lean: -rise * 0.12, squash: -rise * 0.06, look: [Math.sin(t * Math.PI * 2), -1], arms: [0.4 + rise * 0.3, 0.4 + rise * 0.3], drag: [0, rise] };
+}
+
 /** For places with music in the air. */
 export function groove(motion: Motion, t: number): Motion {
   const beat = Math.sin(t * Math.PI * 8);

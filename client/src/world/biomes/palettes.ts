@@ -94,3 +94,25 @@ export const SAVANNAH = {
   haze: '#f09a4c',
   rim: '#ffd27a',
 };
+
+export const TROPICS = {
+  sky: ['#0b4a9e', '#1467bd', '#2c8fd6', '#5cbbe6', '#9fe0ea', '#d8f6ea'],
+  cloud: ['#7fb2d8', '#a8d0e6', '#d6ecf0', '#ffffff'],
+  sea: ['#0d6aa8', '#1489b8', '#22adc0', '#4fd0c4', '#97ead0', '#dffbe6'],
+  rock: ['#3c4a5e', '#5f6b76', '#8f938e', '#c4bda6', '#f2e6c8'],
+  leaf: ['#0c2f33', '#13503f', '#1f7a43', '#4aa84a', '#a3d65a'],
+  bark: ['#2b1d28', '#4d3232', '#7d533f', '#b98558', '#ecc48a'],
+  sand: ['#5a3a3c', '#8a5a48', '#bd8658', '#e3b574', '#f6dca0', '#fff4cc'],
+  haze: '#a8e2ea',
+  rim: '#fffbd8',
+};
+
+export const CAVE = {
+  dark: ['#04030c', '#090718', '#120e2c', '#1f1848', '#332a6c', '#54489a'],
+  rock: ['#05040e', '#0c0a1e', '#191436', '#2c2454', '#483c7c', '#7468ac'],
+  water: ['#060512', '#0c0c26', '#141a40', '#1f3464', '#3a6c98'],
+  haze: '#3b2f86',
+  rim: '#9ff0ff',
+  ice: { dark: '#1c5fa0', mid: '#37a4d8', light: '#8be8f4', edge: '#f0ffff' },
+  rose: { dark: '#6a2a96', mid: '#b04cc8', light: '#f08ae0', edge: '#ffeaff' },
+};
