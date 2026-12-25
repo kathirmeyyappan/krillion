@@ -73,34 +73,29 @@ export const skyline = (base: number, height: number, bumps: number, detail: num
   return base - (y / total) * height;
 };
 
-/** A verge, a road and a near edge. */
-export function road(paint: { verge: Ramp; road: Ramp; seed: number; tufts?: string[]; stripes?: string; ruts?: boolean }) {
+/** A verge, a road and a near edge, in flat bands. */
+export function road(paint: { verge: Ramp; road: Ramp; edge: string; seed: number; stripes?: string }) {
   const art = new Art(STRIP, GROUND + VERGE, true);
-  const { verge, road, seed, tufts, stripes, ruts } = paint;
-  const speckle = (x: number, y: number) => noise(x / 5, STRIP / 5, seed + Math.floor(y / 2)) * 0.6 + hash(x, y, seed) * 0.3;
+  const { verge, road, edge, seed, stripes } = paint;
+  const scallop = (x: number, size: number) => Math.round(Math.abs(Math.sin((x / STRIP) * Math.PI * Math.round(STRIP / size))) * 3);
   for (let x = 0; x < STRIP; x++) {
-    const near = 26 + Math.round(noise(x / 16, STRIP / 16, seed) * 2);
-    const far = 8 + Math.round(noise(x / 20, STRIP / 20, seed + 9) * 2);
-    for (let y = 0; y < GROUND; y++) {
-      const inside = y >= far && y < near;
-      const edge = y === far ? -0.35 : y === near ? 0.4 : 0;
-      const rut = ruts && inside && Math.abs(y - 17) > 3 && Math.abs(y - 17) < 6 ? -0.3 : 0;
-      const ramp = inside ? road : verge;
-      const light = inside ? speckle(x, y) + edge + rut : speckle(x, y) + edge + (y < far ? 0.15 : -0.15 - (y - near) * 0.02);
-      const level = Math.min(ramp.length - 1, Math.max(0, Math.round(light * (ramp.length - 1))));
-      art.dot(x, VERGE + y, ramp[level]);
-    }
+    const top = VERGE - scallop(x, 14);
+    const far = VERGE + 8 + scallop(x, 20);
+    const near = VERGE + 30 - scallop(x + 7, 16);
+    art.rect(x, top, 1, far - top, verge[1]).rect(x, top, 1, 2, verge[2]).rect(x, far, 1, 1, edge);
+    art.rect(x, far + 1, 1, near - far, road[1]).rect(x, far + 1, 1, 3, road[0]);
+    art.rect(x, near, 1, 1, edge).rect(x, near + 1, 1, 3, verge[2]).rect(x, near + 4, 1, 20, verge[1]);
   }
-  if (stripes) for (let x = 0; x < STRIP; x += 64) art.rect(x, VERGE + 16, 30, 2, stripes);
-  if (tufts) {
-    for (let i = 0; i < 240; i++) {
-      const x = hash(i, seed) * STRIP;
-      const y = VERGE + (i % 3 ? hash(i, seed, 1) * 7 : 30 + hash(i, seed, 2) * 9);
-      const tall = 2 + hash(i, seed, 3) * 4;
-      const colour = tufts[Math.floor(hash(i, seed, 4) * tufts.length)];
-      art.line(x, y, x + (hash(i, 5) > 0.5 ? 1 : -1), y - tall, colour);
-    }
+  for (let i = 0; i < 46; i++) {
+    const [x, y, wide] = [hash(i, seed) * STRIP, VERGE + 15 + hash(i, seed, 1) * 11, 3 + hash(i, seed, 2) * 7];
+    art.rect(x, y, wide, 1, road[i % 2 ? 2 : 0]);
+    if (i % 5 === 0) art.rect(x + 1, y - 1, wide - 2, 1, road[2]).rect(x, y + 1, wide, 1, road[0]);
   }
+  for (let i = 0; i < 40; i++) {
+    const [x, y] = [hash(i, seed, 3) * STRIP, VERGE + (i % 2 ? 4 : 37)];
+    art.line(x, y, x - 2, y - 3, verge[0]).line(x + 1, y, x + 1, y - 4, verge[0]).line(x + 2, y, x + 4, y - 3, verge[0]);
+  }
+  if (stripes) for (let x = 0; x < STRIP; x += 64) art.rect(x, VERGE + 19, 32, 3, stripes);
   return art;
 }
 
@@ -149,6 +144,5 @@ export const clouds = (speed: number, height: number, ramp: Ramp, count: number,
         const lift = (1 - Math.abs(j) / 2.6) * scale * 0.5;
         art.blob(x + j * scale * 0.75, y - lift * 0.6, scale * 0.62, scale * 0.3 + lift * 0.5, ramp, seed + i * 7 + j, 0.15);
       }
-      art.rect(x - scale * 1.9, y + scale * 0.26, scale * 3.8, 1, ramp[0]);
-    }
+          }
   });

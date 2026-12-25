@@ -1,6 +1,9 @@
 export type Ramp = string[];
 export type Point = [number, number];
 
+/** The outline around everything in the foreground. */
+export const INK = '#20172c';
+
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /** Whether an ordered dither covers this pixel at a 0–1 density. */
@@ -94,27 +97,58 @@ export class Art {
     return this;
   }
 
-  /** A lumpy ball lit from the upper left, from the darkest colour to the lightest. For leaves, clouds and rocks. */
-  blob(cx: number, cy: number, rx: number, ry: number, ramp: Ramp, seed = 1, rough = 0.22) {
-    const lumps = Math.max(5, Math.round((rx + ry) / 3));
-    for (let y = -Math.ceil(ry * 1.3); y <= ry * 1.3; y++) {
-      for (let x = -Math.ceil(rx * 1.3); x <= rx * 1.3; x++) {
-        const angle = (Math.atan2(y, x) / (Math.PI * 2) + 0.5) * lumps;
-        const distance = Math.hypot(x / rx, y / ry) / (1 - rough + rough * 1.6 * noise(angle, lumps, seed));
-        if (distance > 1) continue;
-        const clump = noise(x / 3.2 + 90, 997, seed + Math.floor((y + 90) / 3));
-        const light = 0.56 - (x / rx) * 0.2 - (y / ry) * 0.42 + (clump - 0.5) * 0.5 - distance ** 4 * 0.12;
-        this.dot(cx + x, cy + y, pick(ramp, light, Math.round(cx + x), Math.round(cy + y)));
+  /** A scalloped lump in flat tones, lit from the upper left. For leaves, clouds and smoke. */
+  blob(cx: number, cy: number, rx: number, ry: number, ramp: Ramp, seed = 1, rough = 0.16) {
+    const lumps = Math.max(6, Math.round((rx + ry) / 4));
+    const spin = hash(seed) * Math.PI;
+    for (let y = -Math.ceil(ry); y <= ry; y++) {
+      for (let x = -Math.ceil(rx); x <= rx; x++) {
+        const reach = (px: number, py: number) => Math.hypot(px / rx, py / ry) / (1 - rough + rough * Math.abs(Math.sin((Math.atan2(py / ry, px / rx) * lumps) / 2 + spin)));
+        if (reach(x, y) > 1) continue;
+        let tone = 0;
+        while (tone < ramp.length - 1 && reach(x + rx * 0.2 * (tone + 1), y + ry * 0.24 * (tone + 1)) < 1 - tone * 0.24) tone++;
+        this.dot(cx + x, cy + y, ramp[tone]);
       }
     }
     return this;
+  }
+
+  /** A flat cartoon ball: a shadow crescent, the main colour and an optional shine. */
+  ball(cx: number, cy: number, rx: number, ry: number, [shade, base, shine]: Ramp) {
+    for (let y = -Math.ceil(ry); y <= ry; y++) {
+      for (let x = -Math.ceil(rx); x <= rx; x++) {
+        if (Math.hypot(x / (rx + 0.2), y / (ry + 0.2)) > 1) continue;
+        const lit = Math.hypot((x + rx * 0.22) / rx, (y + ry * 0.24) / ry) < 1;
+        const shiny = shine && Math.hypot((x + rx * 0.45) / rx, (y + ry * 0.55) / ry) < 0.22;
+        this.dot(cx + x, cy + y, shiny ? shine : lit ? base : shade);
+      }
+    }
+    return this;
+  }
+
+  /** A bendy line of one colour. For arms, legs and hoses. */
+  noodle([x0, y0]: Point, [bendX, bendY]: Point, [x1, y1]: Point, colour: string, width = 3) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const u = 1 - t;
+      const x = u * u * x0 + 2 * u * t * bendX + t * t * x1;
+      const y = u * u * y0 + 2 * u * t * bendY + t * t * y1;
+      this.rect(x - width / 2, y - width / 2, width, width, colour);
+    }
+    return this;
+  }
+
+  /** Draws a piece with its own coloured edge, so pieces stay readable where they overlap. */
+  part(edge: string, paint: (art: Art) => void) {
+    const piece = new Art(this.width, this.height);
+    paint(piece);
+    return this.stamp(piece.outline(edge), 0, 0);
   }
 
   /** A box shaded round, darkest at the right. For trunks, towers and silos. */
   column(x: number, y: number, width: number, height: number, ramp: Ramp) {
     for (let dx = 0; dx < width; dx++) {
       const light = 1 - Math.abs((dx + 0.5) / width - 0.32) * 1.45;
-      for (let dy = 0; dy < height; dy++) this.dot(x + dx, y + dy, pick(ramp, light, x + dx, y + dy));
+      for (let dy = 0; dy < height; dy++) this.dot(x + dx, y + dy, pick(ramp, light));
     }
     return this;
   }
@@ -124,7 +158,7 @@ export class Art {
     for (let x = 0; x < this.width; x++) {
       const start = Math.round(top(x));
       const slope = top(x + 3) - top(x - 3);
-      for (let y = Math.max(0, start); y < this.height; y++) this.dot(x, y, pick(ramp, shade(x, y - start, slope), x, y));
+      for (let y = Math.max(0, start); y < this.height; y++) this.dot(x, y, pick(ramp, shade(x, y - start, slope)));
     }
     return this;
   }
@@ -152,12 +186,8 @@ export class Art {
   }
 }
 
-/** The ramp colour for a 0–1 light level, dithered between neighbours. */
-export function pick(ramp: Ramp, light: number, x: number, y: number) {
-  const level = clamp(light) * (ramp.length - 1);
-  const base = Math.floor(level);
-  return ramp[Math.min(ramp.length - 1, base + (dither(x, y, level - base) ? 1 : 0))];
-}
+/** The ramp colour for a 0–1 light level, in hard steps. */
+export const pick = (ramp: Ramp, light: number) => ramp[Math.round(clamp(light) * (ramp.length - 1))];
 
 export function draw(width: number, height: number, paint: (art: Art) => void) {
   const art = new Art(width, height);

@@ -1,7 +1,5 @@
-import type { Avatar } from './avatars';
-import { GROUND, VERGE, type Biome, type Layer, type Prop, type View } from './biome';
+import { GROUND, VERGE, type Biome, type Layer, type Live, type Prop, type View } from './biome';
 import { biomes } from './biomes';
-import type { Car } from './cars';
 import { Art, clamp, dither, hash, mod, pick, smooth } from './pixels';
 
 export const BIOME_KM = 3;
@@ -17,24 +15,21 @@ const MASKS = Array.from({ length: 17 }, (_, level) => {
   return art.canvas;
 });
 
-/** Draws the road, the scenery and the traveller at any distance. Knows nothing about the game. */
+/** Draws the road and scenery at any distance, with the cast on top. Knows nothing about the game. */
 export class World {
   km = 0;
-  /** Kilometres per second, for dust, wheels and streaks. */
+  /** Kilometres per second, for speed streaks. */
   speed = 0;
-  avatar?: Avatar;
-  car?: Car;
+  /** Draws whoever is on the road. */
+  cast?: Live;
   /** Where the traveller stands, from 0 at the left to 1 at the right. */
   place = 0.2;
-  /** Pixels the car is above the road, while it drops in. */
-  lift = 0;
   shake = 0;
 
   private readonly ctx: CanvasRenderingContext2D;
   private scene = new Art(1, 1);
   private spare = new Art(1, 1);
   private readonly skies = new Map<string, Art>();
-  private readonly tinted = new Art(96, 72);
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -85,7 +80,7 @@ export class World {
     this.landmarks(view);
     this.ground(view);
     this.props(view, 1, 74, 3, (biome) => biome.near, 23);
-    this.traveller(view, next > 0.5 ? there : here);
+    this.cast?.(view);
     (next > 0.5 ? there : here).air?.(view);
     this.streaks(view);
     this.props(view, 1.5, 210, GROUND + 4, (biome) => biome.front, 37);
@@ -96,9 +91,7 @@ export class World {
     let sky = this.skies.get(biome.name);
     if (!sky) {
       sky = new Art(width, height);
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) sky.dot(x, y, pick(biome.sky, y / (ground + 4), x, y));
-      }
+      for (let y = 0; y < height; y++) sky.rect(0, y, width, 1, pick(biome.sky, y / ground));
       this.skies.set(biome.name, sky);
     }
     ctx.drawImage(sky.canvas, 0, 0);
@@ -155,64 +148,6 @@ export class World {
         const x = (at - scroll) * speed + width * 0.55;
         if (x > -160 && x < width + 160) this.stand(view, prop, x, ground + 2);
       });
-    }
-  }
-
-  private traveller({ ctx, width, ground, time }: View, biome: Biome) {
-    const { avatar, car, speed } = this;
-    if (!avatar) return;
-    const x = Math.round(width * this.place);
-    const road = ground + 22;
-    const { ctx: sprite, canvas } = this.tinted;
-    sprite.globalCompositeOperation = 'source-over';
-    sprite.clearRect(0, 0, canvas.width, canvas.height);
-    const middle = canvas.width / 2;
-    const floor = canvas.height - 4;
-
-    ctx.fillStyle = 'rgba(10, 8, 24, 0.35)';
-    const shadow = car ? car.width / 2 - this.lift / 4 : 8;
-    for (let row = -2; row <= 2; row++) {
-      const half = Math.round(shadow * Math.sqrt(1 - (row / 3) ** 2));
-      if (half > 0) ctx.fillRect(x - half, road + row, half * 2, 1);
-    }
-
-    if (car) {
-      const bounce = speed > 0.01 ? Math.round(Math.sin(time * 22) * clamp(speed * 1.5) * 0.7) : 0;
-      if (biome.dark) this.headlights(ctx, x + car.width / 2 - 2, road - 12);
-      car.draw(sprite, avatar, { x: middle, y: floor, turn: this.km * 40, bounce, time });
-    } else {
-      avatar.draw(sprite, middle, floor, time);
-    }
-    sprite.globalCompositeOperation = 'source-atop';
-    [sprite.fillStyle, sprite.globalAlpha] = biome.light;
-    sprite.fillRect(0, 0, canvas.width, canvas.height);
-    sprite.globalAlpha = 1;
-    ctx.drawImage(canvas, x - middle, Math.round(road - floor - this.lift));
-
-    if (car && speed > 0.05) {
-      ctx.fillStyle = biome.dust;
-      for (let i = 0; i < 22; i++) {
-        const age = mod(time * 2.4 + hash(i, 5), 1);
-        const size = Math.round((1 - age) * 3 * clamp(speed * 1.6));
-        if (!size) continue;
-        ctx.fillRect(
-          Math.round(x - car.width / 2 + 4 - age * (14 + speed * 46) * (0.6 + hash(i, 6))),
-          Math.round(road - age * 13 * hash(i, 8)),
-          size,
-          size,
-        );
-      }
-    }
-  }
-
-  private headlights(ctx: CanvasRenderingContext2D, x: number, y: number) {
-    for (let dx = 0; dx < 70; dx++) {
-      const half = 2 + dx * 0.2;
-      for (let dy = -half; dy < half; dy++) {
-        if (!dither(x + dx, Math.round(y + dy + dx * 0.1), 0.5 * (1 - dx / 70))) continue;
-        ctx.fillStyle = 'rgba(255, 232, 160, 0.55)';
-        ctx.fillRect(Math.round(x + dx), Math.round(y + dy + dx * 0.1), 1, 1);
-      }
     }
   }
 
