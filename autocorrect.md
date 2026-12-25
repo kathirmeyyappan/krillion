@@ -3,8 +3,9 @@
 1. Ignore case, accents, apostrophes and a leading "a", "an" or "the". "&" is "and", and other punctuation is a space.
 2. An exact match wins.
 3. Otherwise the closest answer wins, if it starts with the same character and is within the typo limit.
-4. Typo limit: none under 6 characters, then one per 4 characters, rounded down. Spaces count.
+4. Typo limit: one per 4 characters, rounded down. Spaces count. Guesses under 6 characters only correct to answers worth 30 points or fewer.
 5. A typo is one wrong, missing or extra character, or two neighbours swapped.
 6. Ties go to the more common answer.
-7. An exact match locks in. A corrected one only fills the box, and Enter again locks it in. If time runs out first, it counts.
-8. Anything else is rejected, and the player can try again.
+7. An exact match locks in. A corrected one only fills the box, and Enter again locks it in.
+8. When time runs out, whatever is in the box counts, corrected if needed.
+9. Anything else is rejected, and the player can try again.

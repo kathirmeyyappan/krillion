@@ -25,7 +25,7 @@ class Player:
     socket: WebSocket | None = None
     depth: int = 0
     playing: bool = False
-    suggestion: prompts.Answer | None = None
+    draft: str = ""
     answer: prompts.Answer | None = None
     gained: int = 0
 
@@ -59,7 +59,7 @@ class Room:
 
     async def ask(self):
         for player in self.players.values():
-            player.playing, player.suggestion, player.answer, player.gained = True, None, None, 0
+            player.playing, player.draft, player.answer, player.gained = True, "", None, 0
         self.all_locked.clear()
         self.deadline = time.monotonic() + self.seconds
         self.phase = "question"
@@ -67,7 +67,7 @@ class Room:
         with suppress(TimeoutError):
             await asyncio.wait_for(self.all_locked.wait(), self.seconds)
         for player in self.players.values():
-            player.answer = player.answer or player.suggestion
+            player.answer = player.answer or prompts.match(player.draft, self.prompt)
 
     async def reveal(self):
         matching = Counter(player.answer for player in self.players.values() if player.answer)
@@ -85,14 +85,15 @@ class Room:
     async def guess(self, player: Player, text: str):
         if self.phase != "question" or not player.playing or player.answer:
             return
-        player.suggestion = prompts.match(text, self.prompt)
-        if not player.suggestion:
+        player.draft = text
+        answer = prompts.match(text, self.prompt)
+        if not answer:
             await send(player.socket, {"rejected": text})
             return
-        if prompts.normalize(text) != prompts.normalize(player.suggestion.text):
-            await send(player.socket, {"suggested": player.suggestion.text})
+        if prompts.normalize(text) != prompts.normalize(answer.text):
+            await send(player.socket, {"suggested": answer.text})
             return
-        player.answer = player.suggestion
+        player.answer = answer
         await self.broadcast()
         if all(p.answer for p in self.players.values() if p.playing and p.socket):
             self.all_locked.set()
@@ -156,6 +157,8 @@ async def connect(
     async for message in socket.iter_json():
         if message["type"] == "guess":
             await room.guess(player, message["text"])
+        elif message["type"] == "draft":
+            player.draft = message["text"]
         elif message["type"] == "start" and player is room.host and (not room.game or room.game.done()):
             room.game = asyncio.create_task(room.play())
 

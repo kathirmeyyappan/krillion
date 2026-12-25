@@ -1,4 +1,4 @@
-import { frame, FLOOR, INK, still, X, type Character } from '../characters';
+import { frame, FLOOR, INK, still, X, type Character, type Mood } from '../characters';
 import { Art, clamp, fbm, hash, noise, tone, type Look, type Point } from '../pixels';
 import { stroke } from '../shapes';
 import { part } from './part';
@@ -73,7 +73,7 @@ function wheel(art: Art, x: number, radius: number, turn: number, rim: string, {
 }
 
 /** One finished frame of a wreck that should have been scrapped years ago. Every piece rattles on its own. */
-export function tractor(driver: Character | null, tick: number, rim: string) {
+export function tractor(driver: Character | null, tick: number, rim: string, mood: Mood = 'calm') {
   const art = new Art(WIDTH, HEIGHT);
   const loop = (tick / FRAMES) * Math.PI * 2;
   const rattle = (seed: number) => Math.round((hash(tick, seed) - 0.5) * 2.6);
@@ -98,8 +98,7 @@ export function tractor(driver: Character | null, tick: number, rim: string) {
   part(art, { ramp: ['#24121e', '#472330', '#69363a'] }, rim, (piece) => void stroke(piece, [34, 80 + rear], -2, 24, 7, 4, 0.6, 0.9, 4));
   art.rect(26, 63 + rear, 4, 2, '#d8c9a6').rect(25, 65 + rear, 2, 4, '#b7a583').rect(30, 71 + rear, 3, 2, '#d8c9a6');
   if (driver) {
-    const jolt = thump > 0.3;
-    art.stamp(frame(driver, { ...still, look: [1, jolt ? -0.6 : 0.2], mood: jolt ? 'shock' : 'calm', squash: rear < -1 ? -0.07 : 0.03, hop: thump * 6, arms: [0.8, 0.95], drag: [-1.5, thump * 3 - 0.8] }, rim), MIDDLE + SEAT[0] - X, ROAD + SEAT[1] + rear - FLOOR);
+    art.stamp(frame(driver, { ...still, look: [1, 0.2], mood, squash: rear < -1 ? -0.05 : 0.02, hop: Math.max(0, thump) * 2, arms: [0.8, 0.95], drag: [-1.5, thump * 3 - 0.8] }, rim), MIDDLE + SEAT[0] - X, ROAD + SEAT[1] + rear - FLOOR);
   }
 
   // What is left of the back end.

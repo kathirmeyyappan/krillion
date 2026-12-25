@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from rapidfuzz.distance import OSA
 FILES = list(Path("dataset/data").glob("20*/p*.json"))
 POINTS = {"plankton": 10, "tooclever": 15, "schooler": 30, "rare": 60, "deepcut": 85, "krillion": 85}
 METRES_PER_POINT = 100
+COMMON = POINTS["schooler"] * METRES_PER_POINT
 
 
 @dataclass(frozen=True)
@@ -46,9 +48,9 @@ def match(guess: str, prompt: Prompt) -> Answer | None:
     guess = normalize(guess)
     if guess in prompt.answers:
         return prompt.answers[guess]
-    # With typos allowed, made-up short words land on rare answers
-    typos = len(guess) // 4 if len(guess) > 5 else 0
-    same_start = [answer for answer in prompt.answers if answer.startswith(guess[:1])]
+    # Made-up short words would land on rare answers
+    limit = COMMON if len(guess) < 6 else math.inf
+    same_start = [key for key, answer in prompt.answers.items() if key[:1] == guess[:1] and answer.depth <= limit]
     # Answers are ordered most common first, and ties go to the first
-    closest = process.extractOne(guess, same_start, scorer=OSA.distance, score_cutoff=typos)
+    closest = process.extractOne(guess, same_start, scorer=OSA.distance, score_cutoff=len(guess) // 4)
     return prompt.answers[closest[0]] if closest else None

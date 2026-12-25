@@ -4,7 +4,7 @@ import { frame, FLOOR, idle, still, X, type Character, type Mood, type Motion } 
 import { halo } from './world/light';
 import { clamp, lerp, mod } from './world/pixels';
 import { Outing, Roam, type Journey } from './world/rides/outing';
-import { backfire, fumes } from './world/rides/smoke';
+import { backfire, fumes, startled } from './world/rides/smoke';
 import { FRAMES, MIDDLE, RATE, ROAD, SEAT, tractor } from './world/rides/tractor';
 import { Route } from './world/route';
 import { World } from './world/world';
@@ -20,6 +20,7 @@ const STEPS = 15;
 /** Between people standing in the same place. */
 const APART = 46;
 const KEPT = 900;
+const JUMP: Motion = { ...still, mood: 'happy', squash: -0.12, arms: [1.6, 1.6], drag: [0, -1.5], look: [1, 0] };
 
 /** The road with everyone on it. Knows who they are and where they are going, but not why. */
 export class Stage {
@@ -31,6 +32,9 @@ export class Stage {
 
   private readonly world: World;
   private readonly hud?: Hud;
+  private readonly leaps = new Map<string, { began: number; height: number }>();
+  /** Where everyone was last drawn, as parts of the screen's width. */
+  private readonly seen = new Map<string, number>();
   private readonly sprites = new Map<string, HTMLCanvasElement>();
   private journey?: Journey;
   private began = 0;
@@ -40,11 +44,27 @@ export class Stage {
     this.world = new World(canvas);
     this.world.route = new Route(seed);
     this.hud = hud;
+    canvas.onpointerdown = ({ clientX }) => {
+      const [name] = [...this.seen].find(([, at]) => Math.abs(at * canvas.clientWidth - clientX) < 40) ?? [];
+      if (name) this.leap(name);
+    };
     requestAnimationFrame(this.step);
   }
 
   private get you() {
     return this.actors.find((actor) => actor.you);
+  }
+
+  /** Makes someone jump, in art pixels. */
+  leap(name: string, height = 26) {
+    if (this.airborne(name) < height) this.leaps.set(name, { began: this.time, height });
+  }
+
+  private airborne(name: string) {
+    const leap = this.leaps.get(name);
+    if (!leap) return 0;
+    const t = (this.time - leap.began) / (0.1 + leap.height * 0.012);
+    return t < 1 ? Math.sin(t * Math.PI) * leap.height : 0;
   }
 
   /** Loads the road up to a distance. */
@@ -53,8 +73,8 @@ export class Stage {
   /** Draws the ride before it is needed, a little at a time. */
   async warm() {
     for (let n = 0; n < FRAMES; n++) {
-      for (const driver of [undefined, this.you?.character]) {
-        this.tractor(n, driver);
+      for (const mood of [undefined, 'calm', 'shock'] as const) {
+        this.tractor(n, mood && this.you?.character, mood);
         await new Promise(requestAnimationFrame);
       }
     }
@@ -106,12 +126,13 @@ export class Stage {
     const { journey, you } = this;
     if (!you) return;
     const { ctx, width, ground, snap } = view;
+    this.seen.clear();
     const [x, y] = [snap(width * this.world.place), ground + 3];
     const crowd = this.actors.filter((actor) => actor !== you);
     crowd.forEach((actor, i) => {
       const km = actor.km + (this.progress(t) > 0.5 ? actor.gained : 0);
       const at = x + (km - this.world.km) * KM + (i + 1) * APART;
-      if (at > -APART && at < width + APART) this.stand(view, actor.character, snap(at), y, this.pose(i + 1));
+      if (at > -APART && at < width + APART) this.stand(view, actor, snap(at), y, this.pose(i + 1));
     });
 
     const ride = journey?.ride?.(t);
@@ -122,12 +143,10 @@ export class Stage {
       ctx.fillRect(middle - 56, ground + 2, 112, 3);
       fumes({ ...view, time: t }, { km: journey!.ride! }, middle, y);
       halo(ctx, middle + 54, y - 24, 46, '#ffd98a', 0.5);
-      ctx.drawImage(this.tractor(Math.floor(t * RATE) % FRAMES, full ? you.character : undefined), middle - MIDDLE, snap(y - ROAD));
+      ctx.drawImage(this.tractor(Math.floor(t * RATE) % FRAMES, full ? you.character : undefined, startled(t) ? 'shock' : 'calm'), middle - MIDDLE, snap(y - ROAD));
       if (full) return;
     }
-    const jump = Math.sin(seated * Math.PI) * 24;
-    const motion: Motion = seated ? { ...still, mood: 'happy', squash: -0.12, arms: [1.6, 1.6], drag: [0, -1.5], look: [1, 0] } : this.pose(0, this.mood);
-    this.stand(view, you.character, x, y, motion, seated * -SEAT[1] + jump);
+    this.stand(view, you, x, y, this.pose(0, this.mood), seated && seated * -SEAT[1] + Math.sin(seated * Math.PI) * 24);
   }
 
   private pose(i: number, mood?: Mood) {
@@ -137,11 +156,14 @@ export class Stage {
     return mood ? { ...idle(time % 2.4, 0), mood, look: [0, mood === 'sad' ? 1 : 0] as Motion['look'] } : motion;
   }
 
-  private stand({ ctx, snap, ground }: View, character: Character, x: number, y: number, motion: Motion, up = 0) {
+  private stand({ ctx, snap, ground, width }: View, { name, character }: Actor, x: number, y: number, pose: Motion, climb = 0) {
+    const up = climb || this.airborne(name);
+    const motion = up > 8 ? JUMP : pose;
+    this.seen.set(name, x / width);
     ctx.fillStyle = 'rgba(4,8,16,.5)';
-    if (!up) ctx.fillRect(x - 12, ground + 2, 24, 3);
+    if (!climb) ctx.fillRect(x - 12 + up / 8, ground + 2, 24 - up / 4, 3);
     if (character.glow) halo(ctx, x, y - 28 - up, 60, character.glow, 0.4);
-    const key = up ? 'jump' : `${motion.time.toFixed(2)}${motion.mood}`;
+    const key = motion === JUMP ? 'jump' : `${motion.time.toFixed(2)}${motion.mood}`;
     ctx.drawImage(
       this.sprite(`${character.id}${key}`, () => frame(character, motion, this.biome.rim).canvas),
       x - X,
@@ -149,8 +171,9 @@ export class Stage {
     );
   }
 
-  private tractor(n: number, driver?: Character) {
-    return this.sprite(`tractor${driver?.id}${n}`, () => tractor(driver ?? null, n, this.biome.rim).canvas);
+  private tractor(n: number, driver?: Character, mood: Mood = 'calm') {
+    const key = driver ? driver.id + mood : '';
+    return this.sprite(`tractor${key}${n}`, () => tractor(driver ?? null, n, this.biome.rim, mood).canvas);
   }
 
   private sprite(id: string, make: () => HTMLCanvasElement) {

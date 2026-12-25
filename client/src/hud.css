@@ -164,6 +164,7 @@
   border: 3px solid var(--ink);
   color: var(--ink);
   font: 700 13px/1 system-ui;
+  animation: pop 0.3s cubic-bezier(0.3, 2.2, 0.6, 1);
 }
 
 .hud .pin.ready::after {
