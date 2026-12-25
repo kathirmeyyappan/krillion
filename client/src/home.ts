@@ -6,6 +6,9 @@ import { mod } from './world/pixels';
 
 const LOBBY_URL = 'https://kathirmey--krillion-join.modal.run';
 
+// Boots the server while they fill in the form
+fetch(`${LOBBY_URL}/warm`, { mode: 'no-cors' });
+
 const form = document.querySelector('form')!;
 const name = form.querySelector<HTMLInputElement>('[name=name]')!;
 /** Only when joining. A new room gets a made-up code. */
@@ -64,8 +67,8 @@ form.onsubmit = (event) => {
     seconds: String(seconds()),
   });
   submit.disabled = true;
-  submit.textContent = 'On the way…';
-  stage.roam(0.9);
+  submit.textContent = 'Loading…';
+  stage.roam(0.5);
   location.href = `${LOBBY_URL}?${params}`;
 };
 
