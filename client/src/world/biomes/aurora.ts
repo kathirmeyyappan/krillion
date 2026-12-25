@@ -14,23 +14,24 @@ const rayed = () =>
   }, 60).canvas);
 
 /** Curtains of light that fold slowly, with ripples running along them. */
-const curtains: Live = ({ ctx, width, ground, time }) => {
+const curtains = (step: number, count: number): Live => ({ ctx, width, ground, time }) => {
   ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 3; i++) {
-    for (let x = 0; x < width; x += 4) {
+  for (let i = 0; i < count; i++) {
+    for (let x = 0; x < width; x += step) {
       const along = x + i * 410 + time * (4 + i * 2);
       const foot = ground - 118 - i * 42 + Math.sin(along / 97 + i) * 30 + Math.sin(along / 41 - time * 0.2) * 9;
       const fold = 0.5 + 0.5 * Math.sin(along / 53 + Math.sin(along / 131) * 3 - time * 0.35);
       const ripple = 0.7 + 0.3 * Math.sin(along / 9 + time * 1.7 + i);
       const reach = FALL * (0.75 + fold * 0.75) * (1 + i * 0.15);
       ctx.globalAlpha = clamp((0.16 + fold * 0.72) * ripple * (1 - i * 0.24));
-      ctx.drawImage(rayed(), x, Math.round(foot - reach), 4, Math.round(reach));
+      ctx.drawImage(rayed(), x, Math.round(foot - reach), step, Math.round(reach));
     }
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 };
 
+const reflected = curtains(10, 2);
 /** The same lights, upside down in the ice. */
 const shining: Live = (view) => {
   const { ctx, width, ground } = view;
@@ -41,7 +42,7 @@ const shining: Live = (view) => {
   ctx.translate(0, ground - 58);
   ctx.scale(1, -0.36);
   ctx.translate(0, -(ground - 108));
-  curtains(view);
+  reflected(view);
   ctx.restore();
 };
 
@@ -67,7 +68,7 @@ export const aurora: BiomeKind = {
     rim: AURORA.rim,
     idle: shiver,
     layers: [
-      air(0.01, curtains),
+      air(0.01, curtains(5, 3)),
       art.range,
       art.peak,
       art.mist,
