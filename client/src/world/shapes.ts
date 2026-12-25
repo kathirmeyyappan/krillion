@@ -1,4 +1,4 @@
-import { type Art, clamp, fbm, hash, lerp, noise, tone, type Point } from './pixels';
+import { Art, clamp, fbm, hash, lerp, noise, tone, type Point } from './pixels';
 
 /** A bending, tapering stroke, lighter on the right. Returns where it ends and its direction there. */
 export function stroke(art: Art, [x, y]: Point, angle: number, length: number, thick: number, thin: number, curl: number, light: number, seed = 1) {
@@ -236,6 +236,88 @@ export function soil(art: Art, up: number, seed: number, crust = 0.55, stripes =
       const rock = fbm(x / 36, y / 12, 60, seed + 1, 5);
       const band = noise(3, (y + noise(x / 90, 0, 24, seed + 2) * 26) / 9, 99, seed + 3) - 0.5;
       art.dot(x, y, tone(depth < 0 ? crust - 0.22 + rock * 0.5 : clamp(0.42 - depth * 0.004, 0.16) * (0.45 + rock * 1.05 + band * stripes)));
+    }
+  }
+}
+
+/** A leaning palm. Its fronds and trunk are drawn by separate calls, so they can have their own colours. */
+export function palm(art: Art, x: number, floor: number, tall: number, seed: number, part: 'trunk' | 'fronds', light = 0.6) {
+  const lean = (hash(seed, 1) - 0.5) * 0.9;
+  const canvas = part === 'trunk' ? art : new Art(1, 1);
+  const { end } = stroke(canvas, [x, floor], -Math.PI / 2 + lean, tall * 0.86, tall * 0.06 + 2, tall * 0.035 + 1, -lean * 1.1, light, seed);
+  if (part === 'trunk') return;
+  const count = 11;
+  for (const i of Array.from({ length: count }, (_, i) => i).sort((a, b) => hash(a, seed) - hash(b, seed))) {
+    const out = (i / (count - 1) - 0.5) * 2;
+    const length = tall * (0.42 + hash(i, seed, 2) * 0.12);
+    let [fx, fy, angle] = [end[0], end[1], -Math.PI / 2 + out * 1.75];
+    for (let j = 0; j < length; j++) {
+      const t = j / length;
+      const leaf = Math.sin(clamp(t * 1.05 + 0.08) * Math.PI) ** 0.7 * tall * 0.13;
+      const shine = light * (0.75 + hash(i, seed, 3) * 0.5 - Math.abs(out) * 0.15);
+      if (j % 2 === 0) art.line(fx, fy, fx + Math.cos(angle) * leaf * 0.45 - leaf * 0.1, fy + leaf * (0.75 + hash(i, j) * 0.4), tone(shine * (0.7 + hash(j, i, 1) * 0.35)));
+      art.rect(fx, fy, 2, tall > 120 ? 2 : 1, tone(shine * 1.5));
+      fx += Math.cos(angle);
+      fy += Math.sin(angle);
+      angle += ((Math.cos(angle) > 0 ? 1 : -1) * 2.1 * (0.4 + t)) / length;
+    }
+  }
+  for (let i = 0; i < 4; i++) art.disc(end[0] + (i - 1.5) * tall * 0.025, end[1] + tall * 0.03 + (i % 2) * 2, tall * 0.02 + 1, tall * 0.022 + 1, tone(light * 0.35));
+}
+
+/** A tower of limestone rising out of the sea, undercut by the waves. Returns the height of its top at any x. */
+export function karst(art: Art, x: number, floor: number, half: number, tall: number, seed: number, light = 0.75) {
+  const top = (dx: number) => {
+    const across = Math.abs(dx) / half;
+    const shoulder = noise(dx / (half * 0.42) + 50, 0, 99, seed) * 0.5;
+    return across > 1 ? 0 : tall * Math.min(1, (1 - across ** (2.6 + shoulder * 4)) * (0.78 + shoulder * 0.5));
+  };
+  for (let dx = -half; dx <= half; dx++) {
+    const high = top(dx);
+    const cut = 9 * (1 - Math.abs(dx) / half) + noise(dx / 6 + 90, 1, 99, seed) * 4;
+    for (let y = 0; y < high; y++) {
+      if (y > 1 && y < 7 && Math.abs(dx) > half - 7) continue;
+      const streak = noise(dx / 5 + 90, y / 55, 999, seed + 1) * 0.6 + noise(dx / 2 + 90, y / 24, 999, seed + 2) * 0.25;
+      const ledge = noise(dx / 26 + 40, y / 8, 999, seed + 3) * 0.3;
+      art.dot(x + dx, floor - y, tone(light * (0.32 + (dx / half) * 0.28 + streak * 0.75 + ledge - (y < cut ? 0.35 : 0))));
+    }
+  }
+  return top;
+}
+
+export interface Glass {
+  dark: string;
+  mid: string;
+  light: string;
+  edge: string;
+}
+/** A long six-sided crystal that glows. `at` is the middle of its foot. */
+export function crystal(art: Art, [x, y]: Point, angle: number, length: number, wide: number, seed: number, { dark, mid, light, edge }: Glass) {
+  const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
+  const [bx, by] = [-ay, ax];
+  const right = bx > 0 ? 1 : -1;
+  const at = (along: number, across: number): Point => [x + ax * along + bx * across * right, y + ay * along + by * across * right];
+  const [half, tip] = [wide / 2, wide * (0.8 + hash(seed) * 0.5)];
+  const split = half * (0.1 + hash(seed, 1) * 0.35);
+  const peak = at(length, -half * 0.15);
+  art.polygon([at(0, -half), at(length - tip, -half), peak, at(length - tip * 0.7, split), at(0, split)], mid);
+  art.polygon([at(0, split), at(length - tip * 0.7, split), peak, at(length - tip * 0.95, half), at(0, half)], light);
+  art.polygon([at(0, -half), at(length - tip, -half), at(length - tip * 0.85, -half * 0.55), at(0, -half * 0.55)], dark);
+  for (let i = 0; i < 2 + length / 40; i++) {
+    const [from, across] = [hash(i, seed, 2) * (length - tip) * 0.8, (hash(i, seed, 3) - 0.5) * wide * 0.8];
+    art.line(...at(from, across), ...at(from + wide * 0.5 + hash(i, seed, 4) * length * 0.2, across), i % 2 ? light : edge);
+  }
+  art.line(...at(0, split), ...at(length - tip * 0.7, split), edge).line(...at(length - tip * 0.7, split), ...peak, edge).line(...at(length - tip * 0.95, half), ...peak, edge).line(...at(0, half), ...at(length - tip * 0.95, half), edge);
+}
+
+/** Stone teeth along an edge. `way` is 1 to grow down and -1 to grow up. */
+export function dripstone(art: Art, x: number, base: number, wide: number, tall: number, seed: number, way: 1 | -1, light = 0.5) {
+  for (let i = 0; i < tall; i++) {
+    const t = i / tall;
+    const half = (wide / 2) * ((1 - t) ** 1.7 * 0.8 + (1 - t) * 0.2) * (0.88 + noise(i / 7, 0, 999, seed) * 0.28) + 0.5;
+    for (let dx = -half; dx <= half; dx++) {
+      const across = dx / half;
+      art.dot(x + dx, base + i * way, tone(light * (0.55 + across * 0.35 + (noise(across * 3 + 20, i / 30, 999, seed + 1) - 0.5) * 0.7 + (i % 11 < 2 ? 0.12 : 0) + t * 0.2)));
     }
   }
 }
