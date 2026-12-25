@@ -14,20 +14,26 @@
       <p>multiplayer krillion with an unlimited number of players</p>
     </header>
     <form class="panel">
-      <div class="pair">
-        <label><span>Name</span><input name="name" required maxlength="16" autocomplete="off" /></label>
-        <div>
-          <span>Character</span>
-          <div id="character" class="stepper"></div>
+      <fieldset>
+        <legend>You</legend>
+        <div class="pair">
+          <label><span>Name</span><input name="name" required maxlength="16" autocomplete="off" /></label>
+          <div>
+            <span>Character</span>
+            <div id="character" class="stepper"></div>
+          </div>
         </div>
-      </div>
-      <label>
-        <span>Room code</span>
-        <div class="join">
-          <input name="room" required autocapitalize="none" autocomplete="off" spellcheck="false" />
-          <button>Join</button>
-        </div>
-      </label>
+      </fieldset>
+      <fieldset>
+        <legend>Room</legend>
+        <label>
+          <span>Name</span>
+          <div class="join">
+            <input name="room" required maxlength="16" autocapitalize="none" autocomplete="off" spellcheck="false" />
+            <button>Join</button>
+          </div>
+        </label>
+      </fieldset>
       <p id="note" aria-live="polite"></p>
       <a href="create">or create a room</a>
     </form>
