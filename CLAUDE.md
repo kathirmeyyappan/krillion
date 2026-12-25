@@ -49,7 +49,7 @@ uvicorn --app-dir server game:api
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer split its depth, rounded to the metre.
-- Matching allows small typos in longer guesses. The full rules are in `autocorrect.md`; update it with any change to them.
+- Matching allows small typos in longer guesses. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
 - Players are kept by name, so rejoining under the same name resumes. New players play from the next question.
 
 ## Still needed
