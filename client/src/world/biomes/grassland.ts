@@ -1,4 +1,4 @@
-import { mist, skyline, STRIP, strip, type Biome, type BiomeKind, type Live } from '../biome';
+import { air, live, mist, skyline, STRIP, strip, type Biome, type BiomeKind, type Live } from '../biome';
 import { sneeze } from '../characters';
 import { beams, halo, motes } from '../light';
 import { along, Art, clamp, draw, fbm, hash, mix, mod, noise, rgb, shade, tone, type Point, type Ramp } from '../pixels';
@@ -82,19 +82,15 @@ function make(): Biome {
     };
   })();
 
-  const mill: Live = ({ ctx, width, ground, scroll, time }) => {
-    const span = 720;
-    for (let x = mod(width * 0.8 - scroll * 0.3 + 160, span) - 160; x < width + 160; x += span) {
-      const [left, top] = [Math.round(x), ground + 4 - tower.height];
-      ctx.drawImage(tower.canvas, left - 105, top);
-      for (const [dx, dy] of [[-7, 122], [9, 150], [-12, 178]]) halo(ctx, left + dx, top + dy, 16, '#ffb84d', 0.5);
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.translate(left, top + 92);
-      ctx.rotate(Math.floor(time * 8) * 0.045);
-      ctx.drawImage(sails.canvas, -105, -105);
-      ctx.restore();
-    }
+  const mill: Live = ({ ctx, width, ground, into, time, snap }) => {
+    const [left, top] = [snap(width * 0.6 - (into - 1.5) * 108), ground + 4 - tower.height];
+    ctx.drawImage(tower.canvas, left - 105, top);
+    for (const [dx, dy] of [[-7, 122], [9, 150], [-12, 178]]) halo(ctx, left + dx, top + dy, 16, '#ffb84d', 0.5);
+    ctx.save();
+    ctx.translate(left, top + 92);
+    ctx.rotate(time * 0.36);
+    ctx.drawImage(sails.canvas, -105, -105);
+    ctx.restore();
   };
 
   const sunGlow: Live = ({ ctx, width, ground, time }) => halo(ctx, ...sunAt(width, ground), 120, GLOW, 0.34 + Math.sin(time * 0.7) * 0.04);
@@ -179,11 +175,8 @@ function make(): Biome {
     grass(art, 0, STRIP, () => line + 1, 6, 82, [0.45, 0.95], 0.9);
   }, { drop: 46 });
 
-  const blooms: Live = ({ ctx, width, scroll, ground, time }) => {
-    for (let i = 0; i < 46; i += 3) {
-      const x = mod(hash(i, 61) * STRIP - scroll, STRIP);
-      if (x < width + 20) halo(ctx, x + 2, ground - 14 - hash(i, 62) * 20 + 6, 11, '#ffb347', 0.28 + Math.sin(time * 1.5 + i) * 0.1);
-    }
+  const blooms: Live = ({ ctx, ground, time, find }) => {
+    for (let i = 0; i < 46; i += 3) halo(ctx, find(bank, hash(i, 61) * STRIP + 2), ground - 14 - hash(i, 62) * 20, 11, '#ffb347', 0.28 + Math.sin(time * 1.5 + i) * 0.1);
   };
 
   const canopy = strip(1.5, 96, { ramp: ['#03070f', '#050d18', '#081823', '#0d2a30'], rim: '#4f8a68', sun: [1, 1] }, (art) => {
@@ -209,23 +202,27 @@ function make(): Biome {
     sky,
     rim: '#ffedb0',
     idle: sneeze,
-    back: [
-      sunGlow,
+    layers: [
+      air(0.01, sunGlow),
       spires,
       mist(0.05, 80, rgb('#ffe9b8'), 0.7, 3, 3),
       farWoods,
       mist(0.12, 80, rgb('#c9d29a'), 0.65, 5, 5),
-      mill,
       midWoods,
-      beams('#ffe6a8', 0.17),
-      mist(0.3, 90, rgb('#7fb08c'), 0.5, 7, 8),
+      live(0.3, mill),
+      air(0.31, beams('#ffe6a8', 0.17)),
+      mist(0.32, 90, rgb('#7fb08c'), 0.5, 7, 8),
       nearWoods,
       mist(0.6, 60, rgb('#5a9a84'), 0.42, 9, 12, 6),
       bank,
-      blooms,
+      live(1, blooms),
+      air(1.1, motes(26, '#ffd98a', 1, 0.8)),
+      air(1.2, motes(7, '#e8ff9a', 2, 1.2, 1)),
+      canopy,
+      undergrowth,
+      air(1.6, beams('#ffe6a8', 0.05)),
     ],
-    front: [motes(26, '#ffd98a', 1, 0.8), motes(7, '#e8ff9a', 2, 1.2, 1), canopy, undergrowth, beams('#ffe6a8', 0.05)],
   };
 }
 
-export const grassland: BiomeKind = { looks: 1, make };
+export const grassland: BiomeKind = { contrast: ['#ffd95a'], make };

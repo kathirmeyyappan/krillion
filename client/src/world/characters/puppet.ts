@@ -35,7 +35,11 @@ export const still: Motion = { time: 0, mood: 'calm', squash: 0, lean: 0, hop: 0
 export class Puppet {
   readonly art = new Art(WIDTH, HEIGHT);
 
-  constructor(readonly motion: Motion) {}
+  readonly motion: Motion;
+
+  constructor(motion: Motion) {
+    this.motion = { ...motion };
+  }
 
   at([x, y]: Point): Point {
     const { squash, lean, hop } = this.motion;
@@ -155,6 +159,13 @@ export function sneeze(motion: Motion, t: number): Motion {
 export function fan(motion: Motion, t: number): Motion {
   const flap = Math.sin(t * Math.PI * 22);
   return { ...motion, mood: 'sad', squash: 0.13 + Math.sin(t * Math.PI * 14) * 0.05, lean: -0.12, look: [0, 1], arms: [0.3, 1.75 + flap * 0.3], drag: [flap, -1] };
+}
+
+/** For places with music in the air. */
+export function groove(motion: Motion, t: number): Motion {
+  const beat = Math.sin(t * Math.PI * 8);
+  const snap = Math.abs(beat);
+  return { ...motion, mood: 'calm', blink: true, lean: beat * 0.16, squash: snap * 0.1, arms: [0.5 + snap * 0.5, 1.2 - snap * 0.6], feet: [[0, snap * 3], [0, 0]], look: [beat, snap], drag: [-beat, snap] };
 }
 
 /** A bouncy walk. */

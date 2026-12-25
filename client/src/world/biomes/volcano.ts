@@ -1,4 +1,4 @@
-import { mist, skyline, STRIP, strip, type Biome, type BiomeKind, type Live } from '../biome';
+import { air, live, mist, skyline, STRIP, strip, type Biome, type BiomeKind, type Live } from '../biome';
 import { fan } from '../characters';
 import { halo, motes } from '../light';
 import { along, Art, clamp, draw, fbm, hash, lerp, mix, mod, noise, rgb, shade, tone, type Point, type Ramp } from '../pixels';
@@ -114,8 +114,8 @@ function make(look: number): Biome {
     ),
   );
 
-  const volcano: Live = ({ ctx, width, ground, scroll, time }) => {
-    const x = Math.round(width * 0.62 - mod(scroll * 0.1, 620) + (mod(scroll * 0.1, 620) > width * 0.62 + 230 ? 620 : 0));
+  const volcano: Live = ({ ctx, width, ground, into, time, snap }) => {
+    const x = snap(width * 0.6 - (into - 1.5) * 36);
     const top = ground - tall + 6;
     const cycle = time % 8;
     const blast = cycle < 3 ? Math.sin((cycle / 3) * Math.PI) ** 0.6 : 0;
@@ -183,8 +183,8 @@ function make(look: number): Biome {
 
   // The river: a bright sheet with darker crust sliding over it.
   const sheet = (drift: number, crust: boolean) => {
-    const art = new Art(STRIP, 34, true);
-    for (let y = 0; y < 34; y++) {
+    const art = new Art(STRIP, 38, true);
+    for (let y = 0; y < 38; y++) {
       const near = 7 + y * 0.7;
       for (let x = 0; x < STRIP; x++) {
         const swirl = fbm(x / Math.round(near * 2), y / 3.2, Math.round(STRIP / Math.round(near * 2)), crust ? 52 : 51);
@@ -192,7 +192,7 @@ function make(look: number): Biome {
         else if (swirl > 0.54) art.dot(x, y, swirl > 0.585 ? palette.near[swirl > 0.64 ? 2 : 1] : palette.lava[swirl > 0.56 ? 0 : 1]);
       }
     }
-    return { speed: 0.72, art, wind: drift };
+    return { depth: 0.72, art, wind: drift, drop: 4, shore: true };
   };
   const fish = draw(22, 16, (art) => {
     art.polygon([[7, 8], [1, 2], [2, 8], [1, 14]], palette.lava[2]).disc(12, 8, 7, 5, palette.lava[2]).disc(13, 7, 5, 3, palette.lava[3]);
@@ -284,22 +284,25 @@ function make(look: number): Biome {
     sky,
     rim: palette.rim,
     idle: fan,
-    back: [
+    layers: [
       range,
-      volcano,
+      live(0.1, volcano),
       mist(0.12, 70, rgb(palette.haze), 0.55, 23, 5),
       cliffs,
-      pouring,
+      live(0.22, pouring),
       mist(0.3, 70, rgb(palette.haze), 0.4, 25, 9),
+      pillars,
       sheet(5, false),
       sheet(9, true),
-      river,
-      glow,
-      pillars,
+      live(0.73, river),
+      air(0.74, glow),
       bank,
+      air(1.1, ash),
+      air(1.2, motes(22, palette.lava[3], 1, 0.9, 26)),
+      air(1.3, motes(6, palette.lava[2], 2, 1.3, 34)),
+      teeth,
     ],
-    front: [ash, motes(22, palette.lava[3], 1, 0.9, 26), motes(6, palette.lava[2], 2, 1.3, 34), teeth],
   };
 }
 
-export const volcano: BiomeKind = { looks: PALETTES.length, make };
+export const volcano: BiomeKind = { contrast: ['#7df0ff', '#ffb03a'], make };

@@ -5,3 +5,4 @@ import type { Character } from './puppet';
 
 export const characters: Character[] = [momo, daisy, boo];
 export * from './puppet';
+export { icon } from './icon';

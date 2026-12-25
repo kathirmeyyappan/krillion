@@ -1,6 +1,7 @@
 import type { BiomeKind } from '../biome';
 import { grassland } from './grassland';
+import { neon } from './neon';
 import { volcano } from './volcano';
 
-/** In the order you travel through them. */
-export const biomes: BiomeKind[] = [grassland, volcano];
+/** Each room shuffles these. */
+export const biomes: BiomeKind[] = [grassland, volcano, neon];

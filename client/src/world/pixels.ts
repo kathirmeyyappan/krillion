@@ -140,6 +140,16 @@ export class Art {
     return this;
   }
 
+  /** A bendy line. For hoses, wires and ropes. */
+  noodle([x0, y0]: Point, [bendX, bendY]: Point, [x1, y1]: Point, colour: string, width = 1) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = lerp(lerp(x0, bendX, t), lerp(bendX, x1, t), t);
+      const y = lerp(lerp(y0, bendY, t), lerp(bendY, y1, t), t);
+      this.rect(x - width / 2, y - width / 2, width, width, colour);
+    }
+    return this;
+  }
+
   polygon(points: Point[], colour: string) {
     const ys = points.map(([, y]) => y);
     for (let y = Math.floor(Math.min(...ys)); y < Math.max(...ys); y++) {
