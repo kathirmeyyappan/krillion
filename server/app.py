@@ -20,8 +20,8 @@ room_image = (
 
 with base_image.imports():
     import httpx
-    from fastapi import FastAPI
-    from fastapi.responses import RedirectResponse
+    from fastapi import FastAPI, HTTPException
+    from fastapi.middleware.cors import CORSMiddleware
 
 
 # Concurrency counts sessions (rooms), not players
@@ -47,28 +47,32 @@ class Room:
         self.process.terminate()
 
 
-# One join at a time, so a new room can't get two sessions
-@app.function(image=base_image, max_containers=1, scaledown_window=300)
+@app.function(image=base_image, scaledown_window=300)
+@modal.concurrent(max_inputs=100)
 @modal.asgi_app()
 def join():
     api = FastAPI()
+    # The menu is on another site
+    api.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"])
 
-    @api.get("/warm")
+    def link(token: str) -> str:
+        return f"{Room.get_url()}?{urlencode({'modal_session_token': token})}"
+
+    @api.post("/warm")
     def warm():
         # Starting a session is what boots a container
         Room.sessions.start(idle_timeout=5)
 
-    @api.get("/")
-    def enter(room: str, name: str, character: str = "", questions: int = 7, seconds: int = 25):
-        url = Room.get_url()
+    @api.post("/create")
+    def create(room: str):
+        tokens[room] = Room.sessions.start(idle_timeout=120).token
+        return link(tokens[room])
 
+    @api.post("/join")
+    def enter(room: str):
         token = tokens.get(room)
-        if not token or httpx.get(url, headers={"Modal-Authorization": f"Bearer {token}"}).is_error:
-            token = Room.sessions.start(idle_timeout=120).token
-            tokens[room] = token
-
-        settings = {"room": room, "name": name, "character": character, "questions": questions, "seconds": seconds}
-        query = urlencode({"modal_session_token": token, **settings})
-        return RedirectResponse(f"{url}?{query}")
+        if not token or httpx.get(Room.get_url(), headers={"Modal-Authorization": f"Bearer {token}"}).is_error:
+            raise HTTPException(404)
+        return link(token)
 
     return api
