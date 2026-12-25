@@ -1,7 +1,7 @@
 import type { View } from '../biome';
 import { halo } from '../light';
 import { clamp, draw, fbm, hash, shade, tone, type Art, type Ramp } from '../pixels';
-import { KM } from '../world';
+import { KM } from '../biome';
 import type { Trip } from './trip';
 
 const SIZES = [4, 7, 10, 14, 19];
@@ -61,10 +61,10 @@ export function fumes(view: View, trip: Trip, x: number, y: number) {
     ctx.fillRect(snap(x + 12 - left(born)), snap(y - 16 + fallen ** 2 * (16 + hash(i, 42) * 3)), fallen < 1 ? 1 : wide, fallen < 1 ? 3 : 1);
   }
 
-  trail(view, trip, SOOT, { x: x + 20, y: y - 80, every: 0.03, life: 2.1, size: 5, rise: 54, alpha: 0.95, seed: 1 });
-  trail(view, trip, SOOT, { x: x + 16, y: y - 56, every: 0.12, life: 0.7, size: 2.4, rise: 16, alpha: 0.8, seed: 4 });
-  trail(view, trip, STEAM, { x: x + 44, y: y - 46, every: 0.1, life: 0.9, size: 2.8, rise: 30, alpha: 0.75, seed: 2 });
-  trail(view, trip, SOOT, { x: x - 62, y: y - 6, every: 0.12, life: 0.7, size: 2.2, rise: 10, alpha: 0.5, seed: 3 });
+  trail(view, trip, SOOT, { x: x + 20, y: y - 80, every: 0.011, life: 1.9, size: 5, rise: 54, alpha: 0.95, seed: 1 });
+  trail(view, trip, SOOT, { x: x + 16, y: y - 56, every: 0.04, life: 0.6, size: 2.4, rise: 16, alpha: 0.8, seed: 4 });
+  trail(view, trip, STEAM, { x: x + 44, y: y - 46, every: 0.035, life: 0.8, size: 2.8, rise: 30, alpha: 0.75, seed: 2 });
+  trail(view, trip, SOOT, { x: x - 62, y: y - 6, every: 0.05, life: 0.6, size: 2.2, rise: 10, alpha: 0.5, seed: 3 });
 
   // Every cough shakes loose a few bolts. They bounce, and stay where they land.
   for (let cough = Math.max(1, Math.floor(time / GAP) - 2); cough * GAP <= time; cough++) {

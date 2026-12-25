@@ -1,7 +1,7 @@
 import '@fontsource/vt323';
 import './hud.css';
 import { icon, type Character } from './world/characters';
-import { BIOME_KM, Route } from './world/route';
+import { Route } from './world/route';
 
 export interface Racer {
   name: string;
@@ -94,10 +94,10 @@ export class Hud {
     const me = racers.find(({ you }) => you);
     this.root.style.setProperty('--contrast', route.contrast(Route.stretch(me?.km ?? 0)));
 
-    const borders = Math.floor(far / BIOME_KM);
+    const borders = Route.stretch(far);
     while (this.marks.childElementCount < borders) element('mark', this.marks);
     [...this.marks.children].forEach((mark, i) => {
-      (mark as HTMLElement).style.left = `${(((i + 1) * BIOME_KM) / far) * 100}%`;
+      (mark as HTMLElement).style.left = `${(Route.start(i + 1) / far) * 100}%`;
       (mark as HTMLElement).hidden = i >= borders;
     });
 

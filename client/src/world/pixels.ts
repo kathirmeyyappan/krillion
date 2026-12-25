@@ -122,6 +122,16 @@ export class Art {
     return this;
   }
 
+  /** The colour of a pixel. */
+  at(x: number, y: number) {
+    const i = (y * this.width + x) * 4;
+    return `#${[...this.data.slice(i, i + 3)].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  clear(x: number, y: number) {
+    this.pixels[y * this.width + x] = 0;
+  }
+
   dot(x: number, y: number, colour: string) {
     return this.rect(x, y, 1, 1, colour);
   }
@@ -193,30 +203,6 @@ export class Art {
     for (const [x, y] of edge) this.dot(x, y, colour);
     return this;
   }
-
-  /** A copy smeared sideways, for scenery rushing past. */
-  smeared(reach: number) {
-    const copy = new Art(this.width, this.height, this.wraps);
-    const span = reach * 2 + 1;
-    for (let y = 0; y < this.height; y++) {
-      const sum = [0, 0, 0, 0];
-      const add = (x: number, sign: number) => {
-        const i = (y * this.width + mod(x, this.width)) * 4;
-        const alpha = this.data[i + 3] * sign;
-        for (let c = 0; c < 3; c++) sum[c] += this.data[i + c] * alpha;
-        sum[3] += alpha;
-      };
-      for (let x = -reach; x <= reach; x++) add(x, 1);
-      for (let x = 0; x < this.width; x++) {
-        const i = (y * this.width + x) * 4;
-        if (sum[3] > 0) for (let c = 0; c < 3; c++) copy.data[i + c] = sum[c] / sum[3];
-        copy.data[i + 3] = sum[3] / span;
-        add(x - reach, -1);
-        add(x + reach + 1, 1);
-      }
-    }
-    return copy;
-  }
 }
 
 export interface Look {
@@ -229,8 +215,8 @@ export interface Look {
   haze?: [colour: string, top: number, bottom: number];
 }
 
-/** Colours a layer drawn in greys: ramp, lit edges, then haze. Pixels that aren't grey glow, so they are left alone. */
-export function shade(art: Art, { ramp, rim, sun = [1, -1], haze }: Look) {
+/** Colours a layer drawn in greys: ramp, lit edges, then haze. Pixels that aren't grey glow, so they are left alone. `keep` makes sure none of the result is grey. */
+export function shade(art: Art, { ramp, rim, sun = [1, -1], haze }: Look, keep = false) {
   const { width, height, data, wraps } = art;
   const source = data.slice();
   const colours = ramp.map(rgb);
@@ -254,6 +240,7 @@ export function shade(art: Art, { ramp, rim, sun = [1, -1], haze }: Look) {
       }
       if (air) colour = mix(colour, air, clamp(Math.round((thick + nudge * 0.1) * 14) / 14));
       [data[i], data[i + 1], data[i + 2]] = colour;
+      if (keep && data[i] === data[i + 1] && data[i + 1] === data[i + 2]) data[i + 2] += data[i + 2] < 255 ? 1 : -1;
     }
   }
   return art;

@@ -1,19 +1,21 @@
-import type { Biome } from './biome';
+import { BIOME_KM, load, type Biome } from './biome';
 import { biomes } from './biomes';
 import { hash } from './pixels';
 
-export const BIOME_KM = 3;
-
-const painted = new Map<string, Biome>();
+/** The road starts this far into its first biome, so its beginning is never on screen. */
+const START = 1.2;
 
 /** The order of biomes for a room. Everyone with the same seed drives the same road. */
 export class Route {
   private readonly order: number[] = [];
+  private readonly loaded = new Map<string, Biome | Promise<unknown>>();
 
   constructor(readonly seed: number) {}
 
   /** Which stretch of road a distance is on. */
-  static stretch = (km: number) => Math.max(0, Math.floor(km / BIOME_KM));
+  static stretch = (km: number) => Math.max(0, Math.floor((km + START) / BIOME_KM));
+  /** The distance a stretch begins at. */
+  static start = (stretch: number) => stretch * BIOME_KM - START;
 
   private kind(stretch: number) {
     while (this.order.length <= stretch) {
@@ -29,11 +31,25 @@ export class Route {
 
   contrast = (stretch: number) => this.kind(stretch).contrast[this.look(stretch)];
 
+  /** The biome on a stretch, or nothing while it loads. */
   biome(stretch: number) {
-    const kind = this.kind(stretch);
-    const look = this.look(stretch);
-    const key = `${biomes.indexOf(kind)}/${look}`;
-    if (!painted.has(key)) painted.set(key, kind.make(look));
-    return painted.get(key)!;
+    const biome = this.fetch(stretch);
+    return biome instanceof Promise ? undefined : (biome as Biome);
+  }
+
+  /** Loads everything a trip will pass. */
+  ready = (from: number, to: number) =>
+    Promise.all(Array.from({ length: Route.stretch(to) - Route.stretch(from) + 2 }, (_, i) => this.fetch(Route.stretch(from) + i)));
+
+  private fetch(stretch: number) {
+    const [kind, look] = [this.kind(stretch), this.look(stretch)];
+    const key = `${kind.id}/${look}`;
+    let biome = this.loaded.get(key);
+    if (!biome) biome = load(kind, look).then((done) => this.loaded.set(key, done));
+    // Most recent last, so the oldest can go.
+    this.loaded.delete(key);
+    this.loaded.set(key, biome);
+    if (this.loaded.size > 6) this.loaded.delete(this.loaded.keys().next().value!);
+    return biome;
   }
 }

@@ -1,5 +1,13 @@
 import type { Motion } from './characters';
-import { Art, fbm, noise, shade, type Look, type Rgb } from './pixels';
+import type { Point } from './pixels';
+
+/** Ground pixels per kilometre. */
+export const KM = 720;
+export const BIOME_KM = 3;
+/** Layers at least this near have a real border on the road. */
+export const NEAR = 0.4;
+/** Half the width of a border. */
+export const EDGE = 160;
 
 /** What a layer sees when it draws live, in art pixels. */
 export interface View {
@@ -13,42 +21,49 @@ export interface View {
   /** Kilometres since this biome began. Below 0 while it is still ahead. */
   into: number;
   time: number;
-  /** Where a column of a layer's picture is on the screen, so live things can sit on it. */
-  find: (layer: Layer, column: number) => number;
+  /** Where the marked spots of a picture are on the screen, so live things can sit on them. */
+  spots: (layer: Layer, name: string) => Point[];
   /** Rounds to the finest step the screen can show, for smooth slow movement. */
   snap: (value: number) => number;
 }
 
 export type Live = (view: View) => void;
 
-/**
- * One depth of the scene. How it leaves for the next biome depends on its depth:
- * near layers have a real border on the road, far ones sink and rise at the horizon, and air fades.
- */
-export interface Layer {
+/** Where a layer goes. How it leaves for the next biome depends on its depth: see `World`. */
+export interface Place {
   /** How fast it scrolls: 0 is the sky, 1 is the road, more is in front of the traveller. */
   depth: number;
-  /** A picture that repeats sideways. */
-  art?: Art;
-  /** A smeared copy that takes over at speed. */
-  fast?: Art;
-  /** Or something drawn live. */
-  live?: Live;
+  /** Stands in one place, this many kilometres into the biome, instead of stretching across all of it. */
+  at?: number;
   /** Light, weather and mist. */
   air?: boolean;
   /** Pixels from the ground line to its bottom edge, or from the top of the screen when it hangs. */
   drop?: number;
   hangs?: boolean;
-  /** Water and lava: narrows to a shore at the border instead of breaking up. */
-  shore?: boolean;
+  /** Stands on the bottom of the screen, whatever its size. */
+  sits?: boolean;
   /** Pixels per second it moves by itself. */
   wind?: number;
 }
 
+/** A painted layer, as saved by `art/paint.ts`. */
+export interface Painted extends Place {
+  width: number;
+  height: number;
+  marks: Record<string, Point[]>;
+}
+
+export interface Layer extends Place, Partial<Omit<Painted, keyof Place>> {
+  image?: CanvasImageSource;
+  /** A smeared copy that takes over at speed. */
+  fast?: CanvasImageSource;
+  live?: Live;
+}
+
 export interface Biome {
   name: string;
-  /** Paints the sky for a screen size, once. */
-  sky: (width: number, height: number, ground: number) => Art;
+  /** Lined up by its `sun` mark. */
+  sky: Layer;
   layers: Layer[];
   /** Light that lands on the traveller. */
   rim: string;
@@ -56,38 +71,33 @@ export interface Biome {
   idle: (motion: Motion, t: number) => Motion;
 }
 
-/** Biomes are painted when first needed. Each can come in several looks. */
 export interface BiomeKind {
+  id: string;
   /** For each look, a colour that stands out against its sky. The race line wears it. */
   contrast: string[];
-  make: (look: number) => Biome;
-}
-
-export const STRIP = 960;
-/** Pixels of earth under the ground line. */
-export const GROUND = 46;
-
-/** Paints a repeating layer in greys, then colours it. */
-export function strip(depth: number, height: number, look: Look, paint: (art: Art) => void, rest: Partial<Layer> = {}): Layer {
-  const art = new Art(STRIP, height, true);
-  paint(art);
-  shade(art, look);
-  return { depth, art, fast: depth > 0.4 && depth <= 1 ? art.smeared(10) : undefined, ...rest };
+  /** Puts the painted layers in order, with live things between them. */
+  make: (look: number, art: Record<string, Layer>) => Biome;
 }
 
 export const live = (depth: number, draw: Live): Layer => ({ depth, live: draw });
 export const air = (depth: number, draw: Live): Layer => ({ depth, live: draw, air: true });
 
-/** A rolling skyline that repeats with the strip. */
-export const skyline = (base: number, height: number, bumps: number, seed: number, octaves = 3) => (x: number) =>
-  base - fbm((x / STRIP) * bumps, 0.5, bumps, seed, octaves) * height;
+function smear(image: ImageBitmap) {
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  [ctx.canvas.width, ctx.canvas.height] = [image.width, image.height];
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 1 / 9;
+  for (let i = -4; i <= 4; i++) ctx.drawImage(image, i * 4, 0);
+  return createImageBitmap(ctx.canvas);
+}
 
-/** Drifting mist, thickest at the bottom. */
-export function mist(depth: number, height: number, colour: Rgb, thickness: number, seed: number, wind = 4, drop = 0): Layer {
-  const art = new Art(STRIP, height, true).paint((x, y) => {
-    const puff = fbm(x / 80, y / 22, STRIP / 80, seed, 4);
-    const rise = y / height;
-    return [...colour, Math.max(0, Math.min(1, (puff - 0.62 + rise * 0.5) * 2.2)) * thickness * Math.min(1, rise * 2) * (0.7 + noise(x / 120, 0, STRIP / 120, seed) * 0.6)];
+export async function load(kind: BiomeKind, look: number): Promise<Biome> {
+  const folder = `art/${kind.id}-${look}`;
+  const painted: Record<string, Painted> = await (await fetch(`${folder}/layers.json`)).json();
+  const layers = Object.entries(painted).map(async ([name, layer]): Promise<[string, Layer]> => {
+    const image = await createImageBitmap(await (await fetch(`${folder}/${name}.webp`)).blob());
+    const rushes = layer.depth > NEAR && layer.depth <= 1 && layer.at === undefined;
+    return [name, { ...layer, image, fast: rushes ? await smear(image) : undefined }];
   });
-  return { depth, art, wind, drop, air: true };
+  return kind.make(look, Object.fromEntries(await Promise.all(layers)));
 }

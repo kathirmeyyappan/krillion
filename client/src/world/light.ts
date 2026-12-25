@@ -1,4 +1,4 @@
-import type { Live } from './biome';
+import type { Layer, Live } from './biome';
 import { Art, hash, mod, rgb } from './pixels';
 
 const halos = new Map<string, HTMLCanvasElement>();
@@ -52,5 +52,42 @@ export const motes = (count: number, colour: string, size: number, depth: number
     ctx.fillStyle = '#fffbe0';
     ctx.fillRect(Math.round(x), Math.round(y), size > 1 ? 2 : 1, size > 1 ? 2 : 1);
     ctx.globalAlpha = 1;
+  }
+};
+
+/** Glows on the marked spots of a picture. Each flickers a little by itself. */
+export const lights = (layer: Layer, glows: Record<string, [colour: string, radius: number]>): Live => ({ ctx, width, time, spots }) => {
+  for (const [name, [colour, radius]] of Object.entries(glows)) {
+    spots(layer, name).forEach(([x, y], i) => {
+      if (x > -radius && x < width + radius) halo(ctx, x, y, radius, colour, 0.46 + Math.sin(time * (1.3 + hash(i, 1)) + i * 2) * 0.09);
+    });
+  }
+};
+
+/** Glints running down a waterfall, and the spray at its foot. */
+export const falls = (layer: Layer, name: string, tall: number): Live => ({ ctx, time, spots }) => {
+  ctx.fillStyle = '#ffffff';
+  spots(layer, name).forEach(([x, y], i) => {
+    for (let j = 0; j < 16; j++) {
+      const age = mod(time * (0.5 + hash(j, i) * 0.4) + hash(i, j, 1), 1);
+      ctx.globalAlpha = 0.8 * (1 - age);
+      ctx.fillRect(Math.round(x - 3 + hash(j, i, 2) * 6), Math.round(y + age * tall), 1, 5);
+    }
+    ctx.globalAlpha = 1;
+  });
+};
+
+/** Birds crossing the sky, far off. */
+export const flock = (count: number, colour: string, height: number): Live => ({ ctx, width, ground, scroll, time }) => {
+  ctx.fillStyle = colour;
+  const lead = mod(time * 14 - scroll * 0.06, width + 400) - 150;
+  for (let i = 0; i < count; i++) {
+    const row = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
+    const x = Math.round(lead - Math.abs(row) * 11 - hash(i) * 4);
+    const y = Math.round(ground * height + row * 5 + Math.sin(time * 0.8 + i) * 2);
+    const flap = Math.round(Math.sin(time * 7 + i) * 2);
+    ctx.fillRect(x, y, 2, 1);
+    ctx.fillRect(x - 2, y - flap, 2, 1);
+    ctx.fillRect(x + 2, y - flap, 2, 1);
   }
 };
