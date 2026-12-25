@@ -15,7 +15,7 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
 ## How it works
 
 1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name, character and room, or settings for a new room, then goes to the lobby. `.github/workflows/pages.yml` deploys it from main.
-2. `server/lobby.py` (app `krillion`): finds or starts the room's sticky session and redirects there with its token. Modal's proxy swaps the token for a cookie.
+2. `server/lobby.py` (app `krillion`): finds or starts the room's sticky session and redirects there with its token. Modal's proxy swaps the token for a cookie. The menu calls `/warm` as it opens, which boots a room server while the player fills in the form.
 3. `server/room.py` (app `krillion-room`): the sessioned server. One session is one room, up to 10 rooms in one container.
 4. `server/game.py`: serves `client/room.html` and its WebSocket, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
 5. `server/prompts.py`: loads prompts and matches guesses.

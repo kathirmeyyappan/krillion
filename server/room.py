@@ -21,6 +21,8 @@ image = (
     image=image,
     min_containers=0,
     max_containers=1,
+    # Long enough to fill in the menu, which boots this
+    scaledown_window=300,
     target_concurrency=10,
     max_concurrency=10,
     startup_timeout=120,
