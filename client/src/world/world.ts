@@ -15,6 +15,8 @@ export class World {
   place = 0.22;
   /** CSS pixels covered at the bottom. The road moves up to stay in view. */
   covered = 0;
+  /** How far the view stretches towards its edges, 0–1. */
+  warp = 0;
 
   private readonly ctx: CanvasRenderingContext2D;
   private readonly spare = document.createElement('canvas').getContext('2d')!;
@@ -92,6 +94,27 @@ export class World {
     this.cast?.(view);
     const calm = 1 - clamp((this.speed - 0.35) * 2);
     if (calm) for (const { layer, stretch } of scenes.slice(front)) this.layer(layer, stretch, view, calm);
+    if (this.warp > 0.02 && !this.slow) this.bend(view.ground / height);
+  }
+
+  /** Stretches the edges of the finished picture, away from the traveller. */
+  private bend(ground: number) {
+    const { ctx, spare, place, warp } = this;
+    const { width, height } = ctx.canvas;
+    const [middle, reach] = [width * place, width * Math.max(place, 1 - place)];
+    const from = (x: number) => {
+      const across = (x - middle) / reach;
+      return middle + reach * (across - 0.2 * warp * across ** 3);
+    };
+    for (const context of [ctx, spare]) context.setTransform(1, 0, 0, 1, 0, 0);
+    spare.clearRect(0, 0, width, height);
+    spare.drawImage(ctx.canvas, 0, 0);
+    const step = Math.ceil(width / 40);
+    for (let x = 0; x < width; x += step) {
+      const across = (x + step / 2 - middle) / reach;
+      const tall = height * (1 - 0.14 * warp * across ** 2);
+      ctx.drawImage(spare.canvas, from(x), (height - tall) * ground, from(x + step) - from(x), tall, x, 0, step, height);
+    }
   }
 
   private keepUp() {

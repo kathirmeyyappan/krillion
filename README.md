@@ -1,4 +1,4 @@
-# krillion
+# kathirillion
 
 I was sort of frustrated with the low quality of existing multiplayer Krillion clones out there so decided to make my own to play with family.
 

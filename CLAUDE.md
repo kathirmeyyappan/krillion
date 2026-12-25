@@ -1,4 +1,4 @@
-# krillion
+# kathirillion
 
 Multiplayer rare-answer trivia for Kathir's family. Everyone answers the same prompt at once, and rarer answers dive deeper.
 
@@ -25,7 +25,8 @@ The page has to come from Modal, not Pages: the session cookie is `SameSite=Lax`
 The client, from the outside in:
 
 - `room.ts` turns the server's state into the panel at the bottom and the board of answers.
-- `stage.ts` puts everyone on the road, and plays rides. `hud.ts` is the line at the top and the standings.
+- `stage.ts` puts everyone on the road and sends them on their rides. `cast.ts` draws them, `labels.ts` their names, and `podium.ts` the end of a game.
+- `hud.ts` is the line at the top and the standings. `sound.ts` makes every sound in code, so there are no audio files.
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
 
@@ -51,7 +52,7 @@ uvicorn --app-dir server game:api
 
 ## Rules of the game
 
-- Phases: `waiting` → (`question` → `reveal`) for each question → `finished`.
+- Phases: `waiting` → (`ready` → `question` → `reveal`) for each question → `finished`.
 - The first person into a room sets questions (default 7) and seconds (default 25).
 - The host is the earliest joiner who is connected. Only they can start or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
@@ -64,8 +65,6 @@ uvicorn --app-dir server game:api
 ## Still needed
 
 - Other names, like "USA". The solver's `official/` files hold Krillion's own alternate names. Match them exactly, never with typos: that is how "sonos" scored in the original. No AI.
-- Ended rooms. An open page retries forever instead of going back through the lobby.
-- Rides for each tier: taxi, race car and UFO, and the tractor blowing up. Every answer gets the tractor for now.
 - More biomes. There are three of at least ten.
 
 ## Design
@@ -73,6 +72,7 @@ uvicorn --app-dir server game:api
 A pixel art road trip. Lush, detailed scenery in the spirit of Hollow Knight and Cuphead, with simple, bouncy, expressive characters.
 
 What Kathir has said:
+- The game is called Kathirillion. The repo, its link and the Modal apps are still `krillion`.
 - It should look excellent, tasteful and completely its own. No AI slop.
 - No colours or theme from kathir-world.
 - No people. Characters are animals and ghosts.
@@ -80,6 +80,10 @@ What Kathir has said:
 - The road is flat. Everything else about a biome is its own: landmarks, things passing by, idle animations.
 - Any biome can follow any other, and they never fade into each other. Layers change at their own speeds.
 - The question and answer sit in a dark panel at the bottom, on phones and computers.
-- The reveal is a screen of everyone's answers, then a ride as far as yours got you.
+- The reveal is a screen of everyone's answers, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value.
+- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you sends a heart, and whoever you pass is annoyed.
+- Names hover over the other players on your screen.
+- People who are new to games should always know what is happening and what comes next.
+- The game ends on a podium with everyone else crowded around it. It should hold up with 100 players.
 - Everything reacts, such as the box shaking on a wrong answer.
