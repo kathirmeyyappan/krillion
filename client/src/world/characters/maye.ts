@@ -1,32 +1,59 @@
-import type { Point } from '../pixels';
-import type { Character } from './puppet';
+import { Art, type Point } from '../pixels';
+import { eye, mouth, tear } from './features';
+import type { Character, Motion } from './puppet';
 
-const [NAVY, NIGHT, SILVER, STEEL, RED, WHITE, SKIN, TAN, BALL, HIDE] = ['#1d3f7a', '#0f2148', '#d5dce6', '#8b95ad', '#d02a3c', '#ffffff', '#f3c6a2', '#cf8f78', '#a4552f', '#6b2f22'];
-const TEN = ['.#..###', '##..#.#', '.#..#.#', '.#..#.#', '###.###'];
+const [NAVY, NIGHT, SHELL, SHINE, STEEL, SLATE, RED, WINE, WHITE, SKIN, WARM, DUSK, BALL, HIDE] = ['#1d3f7a', '#0f2148', '#c3cbd6', '#f4f7fb', '#8b95a8', '#59627a', '#d8283c', '#8e1730', '#ffffff', '#f0bd98', '#cf8a6c', '#8a5348', '#a4552f', '#6b2f22'];
+const TEN = ['.##..####', '###..#..#', '.##..#..#', '.##..#..#', '.##..#..#', '####.####'];
+
+function face(motion: Motion) {
+  const art = new Art(48, 48);
+  const x = Math.round(motion.look[0]);
+  // The shell of the helmet, lit from the right
+  art.polygon([[14, 2], [30, 1], [38, 6], [42, 14], [42, 20], [36, 22], [27, 40], [16, 41], [8, 37], [5, 28], [5, 14], [8, 7]], STEEL);
+  art.polygon([[15, 3], [30, 2], [37, 6], [41, 14], [41, 19], [34, 21], [26, 38], [17, 39], [11, 35], [8, 26], [8, 14], [10, 8]], SHELL);
+  art.polygon([[24, 3], [31, 3], [36, 7], [38, 12], [33, 9], [25, 6]], SHINE);
+  // Its opening
+  art.polygon([[41, 18], [24, 19], [21, 24], [22, 36], [27, 42], [41, 40]], NIGHT);
+  // In the shade of the helmet, then in the light
+  art.polygon([[24, 19], [40, 19], [41, 27], [40, 35], [37, 41], [30, 42], [25, 37]], WARM).polygon([[28, 21], [40, 21], [41, 28], [39, 35], [36, 40], [31, 40], [28, 34]], SKIN);
+  art.rect(24, 19, 17, 2, DUSK);
+  for (const side of [-1, 1] as const) eye(art, 33 + x + side * 4, 25, side, motion, WARM, '#3f6f8f', DUSK, 1);
+  // Nose
+  art.rect(34 + x, 25, 1, 4, WARM).rect(33 + x, 29, 4, 1, WARM).rect(34 + x, 28, 2, 1, '#ffd9ba');
+  mouth(art, 34 + x, 34, motion, WARM);
+  tear(art, 38 + x, 28, motion);
+  // Chin strap
+  art.line(21, 27, 29, 39, WHITE, 2).polygon([[27, 38], [38, 38], [37, 43], [30, 44]], WHITE).rect(29, 42, 8, 1, STEEL);
+  // The minuteman on the side, trailing red
+  art.polygon([[9, 13], [17, 8], [23, 11], [24, 17], [18, 18], [13, 16]], NAVY).rect(18, 12, 3, 3, WHITE).dot(19, 11, WHITE).dot(21, 13, WHITE);
+  art.line(6, 15, 14, 18, RED, 2).line(7, 19, 15, 20, RED, 1).line(6, 12, 9, 13, RED);
+  // Ear hole and vents
+  art.disc(16, 26, 2, 2, SLATE).rect(15, 25, 2, 2, NIGHT).line(16, 4, 22, 2, SLATE);
+  // Face mask
+  const bar = (...points: Point[]) => {
+    for (const [down, colour] of [[1, WINE], [0, RED]] as const) points.slice(1).forEach(([toX, toY], i) => art.line(points[i][0], points[i][1] + down, toX, toY + down, colour));
+  };
+  bar([20, 19], [27, 20], [43, 20]);
+  bar([20, 28], [29, 31], [45, 31]);
+  bar([25, 37], [32, 38], [44, 37]);
+  art.line(43, 20, 46, 31, RED, 1).line(46, 31, 44, 38, RED, 1).line(29, 31, 32, 38, RED, 1).line(39, 31, 39, 38, RED, 1);
+  return art;
+}
 
 export const maye: Character = {
   id: 'maye',
   name: 'Maye',
   paint(puppet) {
-    const { look } = puppet.motion;
-    puppet.arm(0, [-9, 18], 11, NIGHT, TAN).leg(0, [-4, 8], STEEL, NIGHT).leg(1, [4, 8], SILVER, NAVY).body(SILVER, STEEL, [0, 7, 7, 4]);
-    // Shoulder pads
-    puppet.body(NAVY, NIGHT, [0, 13, 9, 7], [-8, 18, 5.5, 4], [8, 18, 5.5, 4]);
-    const [left, top] = puppet.at([-2.5, 17]);
+    puppet.spread().arm(0, [-9, 18], 11, NIGHT, WARM).leg(0, [-4, 8], STEEL, NIGHT).leg(1, [4, 8], SHELL, NAVY).body(SHELL, STEEL, [0, 7, 7, 4]);
+    // Shoulder pads, with a stripe over each
+    puppet.body(NAVY, NIGHT, [0, 13, 9.5, 7.5], [-8.5, 18, 6, 4], [8.5, 18, 6, 4]);
+    puppet.limb([-14, 18], [-12, 21], [-8, 21.5], 1, RED).limb([14, 18], [12, 21], [8, 21.5], 1, RED);
+    const [left, top] = puppet.at([-5.5, 16]);
     TEN.forEach((row, y) => [...row].forEach((dot, x) => dot === '#' && puppet.art.rect(left + x, top + y, 1, 1, WHITE)));
-    puppet.body(SILVER, STEEL, [-1, 34, 15, 13.5], [-3, 27, 12, 9]);
-    // A stripe over the top, and a streak on the side
-    puppet.limb([-14, 37], [-3, 53], [11, 43], 2, RED);
-    puppet.limb([-14, 32], [-9, 36], [-4, 32], 3, NAVY).limb([-13, 29], [-9, 32], [-5, 29], 2, RED);
-    puppet.body(SKIN, TAN, [5 + look[0], 30, 9.5, 8.5]).face([5, 32], 4, 3.6, [4, 25]);
-    const bar = (...points: Point[]) => points.slice(1).forEach((to, i) => puppet.art.line(...puppet.at(points[i]), ...puppet.at(to), RED, 2));
-    bar([-3, 28], [9, 27.5], [16, 28.5]);
-    bar([-3, 22.5], [9, 21.5], [15, 23]);
-    bar([16, 28.5], [15, 23]);
-    bar([9, 28], [9, 22]);
-    puppet.arm(1, [10, 17], 11, NAVY, SKIN);
+    puppet.head(face(puppet.motion), [-24, 10]);
+    puppet.arm(1, [14, 15], 10, NAVY, SKIN);
     const angle = puppet.motion.arms[1] * (Math.PI / 2);
-    const [x, y] = [10 + Math.sin(angle) * 13, 17 - Math.cos(angle) * 13];
+    const [x, y] = [14 + Math.sin(angle) * 12, 15 - Math.cos(angle) * 12];
     puppet.body(BALL, HIDE, [x, y, 5.5, 3.6]).limb([x - 2, y + 1], [x, y + 1.5], [x + 2, y + 1], 1, WHITE);
   },
 };

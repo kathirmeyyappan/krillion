@@ -113,6 +113,26 @@ export class Puppet {
     return this;
   }
 
+  /** Stops the arms short of the face. For big heads. */
+  spread() {
+    this.motion.arms = this.motion.arms.map((angle) => Math.min(angle, 1.4)) as Point;
+    return this;
+  }
+
+  /** Bends a head drawn flat along with the body. Its bottom left corner is at `x` and `y`. */
+  head(flat: Art, [x, y]: Point) {
+    const { squash, lean, hop } = this.motion;
+    const piece = new Art(WIDTH, HEIGHT);
+    for (let row = 0; row < HEIGHT; row++) {
+      const up = (FLOOR - hop - row) / (1 - squash);
+      for (let column = 0; column < WIDTH; column++) {
+        const [u, v] = [(column - X - (lean * up * up) / 60) / (1 + squash * 0.8) - x, flat.height - 1 - (up - y)].map(Math.round);
+        if (flat.solid(u, v)) piece.dot(column, row, flat.at(u, v));
+      }
+    }
+    return this.add(piece);
+  }
+
   private add(piece: Art) {
     this.art.stamp(piece.outline(INK));
     return this;

@@ -77,7 +77,7 @@ What Kathir has said:
 - The game is called Kathrillion. The repo, its link and the Modal apps are still `krillion`.
 - It should look excellent, tasteful and completely its own. No AI slop.
 - No colours or theme from kathir-world.
-- No ordinary people. Characters are animals, ghosts and cartoon versions of famous figures, who should be easy to recognise.
+- No ordinary people. Characters are animals, ghosts and cartoon versions of famous figures, who should be easy to recognise. Santa, Maye and Snoop are drawn from photos and should look real. Snoop wears shades.
 - Scenery is the star, so characters and rides stay small.
 - The road is flat. Everything else about a biome is its own: landmarks, things passing by, idle animations.
 - A biome is sweeping, not cluttered: one big landmark with open space around it, and only things you would expect to find there. No gags in the scenery.
