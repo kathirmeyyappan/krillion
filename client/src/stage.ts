@@ -2,7 +2,7 @@ import { Cast, pose } from './cast';
 import type { Hud, Racer } from './hud';
 import { label } from './labels';
 import { Podium } from './podium';
-import { hum, play } from './sound';
+import { cry, hum, play } from './sound';
 import { KM, type View } from './world/biome';
 import { bubble, type Feeling } from './world/bubble';
 import type { Mood } from './world/characters';
@@ -54,7 +54,11 @@ export class Stage {
   private podium?: Podium;
   private warming = false;
   private began = 0;
+  /** How much scenery had gone by when the journeys began. */
+  private from = 0;
   private time = 0;
+  /** When a remark was last out loud. A whole crowd at once is only noise. */
+  private heard = 0;
 
   constructor(canvas: HTMLCanvasElement, seed: number, hud?: Hud) {
     this.world = new World(canvas);
@@ -65,7 +69,7 @@ export class Stage {
       const [name] = [...this.seen].find(([, at]) => Math.abs(at * canvas.clientWidth - clientX) < 40) ?? [];
       if (!name) return;
       this.leap(name);
-      play('pop');
+      cry(this.actors.find((actor) => actor.name === name)!.character.id);
     };
     requestAnimationFrame(this.step);
   }
@@ -96,12 +100,12 @@ export class Stage {
   /** You drive on forever. */
   roam(speed: number) {
     for (const { name } of this.actors) this.journeys.set(name, new Roam(this.world.km, speed, RIDES[0]));
-    this.began = this.time;
+    [this.began, this.from] = [this.time, this.world.road];
   }
 
   /** Everyone sets off at once, each in their own ride. */
   go() {
-    this.began = this.time;
+    [this.began, this.from] = [this.time, this.world.road];
     this.actors = this.actors.map((actor) => {
       if (actor.gained) this.journeys.set(actor.name, new Outing(actor.km, actor.gained, actor.ride));
       return { ...actor, km: actor.km + actor.gained, gained: 0 };
@@ -131,27 +135,38 @@ export class Stage {
       const journey = journeys.get(you.name);
       const seated = journey?.seated(t) ?? 0;
       const [drive, ride] = [journey?.drive(t) ?? 0, seated === 1 ? journey?.ride : undefined];
-      world.km = this.km(you, t);
-      world.speed = journey ? (journey.km(t + 0.03) - journey.km(t - 0.03)) / 0.06 : 0;
+      const km = this.km(you, t);
+      if (!journey && Math.abs(km - world.km) > 0.01) world.jump(km);
+      const speed = journey ? (journey.km(t + 0.03) - journey.km(t - 0.03)) / 0.06 : 0;
+      world.km = km;
+      world.rush = journey instanceof Outing ? (journey.ride?.rush ?? 1) : 1;
+      world.speed = speed * world.rush;
+      if (journey) world.road = this.from + journey.road(t);
       world.shake = ride?.shake?.(t, drive) ?? 0;
       world.warp = ride?.warp?.(drive) ?? 0;
-      if (!(journey instanceof Roam)) this.listen(journey, t, world.speed);
+      if (!(journey instanceof Roam)) this.listen(journey, t);
       world.place += ((this.podium ? 0.5 : (ride?.place ?? 0.22)) - world.place) * (1 - Math.exp(-dt * 2.6));
     }
     world.covered += (this.cover - world.covered) * (1 - Math.exp(-dt * 9));
     world.cast = (view) => this.perform(view, t);
     world.draw(this.time);
-    document.documentElement.style.setProperty('--contrast', world.route.contrast(Route.stretch(world.km)));
+    document.documentElement.style.setProperty('--contrast', world.route.contrast(world.stretch));
     this.hud?.update(actors.map((actor) => ({ ...actor, km: this.km(actor, t) })), world.route);
     for (const [name, journey] of journeys) if (journey instanceof Outing && t > journey.over) journeys.delete(name);
     requestAnimationFrame(this.step);
   };
 
   /** Your own ride, out loud. */
-  private listen(journey: Journey | undefined, time: number, speed: number) {
+  private listen(journey: Journey | undefined, time: number) {
     const ride = journey?.ride;
     const now = journey && { time, drive: journey.drive(time), seated: journey.seated(time), after: journey.after(time) };
-    hum(ride && !ride.gone?.(now!.after) ? ride.id : undefined, speed);
+    if (journey && ride && !ride.gone?.(now!.after)) {
+      const [along, up] = journey.at(time);
+      const [before, above] = journey.at(time - 0.03);
+      const { drive } = now!;
+      const power = drive > 0 && drive < 1 ? (ride.revs ?? ride.pace)(drive) : Math.hypot(along - before, (up - above) / KM) / 0.05;
+      hum(ride.id, power, 1 / (1 + (Math.hypot((along - journey.km(time)) * KM, up) / 260) ** 2));
+    } else hum();
     const cue = this.last && now && this.last.time < time && ride?.cue?.(this.last, now);
     if (cue) play(cue);
     this.last = now;
@@ -185,19 +200,21 @@ export class Stage {
     const heads = parts.map((part) => ({ ...part, y: ground - this.cast.top(part) }));
     label(view, heads.filter(({ actor }) => actor !== you).sort((a, b) => Math.abs(a.x - middle) - Math.abs(b.x - middle)));
     heads.slice(1).forEach(({ actor, x, y }, i) => {
-      if (this.journeys.size) this.notice(actor.name, (this.km(actor, t) - this.world.km) * KM, x - middle);
+      if (this.journeys.size) this.notice(actor.name, (this.km(actor, t) - this.world.km) * KM, x - middle, Math.sign(actor.km - you.km));
       this.remark(view, actor, x, y - 14, i);
     });
   }
 
-  /** Someone passing you, or being passed, has feelings about it. */
-  private notice(name: string, lead: number, along: number) {
+  /** Someone passing you, or being passed, has feelings about it, as long as it lasts. `end` is the side they finish on. */
+  private notice(name: string, lead: number, along: number, end: number) {
     const side = lead > 20 ? 1 : along < -20 ? -1 : 0;
     const before = this.sides.get(name);
     this.sides.set(name, side);
-    if (before === undefined || before === side || !side) return;
-    this.remarks.set(name, { feeling: side > 0 ? 'love' : 'grump', began: this.time });
-    play(side > 0 ? 'love' : 'grump');
+    if (before === undefined || before === side || side !== end) return;
+    this.remarks.set(name, { feeling: side > 0 ? 'laugh' : 'grump', began: this.time });
+    if (this.time - this.heard < 1.5) return;
+    this.heard = this.time;
+    play(side > 0 ? 'laugh' : 'grump');
   }
 
   /** A bubble follows whoever said it, and waits a second at the edge of the screen once they are gone. */
@@ -214,9 +231,10 @@ export class Stage {
     const picture = this.bubbles.get(key)!;
     const size = Math.min(1, age / 0.12) * (1 + 0.25 * Math.max(0, 1 - Math.abs(age - 0.14) / 0.1));
     const shiver = remark.feeling === 'grump' ? Math.sin(this.time * 60) : 0;
+    const bounce = remark.feeling === 'laugh' ? Math.abs(Math.sin(this.time * 14)) * 3 : 0;
     const wanted = remark.left ? ground - 80 - (lane % 4) * 36 : over;
     remark.y = lerp(remark.y ?? wanted, wanted, 0.2);
-    const y = remark.y + Math.sin(this.time * 5 + lane) * 2;
+    const y = remark.y + Math.sin(this.time * 5 + lane) * 2 - bounce;
     ctx.drawImage(picture, snap(at + shiver - (picture.width / 2) * size), snap(y - picture.height * size), picture.width * size, picture.height * size);
   }
 }

@@ -2,19 +2,23 @@ import { KM, type View } from '../biome';
 import { frame, FLOOR, INK, still, X, type Character, type Mood } from '../characters';
 import { halo } from '../light';
 import { Art, clamp, hash, smooth, tone, type Look, type Point } from '../pixels';
+import { blast, flame, streaks, VIOLET } from './blast';
 import { part } from './part';
 import type { Mover, Ride } from './ride';
-import { cruise } from './trip';
 
 const [WIDTH, HEIGHT, MIDDLE] = [140, 96, 70];
 /** The bottom of the hull, and how far above the road that is. */
 const [HULL, HOVER] = [82, 74];
 const FRAMES = 12;
+/** How far through the drive it goes off, having gathered itself. */
+const LAUNCH = 0.12;
+/** From 0 to 1 while it burns. */
+const burn = (drive: number) => smooth(clamp((drive - LAUNCH) / 0.02)) * smooth(clamp((0.88 - drive) / 0.12));
 const METAL: Look = { ramp: ['#1b1440', '#3a2f7a', '#6a5fc0', '#a99df0', '#e6e0ff'] };
 const UNDER: Look = { ramp: ['#0e0a26', '#231a52', '#40348a'] };
 const LAMPS = ['#7dffd0', '#ff7de0', '#ffe66d'];
 
-function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'happy') {
+function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm') {
   const art = new Art(WIDTH, HEIGHT);
   // Dome, with whoever is inside looking out
   const edge = (y: number) => 33 * Math.sqrt(1 - ((58 - y) / 50) ** 2);
@@ -78,7 +82,7 @@ function stardust({ ctx, time }: View, path: Mover, x: number, y: number) {
   }
 }
 
-/** Drops out of the sky, beams you up, and is gone. */
+/** Drops out of the sky, beams you up, gathers itself, and is gone in a burst of violet fire. */
 export const saucer: Ride = {
   id: 'saucer',
   frames: FRAMES,
@@ -86,22 +90,46 @@ export const saucer: Ride = {
   base: [MIDDLE, HULL + HOVER],
   seat: [0, 0] as Point,
   shadow: 40,
-  place: 0.34,
+  place: 0.52,
   board: 1,
   leave: 1.1,
-  pace: cruise(0.14, 0.16),
+  rush: 9,
+  pace: (t) => 0.02 * smooth(clamp(t / 0.03)) * smooth(clamp((1 - t) / 0.03)) + burn(t),
+  revs: (t) => (t < LAUNCH ? 0.75 * (t / LAUNCH) ** 2 : 0.15 + 0.85 * burn(t)),
   come: (t) => [0.25 * (1 - t) ** 2, 330 * (1 - smooth(t)) + Math.sin(t * 9) * 8 * (1 - t)],
   go: (t) => [0.7 * t ** 3, 420 * t ** 3],
   climb: (t) => smooth(t) * (HOVER + 14),
   behind: true,
   paint,
-  moods: ['happy'],
-  mood: () => 'happy',
+  moods: ['calm', 'shock'],
+  mood: (_, drive) => (burn(drive) > 0.3 ? 'shock' : 'calm'),
   under({ view, x, y, path, drive, seated }) {
     halo(view.ctx, x, y - HOVER - 12, 90, '#8f7dff', 0.55);
     if (seated > 0 && seated < 1) beam(view, x, y - HOVER - 4, view.ground + 3, clamp(Math.sin(seated * Math.PI) * 3));
     if (drive > 0) stardust(view, path, x - 30, y - HOVER - 14);
+    // Light pours in before it goes off
+    const gather = drive < LAUNCH ? drive / LAUNCH : 0;
+    if (gather) {
+      halo(view.ctx, x - 50, y - HOVER - 18, Math.round(4 + gather * 9) * 10, VIOLET[2], gather);
+      for (let i = 0; i < 40; i++) {
+        const near = (view.time * 2.2 + hash(i, 1)) % 1;
+        const angle = hash(i, 2) * Math.PI * 2;
+        view.ctx.fillStyle = VIOLET[1 + (i % 3)];
+        sparkle(view.ctx, x - 50 + Math.cos(angle) * (1 - near) * 130, y - HOVER - 18 + Math.sin(angle) * (1 - near) * 80, i % 3 ? 1 : 2, near * gather);
+      }
+    }
+    flame(view, x - 44, y - HOVER - 18, (330 + Math.sin(view.time * 37) * 30) * burn(drive), 27, VIOLET, 3);
   },
-  cue: (was, now) => ((was.seated === 0 && now.seated > 0) || (was.seated === 1 && now.seated < 1) ? 'beam' : undefined),
-  warp: (drive) => smooth(clamp(drive / 0.12)) * smooth(clamp((1 - drive) / 0.15)) * 0.6,
+  over({ view, x, y, drive, driving, you }) {
+    if (drive) blast(view, x - 50, y - HOVER - 18, driving - (driving / drive) * LAUNCH, VIOLET, you);
+    if (you) streaks(view, burn(drive) * 1.4, ['#ffffff', VIOLET[2], VIOLET[1]]);
+  },
+  shake: (_, drive) => (drive > 0 && drive < LAUNCH ? (drive / LAUNCH) * 2 : burn(drive) * (1.6 + 7 * clamp(1 - (drive - LAUNCH) / 0.1))),
+  cue(was, now) {
+    if (was.time < 0.05 && now.time >= 0.05) return 'descend';
+    if (was.drive < LAUNCH && now.drive >= LAUNCH) return 'warp';
+    if (was.after < 0.1 && now.after >= 0.1) return 'ascend';
+    if ((was.seated === 0 && now.seated > 0) || (was.seated === 1 && now.seated < 1)) return 'beam';
+  },
+  warp: burn,
 };

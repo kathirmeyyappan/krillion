@@ -14,9 +14,9 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
 
 ## How it works
 
-1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name, character and room, or settings for a new room, then goes to the address `join` returns. `.github/workflows/pages.yml` deploys it from main.
+1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name and character, and the room to join or the name and settings of a new one, then goes to the address `join` returns. `.github/workflows/pages.yml` deploys it from main.
 2. `server/app.py` (app `krillion`): everything on Modal, in one deploy.
-   - `join` is the web function the menu calls. `/create` starts a sticky session for a new room, and `/join` finds an existing one or returns a 404. Both return the room's address with its token, which Modal's proxy swaps for a cookie. `/warm` boots a room server while the player fills in the form.
+   - `join` is the web function the menu calls. `/create` starts a sticky session for a new room, or returns a 409 if one by that name is open, and `/join` finds an existing one or returns a 404. Both return the room's address with its token, which Modal's proxy swaps for a cookie. `/warm` boots a room server while the player fills in the form.
    - `Room` is the sessioned server. One session is one room, up to 10 rooms in one container.
 3. `server/game.py`: serves `client/room.html` and its WebSocket, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
 4. `server/prompts.py`: loads prompts and matches guesses.
@@ -31,20 +31,19 @@ The client, from the outside in:
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
 
-Everyone in a room has the same `seed`, so they drive through the same biomes in the same order.
+Everyone in a room has the same `seed`, so they drive through the same biomes in the same order. A biome lasts 5 km. Its 3 km of scenery go round again until then, and faster rides go through them faster (`rush`), while other players still go by at the real distance.
 
-Prompts come from [krillion-solver](https://github.com/fwsoapy/krillion-solver), pinned to a commit in `server/app.py` and below. Bump both together.
+`data/` holds one file per question: Krillion's daily questions up to 2026-12-25, without 2 to 7 December, whose full answers were never published.
+
+- `answers` groups them by points. Each is a list, with the answer to show first and its other names after it.
+- `sounds` lists Indian names for an answer, which match by how they sound.
+- `data/names.json` holds names we add by hand, for every question with that answer. They also match by sound.
+
+The answers come from [krillion-solver](https://github.com/fwsoapy/krillion-solver) (MIT), The Word Finder and Minute Cryptic, and the other names from Krillion's own lists and Wikidata. Everyday English words were left out as other names for rare answers, so that nothing scores by fluke.
 
 ## Running locally
 
-Download the prompts once:
-
-```bash
-mkdir -p dataset
-curl -fL https://github.com/fwsoapy/krillion-solver/archive/2a58d46833bdeeae3476ea03621033caaec3e378.tar.gz | tar xz --strip-components=1 -C dataset
-```
-
-Then build, serve, and open http://localhost:8000/?room=local&name=you&character=monkey:
+Build, serve, and open http://localhost:8000/?room=local&name=you&character=monkey:
 
 ```bash
 (cd client && npm install && npm run build)
@@ -56,20 +55,19 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 ## Rules of the game
 
 - Phases: `waiting` → (`ready` → `question` → `reveal`) for each question → `finished`.
-- Only "create a room" makes a room. Joining with a code that doesn't exist is an error.
+- Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room names are a to z only.
 - The first person into a room sets questions (default 7) and seconds (default 25).
 - The host is the earliest joiner who is connected. Only they can start or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer split its depth, rounded to the metre.
-- Matching allows small typos in longer guesses. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
+- Matching allows small typos in longer guesses. Other names count when spelled exactly, never with typos: that is how "sonos" scored in the original. No AI. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
 - Players are kept by name, so rejoining under the same name resumes. New players play from the next question.
 
 ## Still needed
 
-- Other names, like "USA". The solver's `official/` files hold Krillion's own alternate names. Match them exactly, never with typos: that is how "sonos" scored in the original. No AI.
-- More biomes. There are three of at least ten.
+- More characters. There are three.
 
 ## Design
 
@@ -82,12 +80,17 @@ What Kathir has said:
 - No people. Characters are animals and ghosts.
 - Scenery is the star, so characters and rides stay small.
 - The road is flat. Everything else about a biome is its own: landmarks, things passing by, idle animations.
+- A biome is sweeping, not cluttered: one big landmark with open space around it, and only things you would expect to find there. No gags in the scenery.
 - Any biome can follow any other, and they never fade into each other. Layers change at their own speeds.
 - The question and answer sit in a dark panel at the bottom, on phones and computers.
 - The reveal is a screen of everyone's answers, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value.
-- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you sends a heart, and whoever you pass is annoyed.
+- Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in purple-hot fire, blur and fisheye.
+- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
-- The game ends on a podium with everyone else crowded around it. It should hold up with 100 players.
+- The game ends on a podium. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.
 - Everything reacts, such as the box shaking on a wrong answer.
+- Expressions only change for a reason, such as wide eyes on a boost.
+- Every vehicle has its own sound, with plenty of bass. You only hear your own, one clear sound at a time, and it follows what you see. The race car idles until it moves, then revs like mad. The UFO makes crazy warp noises.
+- Characters make their own noise when they turn up, and everything that changes on screen makes a small one.

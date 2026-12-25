@@ -5,7 +5,7 @@ import { halo } from '../light';
 import { explosion } from './explosion';
 import { part } from './part';
 import { hop, rollIn, type Ride } from './ride';
-import { backfire, fumes, GAP, startled } from './smoke';
+import { backfire, fumes, GAP } from './smoke';
 import { sputter } from './trip';
 
 /** Seconds between being left alone and blowing up. */
@@ -185,13 +185,14 @@ export const tractor: Ride = {
   place: 0.3,
   board: 0.6,
   leave: 3,
+  rush: 1.6,
   pace: sputter,
   come: rollIn,
   go: () => [0, 0],
   climb: hop(-SEAT[1]),
   paint,
-  moods: ['calm', 'shock'],
-  mood: (time) => (startled(time) ? 'shock' : 'calm'),
+  moods: ['calm'],
+  mood: () => 'calm',
   under({ view, x, y, path, after }) {
     if (after < FUSE) fumes(view, path, x, y);
     halo(view.ctx, x + 54, y - 24, 46, '#ffd98a', after < FUSE ? 0.5 : 0);

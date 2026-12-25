@@ -73,6 +73,7 @@ export const taxi: Ride = {
   place: 0.3,
   board: 0.6,
   leave: 1.6,
+  rush: 2.6,
   pace: cruise(0.2, 0.22),
   come: rollIn,
   go: rollOut,

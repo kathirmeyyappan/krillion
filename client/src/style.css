@@ -38,14 +38,14 @@ img {
 
 header {
   position: fixed;
-  top: clamp(28px, 9vh, 110px);
+  top: clamp(28px, 5vh, 110px);
   inset-inline: 16px;
   text-align: center;
 }
 
 header h1 {
   color: var(--contrast);
-  font: clamp(18px, 7.4vw, 92px) / 1 var(--pixel);
+  font: clamp(18px, min(7.4vw, 9vh), 92px) / 1 var(--pixel);
   letter-spacing: -0.04em;
   -webkit-text-stroke: 0.16em var(--ink);
   paint-order: stroke fill;
@@ -84,6 +84,51 @@ header p {
 @starting-style {
   .panel {
     translate: 0 100%;
+  }
+}
+
+/* Each part of the menu */
+
+fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0;
+  color: var(--contrast);
+  font: 13px/1.2 var(--pixel);
+  text-transform: uppercase;
+}
+
+legend::after {
+  content: '';
+  flex: 1;
+  height: 4px;
+  background: #4b3d68;
+}
+
+fieldset + fieldset {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .settings {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+
+  .settings > label {
+    flex-basis: 100%;
   }
 }
 
@@ -202,6 +247,12 @@ button:disabled {
 .stepper button {
   flex: none;
   padding: 0;
+}
+
+@media (max-width: 380px) {
+  .stepper button {
+    min-width: 36px;
+  }
 }
 
 .stepper output {
@@ -348,7 +399,7 @@ button:disabled {
   position: fixed;
   top: 30%;
   inset-inline: 0;
-  z-index: 1;
+  z-index: 2;
   font: clamp(38px, 9vw, 96px) / 1 var(--pixel);
   letter-spacing: -0.04em;
   text-align: center;
@@ -431,6 +482,18 @@ button:disabled {
   padding: 0 8px;
 }
 
+/* Browsers keep quiet until something is pressed */
+#mute.asleep:not(.muted) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#mute:not(.asleep) span,
+#mute.muted span {
+  display: none;
+}
+
 #mute svg {
   display: block;
   width: 24px;
@@ -470,6 +533,11 @@ button:disabled {
 }
 
 @media (max-width: 899px) {
+  /* Leaves room for the answer above a phone's keyboard */
+  #title.long {
+    font-size: 25px;
+  }
+
   #mute {
     top: calc(74px + var(--top, 0px));
     left: 12px;

@@ -15,6 +15,8 @@ export interface Moment {
   x: number;
   y: number;
   path: Mover;
+  /** Seconds since it set off. Below 0 until then. */
+  driving: number;
   /** 0–1 through the drive itself. */
   drive: number;
   /** 0 on foot, 1 on board. */
@@ -26,7 +28,7 @@ export interface Moment {
 }
 
 /** Noises a ride makes. */
-export type Cue = 'bang' | 'boom' | 'honk' | 'whoosh' | 'beam';
+export type Cue = 'bang' | 'boom' | 'honk' | 'blast' | 'pops' | 'descend' | 'beam' | 'warp' | 'ascend';
 
 /** How far along an outing is. */
 export interface Beat {
@@ -53,8 +55,12 @@ export interface Ride {
   board: number;
   /** Seconds from when the traveller gets off until there is nothing left to see. */
   leave: number;
+  /** Kilometres of scenery that fly past for each one travelled. */
+  rush: number;
   /** Speed at each moment, 0–1 through the drive. Only the shape matters. */
   pace: (t: number) => number;
+  /** How hard the engine sounds like it is working, where that isn't its pace. */
+  revs?: (t: number) => number;
   /** Where it is while turning up and leaving, 0–1 through each: kilometres along, and pixels up. */
   come: (t: number) => Point;
   go: (t: number) => Point;

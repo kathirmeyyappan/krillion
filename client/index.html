@@ -5,29 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#120d1c" />
     <title>Kathirillion</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas></canvas>
     <header>
       <h1>KATHIRILLION</h1>
-      <p>Everyone answers at once. Rarer answers ride further.</p>
+      <p>multiplayer krillion with an unlimited number of players</p>
     </header>
     <form class="panel">
-      <div class="pair">
-        <label><span>Name</span><input name="name" required maxlength="16" autocomplete="off" /></label>
-        <div>
-          <span>Character</span>
-          <div id="character" class="stepper"></div>
+      <fieldset>
+        <legend>You</legend>
+        <div class="pair">
+          <label><span>Name</span><input name="name" required maxlength="16" autocomplete="off" /></label>
+          <div>
+            <span>Character</span>
+            <div id="character" class="stepper"></div>
+          </div>
         </div>
-      </div>
-      <label>
-        <span>Room code</span>
-        <div class="join">
-          <input name="room" required autocapitalize="none" autocomplete="off" spellcheck="false" />
-          <button>Join</button>
-        </div>
-      </label>
+      </fieldset>
+      <fieldset>
+        <legend>Room</legend>
+        <label>
+          <span>Name</span>
+          <div class="join">
+            <input name="room" required maxlength="16" autocapitalize="none" autocomplete="off" spellcheck="false" />
+            <button>Join</button>
+          </div>
+        </label>
+      </fieldset>
       <p id="note" aria-live="polite"></p>
       <a href="create">or create a room</a>
     </form>

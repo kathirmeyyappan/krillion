@@ -1,6 +1,7 @@
 import './fonts';
 import { dock } from './dock';
 import { shake } from './shake';
+import { cry, play } from './sound';
 import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
@@ -14,8 +15,8 @@ fetch(`${JOIN_URL}/warm`, { method: 'POST' });
 
 const form = document.querySelector('form')!;
 const name = form.querySelector<HTMLInputElement>('[name=name]')!;
-/** Only when joining. A new room gets a made-up code. */
-const code = form.querySelector<HTMLInputElement>('[name=room]');
+const roomName = form.querySelector<HTMLInputElement>('[name=room]')!;
+const creating = !!form.querySelector('#questions');
 const submit = form.querySelector<HTMLButtonElement>('button')!;
 const ask = submit.textContent;
 const note = form.querySelector<HTMLElement>('#note')!;
@@ -48,6 +49,7 @@ const range = (from: number, to: number, step: number) => Array.from({ length: (
 const saved = characters.find(({ id }) => id === localStorage.getItem('character')) ?? characters[0];
 const show = (character: typeof saved) => {
   localStorage.setItem('character', character.id);
+  cry(character.id);
   stage.actors = [{ name: 'You', character, colour: '#ffffff', km: 0, gained: 0, you: true }];
 };
 const character = stepper('character', characters, saved, ({ name }) => name, show);
@@ -56,15 +58,12 @@ const questions = stepper('questions', range(1, 20, 1), 7);
 const seconds = stepper('seconds', range(5, 60, 5), 25);
 
 name.value = localStorage.getItem('name') ?? '';
-if (code) code.value = new URLSearchParams(location.search).get('room') ?? '';
+roomName.value = new URLSearchParams(location.search).get('room') ?? '';
 
-const LETTERS = 'bcdfghjkmnpqrstvwxz';
-const invent = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-
-/** Resolves to the room's address, or nothing when there is no such room. */
+/** Resolves to the room's address, or nothing when a new room's name is taken or there is no room to join. */
 async function address(room: string) {
-  const answer = await fetch(`${JOIN_URL}/${code ? 'join' : 'create'}?${new URLSearchParams({ room })}`, { method: 'POST' });
-  if (answer.status === 404) return;
+  const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room })}`, { method: 'POST' });
+  if (answer.status === 404 || answer.status === 409) return;
   if (!answer.ok) throw new Error(answer.statusText);
   return (await answer.json()) as string;
 }
@@ -75,22 +74,35 @@ function fail(text: string) {
   stage.roam(CRUISE);
   note.textContent = text;
   shake(form);
-  code?.select();
+  play('wrong');
+  roomName.select();
 }
 
-form.oninput = () => (note.textContent = '');
+const other = form.querySelector<HTMLAnchorElement>('a')!;
+const elsewhere = other.href;
+/** What they typed is still there on the other page. */
+const keep = () => {
+  localStorage.setItem('name', name.value.trim());
+  other.href = `${elsewhere}?${new URLSearchParams({ room: roomName.value })}`;
+};
+keep();
+form.oninput = () => {
+  note.textContent = '';
+  keep();
+};
+roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(/[^a-z]/g, ''));
 
 form.onsubmit = async (event) => {
   event.preventDefault();
-  localStorage.setItem('name', name.value.trim());
-  const room = code?.value.trim().toLowerCase() ?? invent();
+  const room = roomName.value;
   submit.disabled = true;
   submit.textContent = 'Loading…';
   note.textContent = '';
   stage.roam(0.5);
+  play('start');
   try {
     const url = await address(room);
-    if (!url) return fail(`There's no room called “${room}”. Check the code, or create one.`);
+    if (!url) return fail(creating ? `There's already a room called “${room}”. Pick another name, or join it.` : `There's no room called “${room}”. Check the name, or create one.`);
     const settings = { room, name: name.value.trim(), character: character().id, questions: String(questions()), seconds: String(seconds()) };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {

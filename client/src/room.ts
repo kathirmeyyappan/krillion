@@ -5,7 +5,7 @@ import { Stage, type Actor } from './stage';
 import { characters, type Mood } from './world/characters';
 import { ride } from './world/rides';
 import { shake } from './shake';
-import { isMuted, mute, play } from './sound';
+import { awake, cry, isAwake, isMuted, mute, play } from './sound';
 
 const HOME_URL = 'https://kathirm.com/krillion/';
 /** Tries at getting back into the room before giving up. */
@@ -165,7 +165,7 @@ async function reveal(now: State) {
   await wait(RESULTS_SECONDS);
   if (state!.phase !== 'reveal') return;
   board.hidden = true;
-  if (ride) flash(LEVELS[ride.id], `+${gained.toFixed(1)} km`);
+  if (gained) flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
   else if (everyone.some((actor) => actor.gained)) say('No answer, so no ride this time');
   stage.go();
 }
@@ -221,12 +221,17 @@ function render(next: State) {
   if (fresh) board.hidden = caption.hidden = true;
   if (fresh || !guessing) note.textContent = '';
 
-  for (const { name, locked } of players) {
-    const was = before?.players.find((player) => player.name === name);
-    if (before && (!was || (phase === 'question' && locked && !was.locked))) {
-      stage.leap(name, 34);
-      play(name === next.you ? 'lock' : 'pop');
+  if (before) {
+    for (const [i, { name, connected, locked }] of players.entries()) {
+      const was = before.players.find((player) => player.name === name);
+      const arrived = connected && !was?.connected;
+      const answered = phase === 'question' && locked && !was?.locked;
+      if (arrived || answered) stage.leap(name, 34);
+      if (arrived) cry(everyone[i].character.id);
+      if (answered) play(name === next.you ? 'lock' : 'pop');
+      if (was?.connected && !connected) play('leave');
     }
+    if (fresh && phase !== 'question') play('swish');
   }
 
   if (phase === 'waiting') {
@@ -257,6 +262,7 @@ function render(next: State) {
     if (fresh) title.animate({ opacity: [0, 1], translate: ['0 14px', '0'] }, { duration: 260, easing: 'ease-out' });
     count.textContent = `Question ${number} of ${next.questions}`;
     title.textContent = next.prompt;
+    title.classList.toggle('long', next.prompt!.length > 100);
     if (!next.playing) note.textContent = "You're in from the next question";
     if (you.locked) {
       const thinking = players.filter(({ locked, connected }) => connected && !locked).map(({ name }) => name);
@@ -284,7 +290,7 @@ function render(next: State) {
     const winners = players.filter(({ depth }) => depth === best).map(({ name }) => name);
     count.textContent = 'The end';
     const place = players.filter(({ depth }) => depth > you.depth).length + 1;
-    note.textContent = `You came ${ordinal(place)} with ${km(you.depth)}${host ? '' : `. ${next.host} can start another game`}`;
+    note.textContent = `You came ${ordinal(place)} with ${km(you.depth)}${host ? '' : `. ${next.host} can start another game.`}`;
     if (!fresh) return;
     title.textContent = 'And the winner is…';
     note.hidden = true;
@@ -316,7 +322,6 @@ function suggest(text: string) {
 guess.oninput = () => {
   send({ type: 'draft', text: guess.value });
   stage.leap(state!.you, 5);
-  play('type');
 };
 
 home.onclick = () => location.assign(HOME_URL);
@@ -337,18 +342,25 @@ start.onclick = () => send({ type: 'start' });
 invite.onclick = async () => {
   await navigator.clipboard.writeText(`${HOME_URL}?${new URLSearchParams({ room })}`);
   invite.textContent = 'Copied!';
+  play('copy');
   setTimeout(() => (invite.textContent = 'Copy invite'), 1500);
 };
 
 board.onanimationstart = () => play('row');
 
 const showSound = () => sound.classList.toggle('muted', isMuted());
+let waking = false;
+sound.onpointerdown = () => (waking = !isAwake());
 sound.onclick = () => {
-  mute();
+  if (!waking) mute();
+  waking = false;
   showSound();
-  play('press');
 };
 showSound();
+awake.then(() => {
+  sound.classList.remove('asleep');
+  if (state?.phase === 'waiting') cry(actors(state).find(({ you }) => you)!.character.id);
+});
 
 let tries = 0;
 
@@ -366,6 +378,8 @@ function connect() {
   };
   socket.onclose = () => {
     clearTimeout(hanging);
+    lost.textContent = 'Reconnecting…';
+    if (lost.hidden) play('leave');
     lost.hidden = false;
     if (++tries > TRIES) location.replace(`${HOME_URL}?${new URLSearchParams({ room })}`);
     else setTimeout(connect, 1000);

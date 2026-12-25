@@ -2,18 +2,32 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { cpus } from 'node:os';
 import sharp from 'sharp';
+import { aurora } from './aurora';
+import { blossom } from './blossom';
+import { cave } from './cave';
 import { city } from './city';
 import { forest } from './forest';
 import type { Painting } from './layers';
+import { reef } from './reef';
+import { savannah } from './savannah';
+import { tropics } from './tropics';
 import { volcano } from './volcano';
+import { wasteland } from './wasteland';
 
 /** Every biome, with a painter for each of its looks. */
 const painters: Record<string, () => Record<string, Painting>> = {
+  'aurora-0': aurora,
+  'blossom-0': blossom,
+  'cave-0': cave,
   'city-0': () => city(0),
   'city-1': () => city(1),
   'forest-0': forest,
+  'reef-0': reef,
+  'savannah-0': savannah,
+  'tropics-0': tropics,
   'volcano-0': () => volcano(0),
   'volcano-1': () => volcano(1),
+  'wasteland-0': wasteland,
 };
 
 async function paint(name: string) {

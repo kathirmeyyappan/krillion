@@ -1,3 +1,4 @@
+import gzip
 import json
 import math
 import re
@@ -8,10 +9,14 @@ from pathlib import Path
 from rapidfuzz import process
 from rapidfuzz.distance import OSA
 
-FILES = list(Path("dataset/data").glob("20*/p*.json"))
-POINTS = {"plankton": 10, "tooclever": 15, "schooler": 30, "rare": 60, "deepcut": 85, "krillion": 85}
+FILES = list(Path("data").glob("*.json.gz"))
+OUR_NAMES = json.loads(Path("data/names.json").read_text())
 METRES_PER_POINT = 100
-COMMON = POINTS["schooler"] * METRES_PER_POINT
+COMMON = 30 * METRES_PER_POINT
+
+# Spellings of the same sound in Indian words, in the order they are replaced
+SAME_SOUNDS = [("zh", "l"), ("ch|sh", "s"), ("(?<=[bdgjkpt])h", ""), ("ck", "k"), ("oo|ou", "u"), ("ee", "i"), ("i*y", "i"), ("ai", "a"), ("m(?=[pb])", "n")]
+SAME_LETTERS = str.maketrans("bcdefgjoqvwz", "pktipksukuus")
 
 
 @dataclass(frozen=True)
@@ -24,6 +29,8 @@ class Answer:
 class Prompt:
     text: str
     answers: dict[str, Answer]
+    names: dict[str, Answer]
+    sounds: dict[str, Answer]
 
 
 def normalize(text: str) -> str:
@@ -33,21 +40,30 @@ def normalize(text: str) -> str:
     return re.sub(r"^(a|an|the) ", "", text)
 
 
+def sound(text: str) -> str:
+    text = normalize(text)
+    for spelling, same in SAME_SOUNDS:
+        text = re.sub(spelling, same, text)
+    return re.sub(r"(.)\1+", r"\1", text.translate(SAME_LETTERS).replace(" ", ""))
+
+
 def load(file: Path) -> Prompt:
-    data = json.loads(file.read_text())
-    answers = {
-        normalize(text): Answer(text, points * METRES_PER_POINT)
-        for tier, points in POINTS.items()
-        for text in data["tiers"].get(tier, [])
-    }
-    answers.pop("", None)
-    return Prompt(data["t"], answers)
+    data = json.loads(gzip.decompress(file.read_bytes()))
+    prompt = Prompt(data["prompt"], {}, {}, {})
+    for points, answers in data["answers"].items():
+        for text, *names in answers:
+            answer = prompt.answers[normalize(text)] = Answer(text, int(points) * METRES_PER_POINT)
+            prompt.names |= {normalize(name): answer for name in names}
+    for text, sounds in [*data["sounds"].items(), *OUR_NAMES.items()]:
+        if answer := prompt.answers.get(normalize(text)):
+            prompt.sounds |= {sound(name): answer for name in sounds}
+    return prompt
 
 
 def match(guess: str, prompt: Prompt) -> Answer | None:
     guess = normalize(guess)
-    if guess in prompt.answers:
-        return prompt.answers[guess]
+    if answer := prompt.answers.get(guess) or prompt.names.get(guess) or prompt.sounds.get(sound(guess)):
+        return answer
     # Made-up short words would land on rare answers
     limit = COMMON if len(guess) < 6 else math.inf
     same_start = [key for key, answer in prompt.answers.items() if key[:1] == guess[:1] and answer.depth <= limit]

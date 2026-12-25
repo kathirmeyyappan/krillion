@@ -5,32 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#120d1c" />
     <title>Create a room · Kathirillion</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas></canvas>
     <header>
       <h1>KATHIRILLION</h1>
-      <p>Everyone answers at once. Rarer answers ride further.</p>
     </header>
     <form class="panel">
-      <div class="pair">
-        <label><span>Name</span><input name="name" required maxlength="16" autocomplete="off" /></label>
-        <div>
-          <span>Character</span>
-          <div id="character" class="stepper"></div>
+      <fieldset>
+        <legend>You</legend>
+        <div class="pair">
+          <label><span>Name</span><input name="name" required maxlength="16" autocomplete="off" /></label>
+          <div>
+            <span>Character</span>
+            <div id="character" class="stepper"></div>
+          </div>
         </div>
-      </div>
-      <div class="pair">
-        <div>
-          <span>Questions</span>
-          <div id="questions" class="stepper"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Room</legend>
+        <div class="pair settings">
+          <label>
+            <span>Name</span>
+            <input name="room" required maxlength="16" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="a to z only" />
+          </label>
+          <div>
+            <span>Questions</span>
+            <div id="questions" class="stepper"></div>
+          </div>
+          <div>
+            <span>Seconds each</span>
+            <div id="seconds" class="stepper"></div>
+          </div>
         </div>
-        <div>
-          <span>Seconds each</span>
-          <div id="seconds" class="stepper"></div>
-        </div>
-      </div>
+      </fieldset>
       <button>Create room</button>
       <p id="note" aria-live="polite"></p>
       <a href="./">or join a room</a>

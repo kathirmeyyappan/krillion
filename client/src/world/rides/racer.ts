@@ -1,6 +1,7 @@
 import { frame, FLOOR, still, X, type Character, type Mood } from '../characters';
 import { halo } from '../light';
-import { Art, clamp, hash, mod, smooth, tone, type Look, type Point } from '../pixels';
+import { Art, clamp, lerp, smooth, tone, type Look, type Point } from '../pixels';
+import { blast, BLUE, flame, streaks } from './blast';
 import { part } from './part';
 import { hop, rollIn, rollOut, type Ride } from './ride';
 import { SOOT, STEAM, trail } from './smoke';
@@ -15,8 +16,12 @@ const CARBON: Look = { ramp: ['#0d0b14', '#1b1826', '#322d42', '#5b5470'] };
 const GOLD: Look = { ramp: ['#4a2a10', '#a86a1c', '#f0b43c', '#fff0a8'] };
 const SIX = ['.##.', '#...', '###.', '#..#', '.##.'];
 
-/** From 0 to 1 while the nitro burns. */
-const nitro = (drive: number) => smooth(clamp((drive - 0.26) / 0.05)) * smooth(clamp((0.8 - drive) / 0.08));
+/** When the nitro goes off. */
+const NITRO = 0.2;
+/** When it lets go of the throttle. */
+const END = 0.82;
+/** From 0 to 1 while it burns. */
+const nitro = (drive: number) => smooth(clamp((drive - NITRO) / 0.02)) * smooth(clamp((0.84 - drive) / 0.12));
 
 function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm') {
   const art = new Art(WIDTH, HEIGHT);
@@ -54,18 +59,7 @@ function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm
   return art;
 }
 
-/** One blue-white tongue of fire. */
-function jet(ctx: CanvasRenderingContext2D, x: number, y: number, long: number, time: number) {
-  for (const [colour, size] of [['#2a5bff', 1], ['#4fd0ff', 0.72], ['#e8fbff', 0.42]] as const) {
-    ctx.fillStyle = colour;
-    for (let i = 0; i < long * size; i += 2) {
-      const thick = Math.max(1, Math.round((1 - i / (long * size)) * 6 * size + (hash(i, Math.floor(time * 30)) - 0.5) * 3));
-      ctx.fillRect(Math.round(x - i), Math.round(y - thick / 2), 2, thick);
-    }
-  }
-}
-
-/** Revs, then the nitro kicks in and the edges of the world stretch. */
+/** Revs, then the nitro goes off and the world turns into streaks. */
 export const racer: Ride = {
   id: 'racer',
   frames: FRAMES,
@@ -73,39 +67,42 @@ export const racer: Ride = {
   base: [MIDDLE, ROAD],
   seat: SEAT,
   shadow: 84,
-  place: 0.4,
+  place: 0.5,
   board: 0.6,
   leave: 1.4,
-  pace: (t) => smooth(clamp(t / 0.12)) * smooth(clamp((1 - t) / 0.2)) * (0.3 + 0.7 * nitro(t)),
+  rush: 5.5,
+  pace: (t) => smooth(clamp(t / 0.12)) * smooth(clamp((1 - t) / 0.16)) * (0.16 + 0.84 * nitro(t)),
+  // Spins its wheels, then screams up through five gears
+  revs: (t) => {
+    if (t < NITRO) return 0.25 + 0.4 * Math.abs(Math.sin((t / NITRO) * Math.PI * 2.5));
+    const along = (t - NITRO) / (END - NITRO);
+    const gear = Math.floor(along * 5);
+    return along < 1 ? lerp(0.18, 0.64, along * 5 - gear) + gear * 0.09 : (1 - t) / (1 - END);
+  },
   come: rollIn,
   go: rollOut,
   climb: hop(-SEAT[1]),
   paint,
-  moods: ['happy', 'shock'],
-  mood: (_, drive) => (nitro(drive) > 0.3 ? 'shock' : 'happy'),
+  moods: ['calm', 'shock'],
+  mood: (_, drive) => (nitro(drive) > 0.3 ? 'shock' : 'calm'),
   under({ view, x, y, path, drive }) {
     const { ctx, time } = view;
     const boost = nitro(drive);
     // Wheels spinning as it sets off
-    if (drive > 0 && drive < 0.2) trail(view, path, STEAM, { x: x - 52, y: y - 5, every: 0.015, life: 0.8, size: 4, rise: 22, alpha: 0.85, seed: 7 });
+    if (drive > 0 && drive < NITRO) trail(view, path, STEAM, { x: x - 52, y: y - 5, every: 0.015, life: 0.8, size: 4, rise: 22, alpha: 0.85, seed: 7 });
     if (!boost) trail(view, path, SOOT, { x: x - 86, y: y - 18, every: 0.05, life: 0.4, size: 1.6, rise: 8, alpha: 0.5, seed: 8 });
     halo(ctx, x + 78, y - 16, 60, '#fff0b0', 0.6);
     if (!boost) return;
-    halo(ctx, x - 100, y - 16, 80, '#4f9dff', boost);
-    for (const up of [21, 14]) jet(ctx, x - 82, y - up, (44 + Math.sin(time * 50 + up) * 9) * boost, time + up);
+    for (const up of [25, 12]) flame(view, x - 82, y - up, (190 + Math.sin(time * 40 + up) * 24) * boost, 13, BLUE, up);
   },
-  over({ view: { ctx, width, height, time }, drive, you }) {
-    const boost = you ? nitro(drive) : 0;
-    if (!boost) return;
-    ctx.fillStyle = '#ffffff';
-    for (let i = 0; i < 26; i++) {
-      const long = 40 + hash(i, 1) * 120;
-      ctx.globalAlpha = boost * (0.12 + hash(i, 2) * 0.3);
-      ctx.fillRect(Math.round(width - mod(time * (900 + hash(i, 3) * 900) + hash(i, 4) * 2000, width + long)), Math.round(hash(i, 5) * height), Math.round(long), 1);
-    }
-    ctx.globalAlpha = 1;
+  over({ view, x, y, drive, driving, you }) {
+    if (drive) blast(view, x - 84, y - 20, driving - (driving / drive) * NITRO, BLUE, you);
+    if (you) streaks(view, nitro(drive), ['#ffffff', BLUE[2], BLUE[0]]);
   },
-  shake: (_, drive) => nitro(drive) * 1.6,
-  cue: (was, now) => (was.drive < 0.26 && now.drive >= 0.26 ? 'whoosh' : undefined),
+  shake: (_, drive) => (drive > 0 && drive < NITRO ? 0.8 : nitro(drive) * (2 + 5 * clamp(1 - (drive - NITRO) / 0.1))),
+  cue(was, now) {
+    if (was.drive < NITRO && now.drive >= NITRO) return 'blast';
+    if (was.drive < 0.86 && now.drive >= 0.86) return 'pops';
+  },
   warp: nitro,
 };
