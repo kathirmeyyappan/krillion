@@ -1,4 +1,4 @@
-# kathirillion
+# kathrillion
 
 Multiplayer rare-answer trivia for Kathir's family. Everyone answers the same prompt at once, and rarer answers dive deeper.
 
@@ -74,7 +74,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 A pixel art road trip. Lush, detailed scenery in the spirit of Hollow Knight and Cuphead, with simple, bouncy, expressive characters.
 
 What Kathir has said:
-- The game is called Kathirillion. The repo, its link and the Modal apps are still `krillion`.
+- The game is called Kathrillion. The repo, its link and the Modal apps are still `krillion`.
 - It should look excellent, tasteful and completely its own. No AI slop.
 - No colours or theme from kathir-world.
 - No ordinary people. Characters are animals, ghosts and cartoon versions of famous figures, who should be easy to recognise.
