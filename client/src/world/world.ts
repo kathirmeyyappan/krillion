@@ -4,8 +4,6 @@ import { BIOME_KM, Route } from './route';
 
 /** Ground pixels per kilometre. */
 export const KM = 360;
-/** Screen pixels per art pixel, so slow layers glide instead of ticking. */
-const FINE = 2;
 /** Layers at least this near have a real border on the road. */
 const NEAR = 0.4;
 /** Half the width of a border, in art pixels. */
@@ -64,6 +62,11 @@ export class World {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly spare = document.createElement('canvas').getContext('2d')!;
   private readonly skies = new Map<Biome, Art>();
+  private pieces = new WeakMap<Art, HTMLCanvasElement[]>();
+  /** Screen pixels per art pixel. At 2, slow layers glide instead of ticking. Phones that can't keep up drop to 1. */
+  private fine = 2;
+  private late = 0;
+  private last = 0;
   private width = 1;
   private height = 1;
 
@@ -88,16 +91,18 @@ export class World {
     const scale = Math.max(1, Math.round(Math.min(height / this.rows, width / 190)));
     this.width = Math.max(1, Math.ceil(width / scale));
     this.height = Math.max(1, Math.ceil(height / scale));
-    for (const { canvas } of [this.ctx, this.spare]) [canvas.width, canvas.height] = [this.width * FINE, this.height * FINE];
+    for (const { canvas } of [this.ctx, this.spare]) [canvas.width, canvas.height] = [this.width * this.fine, this.height * this.fine];
     this.skies.clear();
+    this.pieces = new WeakMap();
   }
 
   draw(time: number) {
+    this.keepUp();
     const { ctx, width, height, km, route } = this;
-    const view: View = { ctx, width, height, ground: height - GROUND, scroll: km * KM, into: 0, time, find: () => 0, snap: (value) => Math.round(value * FINE) / FINE };
+    const view: View = { ctx, width, height, ground: height - GROUND, scroll: km * KM, into: 0, time, find: () => 0, snap: (value) => Math.round(value * this.fine) / this.fine };
     const here = Route.stretch(km);
     const jolt = this.shake ? (hash(time * 60) - 0.5) * 2 * this.shake : 0;
-    ctx.setTransform(FINE, 0, 0, FINE, 0, view.snap(jolt) * FINE);
+    ctx.setTransform(this.fine, 0, 0, this.fine, 0, view.snap(jolt) * this.fine);
     ctx.imageSmoothingEnabled = false;
 
     const scenes: { layer: Layer; stretch: number }[] = [];
@@ -119,6 +124,17 @@ export class World {
     this.cast?.(view);
     const calm = 1 - clamp((this.speed - 0.35) * 2);
     if (calm) for (const { layer, stretch } of scenes.slice(front)) this.layer(layer, stretch, view, calm);
+  }
+
+  private keepUp() {
+    const now = performance.now();
+    const gap = now - this.last;
+    this.last = now;
+    // Long gaps are a hidden tab, or a biome being painted.
+    if (gap < 200) this.late = clamp(this.late + (gap > 24 ? 1 : -1), 0, 30);
+    if (this.late < 30 || this.fine === 1) return;
+    this.fine = 1;
+    this.resize();
   }
 
   private border(stretch: number, depth: number) {
@@ -159,7 +175,12 @@ export class World {
     if (layer.air) {
       const presence = this.presence(stretch, Math.min(depth, NEAR)) * strength;
       if (presence < 0.02) return;
-      if (presence > 0.98) return this.paint(layer, view);
+      if (presence > 0.98 || !layer.live) {
+        ctx.globalAlpha = presence;
+        this.paint(layer, view);
+        ctx.globalAlpha = 1;
+        return;
+      }
       return this.through(view, presence, (onto) => this.paint(layer, onto));
     }
     if (depth < NEAR) {
@@ -175,8 +196,8 @@ export class World {
     if (to + EDGE < 0 || from - EDGE > view.width) return;
     ctx.globalAlpha = strength;
     this.window(layer, view, start, from + EDGE, to - EDGE);
-    if (from + EDGE > 0) this.edge(layer, view, start, from, (layer.shore ? SHORE : LAND)[0], strength);
-    if (to - EDGE < view.width) this.edge(layer, view, start, to, (layer.shore ? SHORE : LAND)[1], strength);
+    if (from + EDGE > 0) this.edge(layer, view, start, from, 0, strength);
+    if (to - EDGE < view.width) this.edge(layer, view, start, to, 1, strength);
     ctx.globalAlpha = 1;
   }
 
@@ -197,27 +218,74 @@ export class World {
   }
 
   /** Draws the part of a layer at a border, with only its own patches left in. */
-  private edge(layer: Layer, view: View, start: number, at: number, mask: Art, strength: number) {
-    if (at + EDGE < 0 || at - EDGE > view.width) return;
-    this.through(view, strength, (onto) => {
-      this.window(layer, onto, start, at - EDGE, at + EDGE);
-      onto.ctx.globalCompositeOperation = 'destination-in';
-      onto.ctx.drawImage(mask.canvas, at - EDGE, view.ground - 300);
-      onto.ctx.globalCompositeOperation = 'source-over';
-    });
+  private edge(layer: Layer, view: View, start: number, at: number, side: number, strength: number) {
+    const left = at - EDGE;
+    if (at + EDGE < 0 || left > view.width) return;
+    if (layer.live || layer.wind) {
+      const spare = this.wipe(EDGE * 2);
+      spare.translate(-left, 0);
+      this.cut(layer, { ...view, ctx: spare }, start, left, side);
+      view.ctx.globalAlpha = strength;
+      view.ctx.drawImage(spare.canvas, 0, 0, EDGE * 2 * this.fine, view.height * this.fine, left, 0, EDGE * 2, view.height);
+      return;
+    }
+    const top = this.top(layer, view.ground);
+    const rush = this.rush(layer);
+    for (const [art, amount] of [[layer.art, rush < 1 ? 1 : 0], [layer.fast, rush]] as const) {
+      if (!art || !amount) continue;
+      view.ctx.globalAlpha = strength * amount;
+      view.ctx.drawImage(this.piece(layer, art, view, at - start, side), left, top, EDGE * 2, art.height);
+    }
+  }
+
+  /** One end of a strip, cut to the shape of the border. It never changes, so it is only cut once. */
+  private piece(layer: Layer, art: Art, view: View, length: number, side: number) {
+    let ends = this.pieces.get(art);
+    if (!ends) this.pieces.set(art, (ends = []));
+    if (!ends[side]) {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      [ctx.canvas.width, ctx.canvas.height] = [EDGE * 2 * this.fine, art.height * this.fine];
+      ctx.imageSmoothingEnabled = false;
+      ctx.setTransform(this.fine, 0, 0, this.fine, EDGE * this.fine, -this.top(layer, view.ground) * this.fine);
+      this.cut({ ...layer, art, fast: undefined }, { ...view, ctx }, -length, -EDGE, side);
+      ends[side] = ctx.canvas;
+    }
+    return ends[side];
+  }
+
+  private cut(layer: Layer, view: View, start: number, left: number, side: number) {
+    const { ctx } = view;
+    if (layer.live) layer.live(view);
+    else this.tile(layer, view, start, left, left + EDGE * 2);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage((layer.shore ? SHORE : LAND)[side].canvas, left, view.ground - 300);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /** The spare canvas, cleared as far across as it will be used. */
+  private wipe(width: number) {
+    const { spare } = this;
+    spare.setTransform(this.fine, 0, 0, this.fine, 0, 0);
+    spare.clearRect(0, 0, width, this.height);
+    spare.imageSmoothingEnabled = false;
+    return spare;
   }
 
   /** Paints on a spare canvas first, then puts that on the screen. */
   private through(view: View, strength: number, paint: (view: View) => void) {
-    const { spare } = this;
-    spare.setTransform(1, 0, 0, 1, 0, 0);
-    spare.clearRect(0, 0, spare.canvas.width, spare.canvas.height);
-    spare.setTransform(FINE, 0, 0, FINE, 0, 0);
-    spare.imageSmoothingEnabled = false;
+    const spare = this.wipe(view.width);
     paint({ ...view, ctx: spare });
     view.ctx.globalAlpha = strength;
     view.ctx.drawImage(spare.canvas, 0, 0, view.width, view.height);
     view.ctx.globalAlpha = 1;
+  }
+
+  private top({ art, drop = 0, hangs }: Layer, ground: number) {
+    return hangs ? drop : ground + drop - art!.height;
+  }
+
+  private rush({ fast }: Layer) {
+    return fast ? clamp((this.speed - 0.35) * 1.4) : 0;
   }
 
   private paint(layer: Layer, view: View) {
@@ -226,11 +294,11 @@ export class World {
   }
 
   private tile(layer: Layer, { ctx, ground, time, snap }: View, start: number, from: number, to: number) {
-    const { art, fast, depth, drop = 0, hangs, wind = 0 } = layer;
+    const { art, fast, depth, hangs, wind = 0 } = layer;
     if (!art) return;
-    const y = hangs ? drop : ground + drop - art.height;
+    const y = this.top(layer, ground);
     const origin = depth < NEAR || layer.air ? 0 : gap(art, BIOME_KM * KM * depth, hangs);
-    const rush = fast ? clamp((this.speed - 0.35) * 1.4) : 0;
+    const rush = this.rush(layer);
     const alpha = ctx.globalAlpha;
     for (const [picture, strength] of [[art, rush < 1 ? 1 : 0], [fast, rush]] as const) {
       if (!strength || !picture) continue;
@@ -239,7 +307,7 @@ export class World {
         const column = mod(snap(x - start + origin + time * wind), art.width);
         const length = Math.min(to - x, art.width - column);
         ctx.drawImage(picture.canvas, column, 0, length, art.height, x, y, length, art.height);
-        x += Math.max(1 / FINE, length);
+        x += Math.max(1 / this.fine, length);
       }
     }
     ctx.globalAlpha = alpha;
