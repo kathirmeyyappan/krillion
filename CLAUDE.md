@@ -91,3 +91,5 @@ What Kathir has said:
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium with everyone else crowded around it. It should hold up with 100 players.
 - Everything reacts, such as the box shaking on a wrong answer.
+- Expressions only change for a reason, such as wide eyes on a boost.
+- Every vehicle has its own sound, with plenty of bass.
