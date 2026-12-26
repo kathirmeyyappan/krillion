@@ -107,7 +107,10 @@ form.onsubmit = async (event) => {
   pressed = event.submitter as HTMLButtonElement;
   ask = pressed.textContent;
   const player = pressed.id === 'observe' ? 'observer' : name.value.trim();
-  if (player.toLowerCase() === 'observer' && matchMedia('(max-width: 899px)').matches) return fail('Observers need a bigger screen. Open this on a computer.');
+  if (player.toLowerCase() === 'observer') {
+    if (creating) return fail('Whoever creates a room plays in it. Pick another name.');
+    if (matchMedia('(max-width: 899px)').matches) return fail('Observers need a bigger screen. Open this on a computer.');
+  }
   buttons.forEach((button) => (button.disabled = true));
   pressed.textContent = 'Loading…';
   note.textContent = '';

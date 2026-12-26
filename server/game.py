@@ -114,8 +114,6 @@ class Room:
             for player in self.players.values():
                 if player.answer == claim:
                     player.voted_in = voted_in
-            if voted_in:
-                print(f"Voted in for {self.prompt.text!r}: {claim.text!r}")
 
     async def reveal(self):
         for player in self.players.values():
