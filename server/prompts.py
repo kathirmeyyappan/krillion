@@ -44,6 +44,7 @@ class Answer:
 class Prompt:
     text: str
     names: dict[str, Answer]
+    initials: dict[str, Answer]
     singulars: dict[str, Answer]
     stems: dict[str, Answer]
     sounds: dict[str, Answer]
@@ -80,9 +81,14 @@ def ends(text: str) -> list[str]:
     return [" ".join(part) for part in parts if len(" ".join(part)) > 2]
 
 
+def initials(name: str) -> list[str]:
+    words = name.split()
+    return ["".join(word[0] for word in kept) for kept in (words, [word for word in words if word not in SMALL_WORDS])]
+
+
 def load(file: Path) -> Prompt:
     data = json.loads(gzip.decompress(file.read_bytes()))
-    prompt = Prompt(data["prompt"], {}, {}, {}, {}, {}, {})
+    prompt = Prompt(data["prompt"], {}, {}, {}, {}, {}, {}, {})
     more = MORE_NAMES.get(file.name.removesuffix(".json.gz"), {})
     groups = [(names + more.get(names[0], []), int(points) * METRES_PER_POINT) for points, group in data["answers"].items() for names in group]
     answers = [(names, Answer(names[0], depth, depth == DEEP and len(groups) > MANY)) for names, depth in groups]
@@ -100,6 +106,11 @@ def load(file: Path) -> Prompt:
         if answer.depth <= COMMON:
             for part in ends(normalize(answer.text)):
                 prompt.parts.setdefault(part, answer)
+    whole = [(normalize(answer.text), answer) for _, answer in answers if not answer.lucky]
+    for name, answer in whole + [(part, answer) for name, answer in whole if answer.depth <= COMMON for part in ends(name)]:
+        for letters in initials(name):
+            if len(letters) > 2 and (answer.depth <= COMMON or letters not in EVERYDAY):
+                prompt.initials.setdefault(letters, answer)
     said = set(stemmer.stemWords(normalize(prompt.text).split()))
     texts = [normalize(answer.text).split() for _, answer in answers]
     firsts, lasts = (Counter(words[end] for words in texts) for end in (0, -1))
@@ -129,7 +140,9 @@ def match(guess: str, prompt: Prompt) -> Answer | None:
 
 
 def same(guess: str, prompt: Prompt) -> Answer | None:
-    return prompt.names.get(guess) or prompt.singulars.get(singular(guess)) or prompt.stems.get(stem(guess)) or prompt.sounds.get(sound(guess))
+    known = prompt.singulars.get(singular(guess)) or prompt.stems.get(stem(guess)) or prompt.sounds.get(sound(guess))
+    found = filter(None, [known, prompt.initials.get(guess.replace(" ", ""))])
+    return prompt.names.get(guess) or min(found, key=lambda answer: answer.depth, default=None)
 
 
 def misspelled(guess: str, names: dict[str, Answer], strict: bool = False) -> Answer | None:
