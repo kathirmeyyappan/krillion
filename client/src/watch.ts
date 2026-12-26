@@ -134,14 +134,14 @@ function poll({ claims, prompt }: State, fresh: boolean) {
   }
   shown.forEach(({ yes, no }, i) => {
     const item = board.querySelectorAll('li')[i];
-    item.style.setProperty('--yes', `${yes + no ? (yes / (yes + no)) * 100 : 50}%`);
+    item.style.setProperty('--yes', String(yes + no ? yes / (yes + no) : 0.5));
     item.dataset.lead = yes > no ? 'yes' : yes + no ? 'no' : '';
     [`Yes ${yes}`, `No ${no}`].forEach((votes, side) => {
-      const half = item.querySelectorAll('b')[side];
-      if (half.textContent === votes) return;
-      half.textContent = votes;
+      const number = item.querySelectorAll('b')[side];
+      if (number.textContent === votes) return;
+      number.textContent = votes;
       if (fresh) return;
-      half.animate({ filter: ['brightness(1.8)', 'none'] }, { duration: 400, easing: 'ease-out' });
+      number.animate({ scale: [1.6, 1] }, { duration: 300, easing: 'ease-out' });
       play('pop');
     });
   });
