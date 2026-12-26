@@ -95,7 +95,11 @@ form.oninput = () => {
 roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(/[^a-z]/g, ''));
 
 // Observers don't need a name
-buttons.forEach((button) => (button.onclick = () => (name.required = button.id !== 'observe')));
+for (const button of buttons) {
+  button.onclick = () => {
+    name.required = button.id !== 'observe';
+  };
+}
 
 form.onsubmit = async (event) => {
   event.preventDefault();
