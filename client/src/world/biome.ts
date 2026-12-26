@@ -4,7 +4,7 @@ import type { Point } from './pixels';
 /** Ground pixels per kilometre. */
 export const KM = 720;
 /** Kilometres of real distance that a biome lasts, more or less. */
-export const BIOME_KM = 5;
+export const BIOME_KM = 7.5;
 /** Kilometres of scenery painted for each biome. It goes round again and again until the biome ends. */
 export const LAP_KM = 3;
 /** Layers at least this near have a real border on the road. */
