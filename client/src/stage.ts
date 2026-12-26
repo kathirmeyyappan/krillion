@@ -61,8 +61,6 @@ export class Stage {
   private podium?: Podium;
   private warming = false;
   private began = 0;
-  /** Below 1 in a replay. */
-  private rate = 1;
   /** How much scenery had gone by when the journeys began. */
   private from = 0;
   private time = 0;
@@ -122,21 +120,12 @@ export class Stage {
 
   /** Everyone sets off at once, each in their own ride. */
   go() {
-    [this.began, this.from, this.rate] = [this.time, this.world.road, 1];
+    [this.began, this.from] = [this.time, this.world.road];
     this.actors = this.actors.map((actor) => {
       if (actor.gained) this.journeys.set(actor.name, new Outing(actor.km, actor.gained, actor.ride));
       return { ...actor, km: actor.km + actor.gained, gained: 0 };
     });
     this.sides.clear();
-  }
-
-  /** Shows a ride again from some seconds into it, at a part of its speed. */
-  replay(actors: Actor[], from: number, rate: number) {
-    this.actors = actors;
-    this.journeys.clear();
-    this.world.jump(actors.find((actor) => actor.you)!.km);
-    this.go();
-    [this.began, this.rate] = [this.time - from / rate, rate];
   }
 
   /** Everyone meets at a podium, or goes back to the road. */
@@ -155,7 +144,7 @@ export class Stage {
     const { world, actors, journeys } = this;
     const dt = Math.min(0.1, now / 1000 - this.time);
     this.time = now / 1000;
-    const t = (this.time - this.began) * this.rate;
+    const t = this.time - this.began;
     const you = actors.find((actor) => actor.you);
     if (you) {
       const journey = journeys.get(you.name);

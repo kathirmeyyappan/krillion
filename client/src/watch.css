@@ -30,8 +30,7 @@ body.idle {
 }
 
 #cameras:is([data-shots='1'], [data-shots='2']) .camera,
-#cameras:is([data-shots='3'], [data-shots='5']) .camera:first-child,
-#cameras .replay {
+#cameras:is([data-shots='3'], [data-shots='5']) .camera:first-child {
   grid-column: 1 / -1;
 }
 
@@ -53,33 +52,6 @@ body.idle {
   inset: 0;
   box-shadow: inherit;
   pointer-events: none;
-}
-
-.camera.replay {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-
-.replay::before {
-  content: 'Replay';
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  z-index: 1;
-  padding: 12px 14px 10px;
-  color: var(--cream);
-  background: #d3263f;
-  border: 4px solid var(--ink);
-  font: calc(var(--unit) * 0.7) / 1 var(--pixel);
-  text-transform: uppercase;
-  animation: blink 1.2s steps(2, jump-none) infinite;
-}
-
-@keyframes blink {
-  to {
-    color: #ffffff66;
-  }
 }
 
 /* Who it follows, and what they said */

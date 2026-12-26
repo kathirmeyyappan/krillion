@@ -27,7 +27,7 @@ The client, from the outside in:
 
 - `room.ts` turns the server's state into the panel at the bottom and the board of answers.
 - `stage.ts` puts everyone on the road and sends them on their rides. `cast.ts` draws them, `labels.ts` their names, and `podium.ts` the end of a game.
-- `watch.ts` is the TV view, for anyone who joins as "observer". Each `camera.ts` is a `stage.ts` that follows one player, up to six at once, with one of every ride first. `passes.ts` works out who will overtake whom, for the play-by-play and the replays.
+- `watch.ts` is the TV view, for anyone who joins as "observer". Each `camera.ts` is a `stage.ts` that follows one player, up to six at once, with one of every ride first. `passes.ts` works out who will overtake whom, for the play-by-play.
 - `hud.ts` is the line at the top and the standings. `sound.ts` synthesizes most sounds and plays short character clips from `src/entrances`.
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
@@ -91,7 +91,7 @@ What Kathir has said:
 - Settings step with `<` and `>` on either side of the value.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
-- The TV view is full screen, with nothing to type or press but Home. It is split between players, with live standings, a play-by-play, and slow-motion replays of the best passes.
+- The TV view is full screen, with nothing to type or press but Home. It is split between players, with live standings and a play-by-play. No replays.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium, where people who tie share a step. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.
