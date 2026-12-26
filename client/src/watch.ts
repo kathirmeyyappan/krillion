@@ -113,10 +113,10 @@ function poll({ claims, prompt }: State, fresh: boolean) {
       'Should these answers count?',
       shown.map(({ answer }) => {
         const item = document.createElement('li');
-        const [name, yes, no] = ['strong', 'b', 'b'].map((tag) => document.createElement(tag));
+        const [name, bar] = ['strong', 'div'].map((tag) => document.createElement(tag));
         name.textContent = answer;
-        [yes.className, no.className] = ['yes', 'no'];
-        item.append(name, yes, no);
+        bar.append(document.createElement('b'), document.createElement('b'));
+        item.append(name, bar);
         return [0, item];
       }),
       1,
@@ -127,15 +127,13 @@ function poll({ claims, prompt }: State, fresh: boolean) {
   }
   shown.forEach(({ yes, no }, i) => {
     const item = board.querySelectorAll('li')[i];
-    item.style.setProperty('--yes', String(yes));
-    item.style.setProperty('--no', String(no));
-    item.dataset.lead = yes > no ? 'yes' : yes + no ? 'no' : '';
-    [yes, no].forEach((votes, side) => {
-      const number = item.querySelectorAll('b')[side];
-      if (number.textContent === String(votes)) return;
-      number.textContent = String(votes);
+    item.style.setProperty('--yes', `${yes + no ? (yes / (yes + no)) * 100 : 50}%`);
+    [`Yes ${yes}`, `No ${no}`].forEach((votes, side) => {
+      const half = item.querySelectorAll('b')[side];
+      if (half.textContent === votes) return;
+      half.textContent = votes;
       if (fresh) return;
-      number.animate({ scale: [1.7, 1] }, { duration: 300, easing: 'ease-out' });
+      half.animate({ filter: ['brightness(1.8)', 'none'] }, { duration: 400, easing: 'ease-out' });
       play('pop');
     });
   });

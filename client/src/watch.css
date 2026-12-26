@@ -270,7 +270,7 @@ body.idle {
   white-space: nowrap;
 }
 
-/* Votes, with a bar that grows towards whoever is ahead */
+/* Votes, with yes and no pushing each other along a bar */
 
 [data-phase='vote'] .panel #clock {
   position: fixed;
@@ -298,54 +298,50 @@ body.idle {
 }
 
 #board.votes li {
-  position: relative;
-  grid-template: 'name yes no' / 1fr auto auto;
-  gap: 20px;
-  padding: 0.5em 0.6em 0.8em;
-  font-size: var(--unit);
-  transition: border-color 0.3s;
-}
-
-#board.votes li[data-lead='yes'] {
-  --colour: #5be08a;
-}
-
-#board.votes li[data-lead='no'] {
-  --colour: #ff4d5e;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border: 4px solid #000;
 }
 
 #board.votes strong {
+  flex: 1;
+  padding: 0.35em 0.6em 0.45em;
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: calc(var(--unit) * 1.25);
 }
 
+#board.votes div {
+  display: flex;
+}
+
 #board.votes b {
-  grid-area: auto;
-  font-size: calc(var(--unit) * 0.8);
+  padding: 0.55em 0.7em 0.45em;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: calc(var(--unit) * 0.65);
+  white-space: nowrap;
 }
 
-#board.votes .yes {
-  color: #5be08a;
+/* Always leaves the losing side room for its count */
+#board.votes b:first-child {
+  width: clamp(24%, var(--yes), 76%);
+  background: #5be08a;
+  transition: width 0.6s cubic-bezier(0.3, 1.9, 0.5, 1);
 }
 
-#board.votes .no {
-  color: #ff4d5e;
+#board.votes b:last-child {
+  flex: 1;
+  background: #ff4d5e;
+  border-left: 6px solid var(--cream);
+  text-align: right;
+  animation: push 0.4s steps(3, jump-none) infinite alternate;
 }
 
-#board.votes .yes::before {
-  content: 'Yes ';
-}
-
-#board.votes .no::before {
-  content: 'No ';
-}
-
-#board.votes li::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 8px;
-  background: linear-gradient(90deg, #5be08a calc(var(--yes) / max(1, var(--yes) + var(--no)) * 100%), #ff4d5e 0);
-  opacity: min(1, var(--yes) + var(--no));
+@keyframes push {
+  to {
+    margin-left: -12px;
+  }
 }
