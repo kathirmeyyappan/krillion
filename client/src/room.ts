@@ -256,13 +256,13 @@ guess.oninput = () => {
 form.onsubmit = (event) => {
   event.preventDefault();
   if (!guess.value.trim()) return;
-  send({ type: 'guess', text: guess.value });
+  send({ type: 'guess', text: guess.value.trim() });
   form.classList.add('sent');
 };
 // Keeps a phone's keyboard open
 form.querySelector('button')!.onpointerdown = (event) => event.preventDefault();
 
-claim.onclick = () => send({ type: 'claim', text: guess.value });
+claim.onclick = () => send({ type: 'claim', text: guess.value.trim() });
 
 start.onclick = () => send({ type: 'start' });
 
