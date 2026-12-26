@@ -29,12 +29,13 @@
         <legend>Room</legend>
         <label>
           <span>Name</span>
-          <div class="join">
-            <input name="room" required maxlength="16" autocapitalize="none" autocomplete="off" spellcheck="false" />
-            <button>Join</button>
-          </div>
+          <input name="room" required maxlength="16" autocapitalize="none" autocomplete="off" spellcheck="false" />
         </label>
       </fieldset>
+      <div class="pair">
+        <button>Join as player</button>
+        <button id="observe" class="quiet">Join as observer</button>
+      </div>
       <p id="note" aria-live="polite"></p>
       <a href="create">or create a room</a>
     </form>

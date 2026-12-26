@@ -588,6 +588,10 @@ button:disabled {
 }
 
 @media (max-width: 899px) {
+  #observe {
+    display: none;
+  }
+
   /* Leaves room for the answer above a phone's keyboard */
   #title.long {
     font-size: 25px;
