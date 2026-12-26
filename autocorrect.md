@@ -12,7 +12,7 @@ A guess counts as the first of these that fits.
    - A name without its first or last word, if the question says that word or a tenth of the answers have it there: "mead" is "Lake Mead", and "honey dew" is "Honey Dew Donuts".
    - One unusual word, if it is at least a third of the name: "karuta" is "competitive karuta". Unusual means at least 5 letters and not one of the 15,000 most common English words.
 6. The closest name within one typo per 4 characters, from 5 characters up. A typo is one wrong, missing or extra character, or two neighbours swapped. Numbers have to be right, and an everyday word is never a typo of an answer above 30 points.
-7. The same for part of a name, if the guess has at least two words: "how to loose a guy".
+7. The same for part of a name, if the guess has at least two words: "how to loose a guy". One unusual word can have a typo too, "karutta", but it needs the right first letter, at least 7 characters, and allows one typo per 5.
 8. A longer guess that starts or ends with a name: "duo lash glue" is "glue".
 
 Ties go to the more common answer.

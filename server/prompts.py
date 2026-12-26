@@ -48,6 +48,7 @@ class Prompt:
     stems: dict[str, Answer]
     sounds: dict[str, Answer]
     parts: dict[str, Answer]
+    unusual: dict[str, Answer]
 
 
 def normalize(text: str) -> str:
@@ -81,7 +82,7 @@ def ends(text: str) -> list[str]:
 
 def load(file: Path) -> Prompt:
     data = json.loads(gzip.decompress(file.read_bytes()))
-    prompt = Prompt(data["prompt"], {}, {}, {}, {}, {})
+    prompt = Prompt(data["prompt"], {}, {}, {}, {}, {}, {})
     more = MORE_NAMES.get(file.name.removesuffix(".json.gz"), {})
     groups = [(names + more.get(names[0], []), int(points) * METRES_PER_POINT) for points, group in data["answers"].items() for names in group]
     answers = [(names, Answer(names[0], depth, depth == DEEP and len(groups) > MANY)) for names, depth in groups]
@@ -115,25 +116,26 @@ def load(file: Path) -> Prompt:
                 prompt.parts.setdefault(start, answer)
         for word in words:
             if len(word) > 4 and len(word) * 3 >= len(name) and word not in EVERYDAY:
-                prompt.parts.setdefault(word, answer)
+                prompt.unusual.setdefault(word, answer)
     return prompt
 
 
 def match(guess: str, prompt: Prompt) -> Answer | None:
     guess = normalize(guess)
-    # One word is too little to go on for a typo in part of a name
-    parts = prompt.parts if " " in guess else {}
-    return same(guess, prompt) or prompt.parts.get(guess) or misspelled(guess, prompt.names) or misspelled(guess, parts) or longer(guess, prompt)
+    one_word = " " not in guess
+    part = prompt.parts.get(guess) or prompt.unusual.get(guess)
+    parts = prompt.unusual if one_word else prompt.parts
+    return same(guess, prompt) or part or misspelled(guess, prompt.names) or misspelled(guess, parts, strict=one_word) or longer(guess, prompt)
 
 
 def same(guess: str, prompt: Prompt) -> Answer | None:
     return prompt.names.get(guess) or prompt.singulars.get(singular(guess)) or prompt.stems.get(stem(guess)) or prompt.sounds.get(sound(guess))
 
 
-def misspelled(guess: str, names: dict[str, Answer]) -> Answer | None:
+def misspelled(guess: str, names: dict[str, Answer], strict: bool = False) -> Answer | None:
     allowed = typos_allowed(guess)
     close = process.extract(guess, names.keys(), scorer=OSA.distance, score_cutoff=allowed, limit=None) if allowed else []
-    matches = [(typos, names[name]) for name, typos, _ in close if is_typo(guess, name, typos, names[name])]
+    matches = [(typos, names[name]) for name, typos, _ in close if is_typo(guess, name, typos, names[name], strict)]
     return min(matches, key=lambda match: (match[0], match[1].depth), default=(0, None))[1]
 
 
@@ -141,13 +143,13 @@ def typos_allowed(text: str) -> int:
     return len(text) // 4 if len(text) > 4 else 0
 
 
-def is_typo(guess: str, name: str, typos: int, answer: Answer) -> bool:
+def is_typo(guess: str, name: str, typos: int, answer: Answer, strict: bool) -> bool:
     if NUMBER.findall(guess) != NUMBER.findall(name):
         return False
     if answer.depth > COMMON and guess in EVERYDAY:
         return False
-    # Stricter, or made-up words would land on deep cuts
-    return not answer.lucky or len(guess) > 6 and guess[0] == name[0] and typos <= len(guess) // 5
+    # Or made-up words would land on deep cuts
+    return not (strict or answer.lucky) or len(guess) > 6 and guess[0] == name[0] and typos <= len(guess) // 5
 
 
 def longer(guess: str, prompt: Prompt) -> Answer | None:
