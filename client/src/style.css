@@ -362,6 +362,32 @@ button:disabled {
 
 /* Answers that aren't on the list */
 
+.voting {
+  text-align: center;
+}
+
+.voting .top {
+  justify-content: center;
+  height: auto;
+}
+
+.voting #count {
+  display: none;
+}
+
+.voting #clock {
+  font-size: 64px;
+  animation: beat 1s infinite;
+}
+
+.voting .ask {
+  justify-content: center;
+}
+
+.voting #note {
+  color: var(--contrast);
+}
+
 #claims {
   display: grid;
   gap: 8px;
@@ -381,6 +407,7 @@ button:disabled {
   align-items: center;
   gap: 10px;
   padding: 6px 8px 10px 14px;
+  text-align: left;
   color: #b9aed0;
   background: #241b36;
   border: 4px solid #4b3d68;

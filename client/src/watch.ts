@@ -7,7 +7,7 @@ import { Hud } from './hud';
 import { highlights, passes, type Pass } from './passes';
 import { cry, play } from './sound';
 import type { Actor } from './stage';
-import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, type State } from './state';
+import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
 import { countDown, getSet, stopTimers } from './timers';
 import { Outing } from './world/rides';
 import { Route } from './world/route';
@@ -86,7 +86,7 @@ function visit() {
 
 let page = 0;
 setInterval(() => {
-  if (!state || !['ready', 'question', 'vote'].includes(state.phase)) return;
+  if (!state || !['ready', 'question', 'unlisted', 'vote'].includes(state.phase)) return;
   page++;
   visit();
 }, TURN * 1000);
@@ -98,14 +98,54 @@ const tell = (text: string) => {
   title.animate({ opacity: [0, 1], translate: ['0 14px', '0'] }, { duration: 260, easing: 'ease-out' });
 };
 
+/** Big, over the road. */
+function announce(small: string, big: string) {
+  [sign.querySelector('p')!.textContent, sign.querySelector('h1')!.textContent] = [small, big];
+}
+
 const describe = ({ who, past, place: n }: Pass) => `${who.name} passes ${past.length > 3 ? `${past.length} players` : list(past.map(({ name }) => name))} for ${n === 1 ? 'the lead' : ordinal(n)}!`;
 
-function claim(answer: string) {
-  const item = document.createElement('li');
-  const name = document.createElement('strong');
-  name.textContent = answer;
-  item.append(name);
-  return item;
+/** Shrinks the answers until they all show. */
+function fit(answers: HTMLElement) {
+  let size = 1;
+  do answers.style.setProperty('--size', String(size));
+  while (answers.scrollHeight > answers.clientHeight && (size -= 0.05) > 0.2);
+}
+
+/** Votes on each answer, as they come in. */
+function poll({ claims, prompt }: State, fresh: boolean) {
+  const shown = claims.slice(0, ANSWERS);
+  if (fresh) {
+    rank(
+      'Should these answers count?',
+      shown.map(({ answer }) => {
+        const item = document.createElement('li');
+        const [name, bar] = ['strong', 'div'].map((tag) => document.createElement(tag));
+        name.textContent = answer;
+        bar.append(document.createElement('b'), document.createElement('b'));
+        item.append(name, bar);
+        return [0, item];
+      }),
+      1,
+    );
+    const question = document.createElement('small');
+    question.textContent = `“${prompt}”`;
+    board.querySelector('h2')!.append(question);
+  }
+  shown.forEach(({ yes, no }, i) => {
+    const item = board.querySelectorAll('li')[i];
+    item.style.setProperty('--yes', `${yes + no ? (yes / (yes + no)) * 100 : 50}%`);
+    item.dataset.lead = yes > no ? 'yes' : yes + no ? 'no' : '';
+    [`Yes ${yes}`, `No ${no}`].forEach((votes, side) => {
+      const half = item.querySelectorAll('b')[side];
+      if (half.textContent === votes) return;
+      half.textContent = votes;
+      if (fresh) return;
+      half.animate({ filter: ['brightness(1.8)', 'none'] }, { duration: 400, easing: 'ease-out' });
+      play('pop');
+    });
+  });
+  if (fresh) fit(board.querySelector('ol')!);
 }
 
 /** Who to say it about. */
@@ -130,10 +170,7 @@ function reveal(now: State) {
 
   rank(
     now.prompt!,
-    furthest.slice(0, ANSWERS).map((actor) => {
-      const { answer, votedOut } = answers.get(actor.name)!;
-      return [actor.gained, row(actor, answer ? answer + (votedOut ? ' · voted out' : '') : 'No answer', `+${actor.gained.toFixed(1)} km`)];
-    }),
+    furthest.slice(0, ANSWERS).map((actor) => [actor.gained, row(actor, said(answers.get(actor.name)!), `+${actor.gained.toFixed(1)} km`)]),
   );
   const leaders = top.map(({ name }) => name);
   tell(top.length ? `${who(leaders, 'goes', 'go')} furthest!` : 'Nobody got one');
@@ -196,7 +233,8 @@ function render(next: State) {
     if (before) play(phase === 'question' ? 'go' : 'swish');
   }
   document.body.dataset.phase = phase;
-  sign.hidden = phase !== 'waiting';
+  sign.hidden = phase !== 'waiting' && phase !== 'unlisted';
+  board.classList.toggle('votes', phase === 'vote');
   clock.hidden = phase !== 'question' && phase !== 'vote';
   panel.classList.toggle('timed', !clock.hidden);
   go.hidden = phase !== 'ready';
@@ -204,7 +242,7 @@ function render(next: State) {
 
   if (phase === 'waiting') {
     const here = players.filter(({ connected }) => connected).length;
-    sign.querySelector('h1')!.textContent = room;
+    announce('Join at kathirm.com/krillion', room);
     count.textContent = 'Room ' + room;
     tell(here ? `${here} ${here > 1 ? 'players are' : 'player is'} here` : 'Nobody is here yet');
     note.textContent = (here ? `${next.host} starts the game. ` : '') + 'Click anywhere for sound and full screen.';
@@ -229,11 +267,19 @@ function render(next: State) {
     note.textContent = `${locked.length} of ${playing.length} locked in`;
   }
 
+  if (phase === 'unlisted' && fresh) {
+    announce('Some players added answers not in the database…', 'Time to vote!');
+    sign.animate({ scale: [0.4, 1.12, 1], opacity: [0, 1, 1] }, { duration: 500, easing: 'ease-out' });
+    tell(next.prompt!);
+    note.textContent = 'Get your phones ready';
+    play('suggest');
+  }
+
   if (phase === 'vote') {
     countDown(next);
-    tell(next.prompt!);
-    note.textContent = 'Everyone else votes on their own screen';
-    if (fresh) rank(`Not on the list. Should ${next.claims.length > 1 ? 'they' : 'it'} count?`, next.claims.slice(0, ANSWERS).map(({ answer }) => [0, claim(answer)]));
+    tell('Vote on your own screen');
+    note.textContent = 'An answer is worth 60 points if more say yes than no.';
+    poll(next, fresh);
   }
 
   if (phase === 'reveal' && before) reveal(next);

@@ -269,3 +269,101 @@ body.idle {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Votes, with yes and no pushing each other along a bar */
+
+[data-phase='vote'] .panel #clock {
+  position: fixed;
+  inset: calc(var(--head) + var(--unit) * 0.6) var(--side) auto 0;
+  width: auto;
+  font-size: calc(var(--unit) * 3.6);
+  text-align: center;
+  animation: beat 1s infinite;
+}
+
+#board.votes {
+  padding-top: calc(var(--unit) * 4.8);
+}
+
+#board.votes small {
+  display: block;
+  margin: 0.3em 0 0.5em;
+  color: var(--contrast);
+  font-size: 0.7em;
+}
+
+#board.votes ol {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr));
+  gap: 0.45em;
+  font-size: calc(var(--unit) * var(--size));
+}
+
+#board.votes li {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border: 4px solid #000;
+}
+
+#board.votes strong {
+  position: relative;
+  flex: 1;
+  align-content: center;
+  padding: 0.3em 1.5em 0.35em 0.45em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 1.8em;
+}
+
+/* How it stands: a tick or a cross */
+#board.votes [data-lead='yes'] strong::after,
+#board.votes [data-lead='no'] strong::before {
+  content: '';
+  position: absolute;
+  inset: 0 0.45em 0 auto;
+  width: 0.8em;
+  height: 0.8em;
+  margin-block: auto;
+  background: #5be08a;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M7 1h1v2H7zM6 2h1v2H6zM5 3h1v2H5zM4 4h1v2H4zM3 5h1v2H3zM2 5h1v2H2zM1 4h1v2H1zM0 3h1v2H0z'/%3E%3C/svg%3E");
+  animation: pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+#board.votes [data-lead='no'] strong::before {
+  background: #ff4d5e;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1H0zM6 0h2v1H6zM0 1h3v1H0zM5 1h3v1H5zM1 2h6v1H1zM2 3h4v2H2zM1 5h6v1H1zM0 6h3v1H0zM5 6h3v1H5zM0 7h2v1H0zM6 7h2v1H6z'/%3E%3C/svg%3E");
+}
+
+#board.votes div {
+  display: flex;
+}
+
+#board.votes b {
+  padding: 0.7em 0.9em 0.6em;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: max(0.5em, var(--unit) * 0.36);
+  white-space: nowrap;
+}
+
+/* Always leaves the losing side room for its count */
+#board.votes b:first-child {
+  width: clamp(32%, var(--yes), 68%);
+  background: #5be08a;
+  transition: width 0.6s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+
+#board.votes b:last-child {
+  flex: 1;
+  background: #ff4d5e;
+  border-left: 6px solid var(--cream);
+  text-align: right;
+  animation: push 0.4s steps(3, jump-none) infinite alternate;
+}
+
+@keyframes push {
+  to {
+    margin-left: -12px;
+  }
+}

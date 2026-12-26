@@ -27,4 +27,4 @@ A deep cut always counts when it is typed right, however short it is. But when a
 
 ## Locking in
 
-An exact match locks in. Anything else only fills the box, and Enter again locks it in. When time runs out, whatever is in the box counts, corrected if needed. Anything else is rejected, and the player can try again or put it to a vote.
+An exact match locks in. Anything else only fills the box, and Enter again locks it in. When time runs out, whatever is in the box counts, corrected if needed. Anything else is rejected, and the player can try again or put it to a vote. If it is still in the box when time runs out, it goes to a vote anyway.

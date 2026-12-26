@@ -22,7 +22,8 @@ export interface Player {
   locked: boolean;
   answer: string | null;
   gained: number | null;
-  votedOut: boolean;
+  /** Not there unless it had to be voted on. */
+  votedIn: boolean | null;
 }
 
 /** An answer that isn't on the list. */
@@ -30,10 +31,13 @@ export interface Claim {
   answer: string;
   yours: boolean;
   vote: boolean | null;
+  /** How many so far. */
+  yes: number;
+  no: number;
 }
 
 export interface State {
-  phase: 'waiting' | 'ready' | 'question' | 'vote' | 'reveal' | 'finished';
+  phase: 'waiting' | 'ready' | 'question' | 'unlisted' | 'vote' | 'reveal' | 'finished';
   you: string;
   host: string;
   seed: number;
@@ -56,6 +60,8 @@ const colour = (i: number) => {
 
 export const km = (metres: number) => `${(metres / 1000).toFixed(1)} km`;
 export const ordinal = (place: number) => place + { one: 'st', two: 'nd', few: 'rd', other: 'th', many: 'th', zero: 'th' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(place)];
+/** What someone answered, and how the vote on it went. */
+export const said = ({ answer, votedIn }: Player) => (answer ? answer + { true: ' · voted in', false: ' · voted out', null: '' }[String(votedIn)] : 'No answer');
 export const list = (names: string[]) => new Intl.ListFormat('en').format(names);
 
 /** Everyone on the road. While `held`, they are still where they were before this question. */
