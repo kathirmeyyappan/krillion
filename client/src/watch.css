@@ -1,7 +1,7 @@
 /* The game on a TV. Everything has its own place, so nothing covers the road. */
 
 body {
-  --side: clamp(230px, 19vw, 420px);
+  --side: clamp(240px, 21vw, 460px);
   --head: 92px;
   --foot: clamp(160px, 23vh, 300px);
   --unit: clamp(24px, 3.4vh, 44px);
@@ -184,12 +184,17 @@ body.idle {
 }
 
 .hud .row.ready::after {
-  display: none;
+  bottom: calc(50% - 1.5em);
+  left: calc(16px + 4.7em);
+  width: 1.5em;
+  height: 1.5em;
+  font-size: 0.38em;
+  scale: none;
 }
 
-.hud .row.ready .name::after {
-  content: ' ✓';
-  color: #5be08a;
+.hud .distance {
+  color: #b9aed0;
+  font-size: 0.8em;
 }
 
 /* What is going on */
