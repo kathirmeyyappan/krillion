@@ -115,6 +115,14 @@ function row(actor: Actor, detail: string, distance: string) {
   return item;
 }
 
+/** What an answer was worth, and what sharing it cost. */
+function split(gained: number, ways: number) {
+  const [sum, lost] = ['em', 'i'].map((tag) => document.createElement(tag));
+  sum.textContent = `${(gained * ways / 1000).toFixed(1)} ÷ ${ways} = ${km(gained)}`;
+  lost.textContent = `-${km(gained * (ways - 1))}`;
+  return [sum, lost];
+}
+
 /** Best on top, turning up from the bottom. */
 function rank(heading: string, rows: [by: number, row: HTMLElement][], seconds = 2.4) {
   const sorted = rows.sort(([a], [b]) => b - a).map(([, item]) => item);
@@ -164,8 +172,9 @@ async function reveal(now: State) {
     now.prompt!,
     now.players.map(({ answer, gained, votedOut }, i) => {
       const same = answers.filter((other) => other === answer).length;
-      const detail = answer ? answer + (votedOut ? ' · voted out' : same > 1 ? ` · split ${same} ways` : '') : 'No answer';
-      return [gained!, row(everyone[i], detail, `+${km(gained!)}`)];
+      const item = row(everyone[i], answer ? answer + (votedOut ? ' · voted out' : '') : 'No answer', `+${km(gained!)}`);
+      if (gained && same > 1) item.append(...split(gained, same));
+      return [gained!, item];
     }),
   );
   const { votedOut } = now.players.find(({ name }) => name === now.you)!;
@@ -398,7 +407,10 @@ invite.onclick = async () => {
   setTimeout(() => (invite.textContent = 'Copy invite'), 1500);
 };
 
-board.onanimationstart = () => play('row');
+board.onanimationstart = ({ animationName, target }) => {
+  if (animationName === 'pop') play('row');
+  else if ((target as Element).closest('.you')) play('wrong');
+};
 
 const showSound = () => sound.classList.toggle('muted', isMuted());
 // The first tap anywhere turns sound on, even here

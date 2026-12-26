@@ -470,7 +470,7 @@ button:disabled {
   display: grid;
   grid-template: 'icon name far' 'icon small far' / auto 1fr auto;
   align-items: center;
-  column-gap: 14px;
+  column-gap: 10px;
   margin-bottom: 8px;
   padding: 8px 14px 10px;
   background: var(--ink);
@@ -497,6 +497,7 @@ button:disabled {
 #board span {
   grid-area: small;
   color: #b9aed0;
+  overflow-wrap: anywhere;
 }
 
 #board span:empty {
@@ -509,8 +510,25 @@ button:disabled {
 
 #board b {
   grid-area: far;
+  justify-self: end;
   color: var(--contrast);
+  white-space: nowrap;
   font: 14px var(--pixel);
+}
+
+#board em {
+  grid-area: 3 / 1 / auto / 3;
+  font-style: normal;
+}
+
+#board i {
+  grid-area: 3 / 3;
+  padding: 3px 2px;
+  color: #ff4d5e;
+  border: 3px solid;
+  font: 14px var(--pixel);
+  white-space: nowrap;
+  animation: lose 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) calc(var(--delay) + 0.7s) backwards;
 }
 
 #mute {
@@ -549,6 +567,14 @@ button:disabled {
   from {
     opacity: 0;
     scale: 0.7;
+  }
+}
+
+@keyframes lose {
+  from {
+    opacity: 0;
+    scale: 2.6;
+    rotate: -14deg;
   }
 }
 
