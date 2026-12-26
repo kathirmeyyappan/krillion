@@ -40,7 +40,7 @@ Everyone in a room has the same `seed`, so they drive through the same biomes in
 - `data/names.json` holds names we add by hand, for every question with that answer. They also match by sound.
 - `data/more-names.json` holds other names found later, by question. It is separate so that adding to it doesn't rewrite the big files.
 
-The answers come from [krillion-solver](https://github.com/fwsoapy/krillion-solver) (MIT), The Word Finder and Minute Cryptic, and the other names from Krillion's own lists and Wikidata. Where an answer has kinds of its own on Wikidata that aren't answers themselves, they count as its other names: "100 metres" is "Athletics" when the question is about sports. So do the surnames of people. Everyday English words were left out as other names for rare answers, so that nothing scores by fluke.
+The answers come from [krillion-solver](https://github.com/fwsoapy/krillion-solver) (MIT), The Word Finder and Minute Cryptic, and the other names from Krillion's own lists and Wikidata. Where an answer has kinds of its own on Wikidata that aren't answers themselves, they count as its other names: "100 metres" is "Athletics" when the question is about sports. So do the surnames of people, and the original titles of films, shows, books and games. Everyday English words were left out as other names for rare answers, so that nothing scores by fluke.
 
 ## Running locally
 
