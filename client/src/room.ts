@@ -30,10 +30,18 @@ interface Player {
   locked: boolean;
   answer: string | null;
   gained: number | null;
+  votedOut: boolean;
+}
+
+/** An answer that isn't on the list. */
+interface Claim {
+  answer: string;
+  yours: boolean;
+  vote: boolean | null;
 }
 
 interface State {
-  phase: 'waiting' | 'ready' | 'question' | 'reveal' | 'finished';
+  phase: 'waiting' | 'ready' | 'question' | 'vote' | 'reveal' | 'finished';
   you: string;
   host: string;
   seed: number;
@@ -43,6 +51,7 @@ interface State {
   seconds: number;
   remaining: number;
   playing: boolean;
+  claims: Claim[];
   players: Player[];
 }
 
@@ -51,7 +60,7 @@ const room = new URLSearchParams(location.search).get('room')!;
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const panel = find('.panel');
 const [timer, count, clock, title, locked, note] = ['#timer', '#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
-const [crew, board, caption, gain, go, lost, start, invite, home, sound] = ['#crew', '#board', '#caption', '#gain', '#go', '#lost', '#start', '#invite', '#home', '#mute'].map((id) => find(id));
+const [crew, board, caption, gain, go, lost, start, invite, home, sound, claim, claims] = ['#crew', '#board', '#caption', '#gain', '#go', '#lost', '#start', '#invite', '#home', '#mute', '#claim', '#claims'].map((id) => find(id));
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
@@ -150,15 +159,16 @@ function getSet({ remaining }: State) {
 /** Shows what everyone said, then takes them as far as it got them. */
 async function reveal(now: State) {
   const everyone = (stage.actors = actors(now, true));
-  const answers = now.players.map(({ answer }) => answer);
+  const answers = now.players.map(({ answer, votedOut }) => (votedOut ? null : answer));
   rank(
     now.prompt!,
-    now.players.map(({ answer, gained }, i) => {
+    now.players.map(({ answer, gained, votedOut }, i) => {
       const same = answers.filter((other) => other === answer).length;
-      const detail = answer ? answer + (same > 1 ? ` · split ${same} ways` : '') : 'No answer';
+      const detail = answer ? answer + (votedOut ? ' · voted out' : same > 1 ? ` · split ${same} ways` : '') : 'No answer';
       return [gained!, row(everyone[i], detail, `+${km(gained!)}`)];
     }),
   );
+  const { votedOut } = now.players.find(({ name }) => name === now.you)!;
   const { gained, ride } = everyone.find(({ you }) => you)!;
   react(gained ? 'happy' : 'sad', gained ? RESULTS_SECONDS : 60);
   play(gained ? 'end' : 'aww');
@@ -166,7 +176,7 @@ async function reveal(now: State) {
   if (state!.phase !== 'reveal') return;
   board.hidden = true;
   if (gained) flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
-  else if (everyone.some((actor) => actor.gained)) say('No answer, so no ride this time');
+  else if (everyone.some((actor) => actor.gained)) say(`${votedOut ? 'Voted out' : 'No answer'}, so no ride this time`);
   stage.go();
 }
 
@@ -181,6 +191,32 @@ function flash([level, colour]: string[], distance: string) {
 function say(text: string) {
   caption.textContent = text;
   caption.hidden = false;
+}
+
+/** Everyone else decides whether an answer counts. */
+function poll({ claims: all }: State, fresh: boolean) {
+  const items = all.map(({ answer, yours, vote }) => {
+    const item = document.createElement('li');
+    const name = document.createElement('b');
+    name.textContent = answer;
+    const buttons = [true, false].map((yes) => {
+      const button = document.createElement('button');
+      button.className = 'quiet';
+      button.textContent = yes ? 'Yes' : 'No';
+      button.setAttribute('aria-label', `${button.textContent} to ${answer}`);
+      button.setAttribute('aria-pressed', String(vote === yes));
+      button.onclick = () => send({ type: 'vote', answer, yes });
+      return button;
+    });
+    item.append(name, ...(yours ? ['Yours'] : buttons));
+    if (!fresh) item.style.animation = 'none';
+    return item;
+  });
+  const top = claims.scrollTop;
+  claims.replaceChildren(...items);
+  claims.scrollTop = top;
+  const left = all.some(({ yours, vote }) => !yours && vote === null);
+  note.textContent = left ? `Not on the list, but someone said ${all.length > 1 ? 'these. Should they' : 'this. Should it'} count?` : 'Waiting for everyone else to vote';
 }
 
 function render(next: State) {
@@ -210,7 +246,8 @@ function render(next: State) {
 
   panel.hidden = phase === 'reveal';
   panel.classList.remove('late');
-  timer.hidden = clock.hidden = phase !== 'question';
+  timer.hidden = clock.hidden = phase !== 'question' && phase !== 'vote';
+  claims.hidden = phase !== 'vote';
   form.hidden = !guessing;
   locked.hidden = phase !== 'question' || !you.locked;
   crew.hidden = invite.hidden = phase !== 'waiting';
@@ -219,7 +256,10 @@ function render(next: State) {
   start.textContent = phase === 'finished' ? 'Play again' : 'Start';
   go.hidden = phase !== 'ready';
   if (fresh) board.hidden = caption.hidden = true;
-  if (fresh || !guessing) note.textContent = '';
+  if (fresh || !guessing) {
+    note.textContent = '';
+    claim.hidden = true;
+  }
 
   if (before) {
     for (const [i, { name, connected, locked }] of players.entries()) {
@@ -278,6 +318,14 @@ function render(next: State) {
     }
   }
 
+  if (phase === 'vote') {
+    countDown(next);
+    count.textContent = 'Vote';
+    title.textContent = next.prompt;
+    title.classList.toggle('long', next.prompt!.length > 100);
+    poll(next, fresh);
+  }
+
   if (phase === 'reveal') {
     if (before) reveal(next);
     else say("You're in from the next question");
@@ -308,6 +356,7 @@ function reject(text: string) {
   shake(form);
   react('cross', 1.2);
   note.textContent = `“${text}” isn't on the list`;
+  claim.hidden = !state!.players.some(({ name, connected }) => connected && name !== state!.you);
   guess.select();
 }
 
@@ -320,6 +369,7 @@ function suggest(text: string) {
 }
 
 guess.oninput = () => {
+  claim.hidden = true;
   send({ type: 'draft', text: guess.value });
   stage.leap(state!.you, 5);
 };
@@ -336,6 +386,8 @@ form.onsubmit = (event) => {
 };
 // Keeps a phone's keyboard open
 form.querySelector('button')!.onpointerdown = (event) => event.preventDefault();
+
+claim.onclick = () => send({ type: 'claim', text: guess.value });
 
 start.onclick = () => send({ type: 'start' });
 
