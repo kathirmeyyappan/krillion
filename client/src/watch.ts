@@ -109,7 +109,7 @@ const describe = ({ who, past, place: n }: Pass) => `${who.name} passes ${past.l
 function fit(answers: HTMLElement) {
   let size = 1;
   do answers.style.setProperty('--size', String(size));
-  while (answers.scrollHeight > answers.clientHeight && (size -= 0.05) > 0.3);
+  while (answers.scrollHeight > answers.clientHeight && (size -= 0.05) > 0.2);
 }
 
 /** Votes on each answer, as they come in. */
