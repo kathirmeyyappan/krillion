@@ -2,6 +2,7 @@ import gzip
 import json
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -84,13 +85,20 @@ def load(file: Path) -> Prompt:
     for _, answer in answers:
         if answer.depth <= COMMON:
             for part in ends(normalize(answer.text)):
-                prompt.parts.setdefault(part, answer)
+                prompt.parts.setdefault(singular(part), answer)
+    said = stemmer.stemWords(normalize(prompt.text).split())
+    ending = Counter(normalize(answer.text).split()[-1] for _, answer in answers)
+    for name, answer in sorted(prompt.names.items(), key=lambda item: item[1].depth):
+        rest, _, last = name.rpartition(" ")
+        obvious = stemmer.stemWord(last) in said or ending[last] >= max(3, len(answers) / 10)
+        if obvious and len(rest) > 2 and (answer.depth < DEEP or " " in rest):
+            prompt.parts.setdefault(singular(rest), answer)
     return prompt
 
 
 def match(guess: str, prompt: Prompt) -> Answer | None:
     guess = normalize(guess)
-    return same(guess, prompt) or misspelled(guess, prompt) or longer(guess, prompt) or prompt.parts.get(guess)
+    return same(guess, prompt) or misspelled(guess, prompt) or longer(guess, prompt) or prompt.parts.get(singular(guess))
 
 
 def same(guess: str, prompt: Prompt) -> Answer | None:

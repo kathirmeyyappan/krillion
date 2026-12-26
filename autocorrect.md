@@ -10,6 +10,7 @@ A guess counts as the first of these that fits.
    - Deep cuts need a guess of more than 10 characters, with every word inside its own limit. Otherwise made-up words would score 85.
 6. A longer guess that starts or ends with a name: "duo lash glue" is "glue". Deep cuts need more than 10 characters here too.
 7. The start or end of a common answer (30 points or fewer): "javelin" is "javelin throw".
+8. A name without its last word, if the question says that word or a tenth of the answers end in it: "honey dew" is "Honey Dew Donuts". Deep cuts need two words left.
 
 Ties go to the more common answer.
 
