@@ -18,7 +18,7 @@ VOTED_IN_METRES = 60 * prompts.METRES_PER_POINT
 LONGEST_CLAIM = 40
 # Joining under this name shows the game on a TV instead
 OBSERVER = "observer"
-RESULTS_SECONDS = 5
+RESULTS_SECONDS = 10
 # Has to outlast `Outing` in the client
 RIDE_SECONDS = 8.5
 RIDE_SECONDS_PER_METRE = 0.0005
