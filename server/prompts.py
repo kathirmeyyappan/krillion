@@ -9,6 +9,7 @@ from pathlib import Path
 from rapidfuzz import process
 from rapidfuzz.distance import OSA
 from Stemmer import Stemmer
+from wordfreq import top_n_list
 
 FILES = list(Path("data").glob("*.json.gz"))
 OUR_NAMES = json.loads(Path("data/names.json").read_text())
@@ -26,6 +27,7 @@ SAME_LETTERS = str.maketrans("bcdefgjoqvwz", "pktipksukuus")
 SMALL_WORDS = set("a an the of and in on to for at or with by from".split())
 SAME_WORDS = {"mt": "mount", "st": "saint", "dr": "doctor", "vs": "versus", "ii": "2", "iii": "3"}
 SAME_WORDS |= {word: str(i) for i, word in enumerate("one two three four five six seven eight nine ten".split(), 1)}
+EVERYDAY = set(top_n_list("en", 15000))
 
 stemmer = Stemmer("english")
 
@@ -111,6 +113,9 @@ def load(file: Path) -> Prompt:
         for length in range(2, len(words)):
             if len(start := " ".join(words[:length])) > 6 and words[length - 1] not in SMALL_WORDS:
                 prompt.parts.setdefault(start, answer)
+        for word in words:
+            if len(word) > 4 and len(word) * 3 >= len(name) and word not in EVERYDAY:
+                prompt.parts.setdefault(word, answer)
     return prompt
 
 
@@ -138,6 +143,8 @@ def typos_allowed(text: str) -> int:
 
 def is_typo(guess: str, name: str, typos: int, answer: Answer) -> bool:
     if NUMBER.findall(guess) != NUMBER.findall(name):
+        return False
+    if answer.depth > COMMON and guess in EVERYDAY:
         return False
     # Stricter, or made-up words would land on deep cuts
     return not answer.lucky or len(guess) > 6 and guess[0] == name[0] and typos <= len(guess) // 5
