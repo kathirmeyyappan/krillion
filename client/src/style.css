@@ -282,12 +282,15 @@ button:disabled {
   margin: 0;
 }
 
+/* Browsers clear a number that changes a little too tightly, and leave its top row behind. An invisible shadow makes them clear more. */
+.top,
+#go {
+  text-shadow: 0 -2px var(--ink), 0 2px var(--ink);
+}
+
 #clock {
   color: var(--cream);
   font-size: 20px;
-  /* Its own layer and an invisible shadow, or browsers leave bits of the last number behind */
-  will-change: scale;
-  text-shadow: 0 -2px var(--ink), 0 2px var(--ink);
 }
 
 .late {
