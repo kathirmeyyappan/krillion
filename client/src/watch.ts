@@ -15,6 +15,9 @@ import { Route } from './world/route';
 
 /** Most players on the screen at once. */
 const CAMERAS = 6;
+/** Most rides on the screen at once. Two are enough unless there are more comebacks to see. */
+const RIDES = 4;
+const USUAL = 2;
 /** Most rows on the board, from the best. Three columns of eight. */
 const ANSWERS = 24;
 /** Seconds until the cameras move on, when there are more. */
@@ -140,21 +143,30 @@ function poll({ claims, prompt }: State, fresh: boolean) {
 /** Who to say it about. */
 const who = (names: string[], one: string, many: string) => `${names.length > 3 ? `${names.length} players` : list(names)} ${names.length > 1 ? many : one}`;
 
+/** Whose rides to show, the best first: whoever comes from behind and flies past the most people. */
+function shots(furthest: Actor[], all: Pass[]) {
+  const passed = (actor: Actor) => all.filter(({ who }) => who === actor).flatMap(({ past }) => past).length;
+  const riders = furthest
+    .filter(({ gained }) => gained)
+    .sort((a, b) => passed(b) - passed(a))
+    // One camera is enough for people who ride together
+    .filter((actor, i, all) => all.findIndex((other) => other.ride === actor.ride && Math.abs(other.km - actor.km) < CLOSE) === i);
+  const comebacks = riders.filter((actor) => passed(actor) >= Math.max(2, furthest.length / 3));
+  if (comebacks.length >= USUAL) return comebacks.slice(0, RIDES);
+  const [first, ...others] = riders;
+  // Another kind of ride, if there is one
+  return first ? [first, others.find(({ ride }) => ride !== first.ride) ?? others[0]].filter(Boolean) : [];
+}
+
 /** What everyone said, then their rides. */
 function reveal(now: State) {
   const everyone = actors(now, true);
   const answers = new Map(now.players.map((player) => [player.name, player]));
   const furthest = [...everyone].sort((a, b) => b.gained - a.gained);
   const top = furthest.filter(({ gained }) => gained && gained === furthest[0].gained);
-  const news = highlights(passes(everyone));
-  // One of every ride, then whoever has something to show for it
-  const riding = [...top, ...news.flatMap(({ who, past }) => [who, ...past]), ...furthest].filter(({ gained }) => gained);
-  const rides = new Map([...riding].reverse().map((actor) => [actor.ride!.id, actor]));
-  const picked = [...new Set([...rides.values(), ...riding])]
-    // One camera is enough for people who ride together
-    .filter((actor, i, all) => all.findIndex((other) => other.gained === actor.gained && Math.abs(other.km - actor.km) < CLOSE) === i)
-    .slice(0, CAMERAS);
-  const riders = furthest.filter((actor) => picked.includes(actor));
+  const all = passes(everyone);
+  const news = highlights(all);
+  const riders = shots(furthest, all);
   show(everyone, riders.map(({ name }) => name));
 
   rank(
