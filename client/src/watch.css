@@ -214,7 +214,7 @@ body.idle {
   text-align: right;
 }
 
-/* Everyone's answers, eight to a column */
+/* Everyone's answers or distances, eight to a column */
 
 #board {
   --colour: var(--contrast);
@@ -279,12 +279,33 @@ body.idle {
 }
 
 /* Three columns leave less room for answers */
-#board:not(.votes) li:is(:nth-child(n + 17), :has(~ :nth-child(17))) {
+#board:not(.votes, .standings) li:is(:nth-child(n + 17), :has(~ :nth-child(17))) {
   grid-template: 'icon name far' auto 'icon small small' auto / auto 1fr auto;
 
   b {
     align-self: end;
   }
+}
+
+/* Place, face, name, distance */
+#board.standings li {
+  grid-template: 'small icon name far' 1fr / auto auto 1fr auto;
+}
+
+#board.standings :is(strong, span) {
+  align-self: center;
+  font-size: 60cqh;
+}
+
+#board.standings strong {
+  grid-row: auto;
+  color: var(--cream);
+}
+
+#board.standings span {
+  min-width: 0.9em;
+  color: #b9aed0;
+  text-align: right;
 }
 
 /* Votes, with yes and no pushing each other along a bar */

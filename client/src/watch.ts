@@ -213,6 +213,7 @@ function render(next: State) {
   document.body.dataset.phase = phase;
   sign.hidden = phase !== 'waiting' && phase !== 'unlisted';
   board.classList.toggle('votes', phase === 'vote');
+  board.classList.toggle('standings', phase === 'ready');
   clock.hidden = phase !== 'question' && phase !== 'vote';
   panel.classList.toggle('timed', !clock.hidden);
   go.hidden = phase !== 'ready';
@@ -229,6 +230,10 @@ function render(next: State) {
   if (phase === 'ready') {
     getSet(next, () => stars.forEach((name, i) => cameras[i].stage.leap(name, 16)));
     if (fresh) tell(number > 1 ? 'Next question' : 'Get ready');
+    if (fresh && number > 1) {
+      const standings = everyone.map((actor): [number, HTMLElement] => [actor.km, row(actor, String(everyone.filter(({ km }) => km > actor.km).length + 1), `${actor.km.toFixed(1)} km`)]);
+      rank('Standings', standings.sort(([a], [b]) => b - a).slice(0, ANSWERS), 1);
+    }
     note.textContent = `Everyone answers at once, in ${next.seconds} seconds. The rarer the answer, the further it goes.`;
   }
 
