@@ -86,10 +86,8 @@ function poll({ claims: all, prompt }: State, fresh: boolean) {
   const top = claims.scrollTop;
   claims.replaceChildren(...items);
   claims.scrollTop = top;
-  const left = all.some(({ yours, vote }) => !yours && vote === null);
-  title.textContent = `Should ${all.length > 1 ? 'these answers' : 'this answer'} count?`;
-  count.textContent = left ? 'Vote' : 'Waiting for the others';
-  note.textContent = `60 points${all.length > 1 ? ' each' : ''}, for “${prompt}”`;
+  title.textContent = 'Should these answers count?';
+  note.textContent = `“${prompt}”`;
 }
 
 function render(next: State) {
@@ -121,6 +119,7 @@ function render(next: State) {
   clock.hidden = phase !== 'question' && phase !== 'vote';
   panel.classList.toggle('timed', !clock.hidden);
   claims.hidden = phase !== 'vote';
+  panel.classList.toggle('voting', phase === 'vote');
   form.hidden = !guessing;
   locked.hidden = phase !== 'question' || !you.locked;
   crew.hidden = invite.hidden = phase !== 'waiting';

@@ -106,11 +106,11 @@ function announce(small: string, big: string) {
 const describe = ({ who, past, place: n }: Pass) => `${who.name} passes ${past.length > 3 ? `${past.length} players` : list(past.map(({ name }) => name))} for ${n === 1 ? 'the lead' : ordinal(n)}!`;
 
 /** Votes on each answer, as they come in. */
-function poll({ claims }: State, fresh: boolean) {
+function poll({ claims, prompt }: State, fresh: boolean) {
   const shown = claims.slice(0, ANSWERS);
   if (fresh) {
     rank(
-      `Should ${claims.length > 1 ? 'these answers' : 'this answer'} count?`,
+      'Should these answers count?',
       shown.map(({ answer }) => {
         const item = document.createElement('li');
         const [name, yes, no] = ['strong', 'b', 'b'].map((tag) => document.createElement(tag));
@@ -121,6 +121,9 @@ function poll({ claims }: State, fresh: boolean) {
       }),
       1,
     );
+    const question = document.createElement('small');
+    question.textContent = `“${prompt}”`;
+    board.querySelector('h2')!.append(question);
   }
   shown.forEach(({ yes, no }, i) => {
     const item = board.querySelectorAll('li')[i];
@@ -266,8 +269,8 @@ function render(next: State) {
 
   if (phase === 'vote') {
     countDown(next);
-    tell(next.prompt!);
-    note.textContent = `60 points${next.claims.length > 1 ? ' each' : ''}. Vote on your own screen.`;
+    tell('Vote on your own screen');
+    note.textContent = 'An answer is worth 60 points if more say yes than no.';
     poll(next, fresh);
   }
 
