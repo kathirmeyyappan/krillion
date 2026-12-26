@@ -12,9 +12,11 @@ from Stemmer import Stemmer
 
 FILES = list(Path("data").glob("*.json.gz"))
 OUR_NAMES = json.loads(Path("data/names.json").read_text())
+MORE_NAMES = json.loads(Path("data/more-names.json").read_text())
 METRES_PER_POINT = 100
 COMMON = 30 * METRES_PER_POINT
 DEEP = 85 * METRES_PER_POINT
+MANY = 300
 NUMBER = re.compile(r"\d+|\b[ivx]+\b")
 
 # Spellings of the same sound in Indian words, in the order they are replaced
@@ -28,6 +30,8 @@ stemmer = Stemmer("english")
 class Answer:
     text: str
     depth: int
+    # Deep cuts among many answers are easy to hit by luck
+    lucky: bool
 
 
 @dataclass
@@ -71,13 +75,15 @@ def ends(text: str) -> list[str]:
 def load(file: Path) -> Prompt:
     data = json.loads(gzip.decompress(file.read_bytes()))
     prompt = Prompt(data["prompt"], {}, {}, {}, {}, {})
-    answers = [(names, Answer(names[0], int(points) * METRES_PER_POINT)) for points, group in data["answers"].items() for names in group]
+    more = MORE_NAMES.get(file.name.removesuffix(".json.gz"), {})
+    groups = [(names + more.get(names[0], []), int(points) * METRES_PER_POINT) for points, group in data["answers"].items() for names in group]
+    answers = [(names, Answer(names[0], depth, depth == DEEP and len(groups) > MANY)) for names, depth in groups]
     for names, answer in answers:
         prompt.names |= {normalize(name): answer for name in names[1:]}
     prompt.names |= {normalize(answer.text): answer for _, answer in answers}
     for name, answer in sorted(prompt.names.items(), key=lambda item: item[1].depth):
         prompt.singulars.setdefault(singular(name), answer)
-        if answer.depth < DEEP:
+        if not answer.lucky:
             prompt.stems.setdefault(stem(name), answer)
     for text, sounds in [*data["sounds"].items(), *OUR_NAMES.items()]:
         if answer := prompt.names.get(normalize(text)):
@@ -86,13 +92,16 @@ def load(file: Path) -> Prompt:
         if answer.depth <= COMMON:
             for part in ends(normalize(answer.text)):
                 prompt.parts.setdefault(singular(part), answer)
-    said = stemmer.stemWords(normalize(prompt.text).split())
-    ending = Counter(normalize(answer.text).split()[-1] for _, answer in answers)
+    said = set(stemmer.stemWords(normalize(prompt.text).split()))
+    texts = [normalize(answer.text).split() for _, answer in answers]
+    firsts, lasts = (Counter(words[end] for words in texts) for end in (0, -1))
     for name, answer in sorted(prompt.names.items(), key=lambda item: item[1].depth):
-        rest, _, last = name.rpartition(" ")
-        obvious = stemmer.stemWord(last) in said or ending[last] >= max(3, len(answers) / 10)
-        if obvious and len(rest) > 2 and (answer.depth < DEEP or " " in rest):
-            prompt.parts.setdefault(singular(rest), answer)
+        first, _, after = name.partition(" ")
+        before, _, last = name.rpartition(" ")
+        for word, rest, uses in ((first, after, firsts), (last, before, lasts)):
+            obvious = uses[word] >= max(3, len(answers) / 10) or stemmer.stemWord(word) in said
+            if len(rest) > 2 and (not answer.lucky or " " in rest) and obvious:
+                prompt.parts.setdefault(singular(rest), answer)
     return prompt
 
 
@@ -119,7 +128,7 @@ def typos_allowed(text: str) -> int:
 def is_typo(guess: str, name: str, answer: Answer) -> bool:
     if NUMBER.findall(guess) != NUMBER.findall(name):
         return False
-    if answer.depth < DEEP:
+    if not answer.lucky:
         return True
     # Stricter, or made-up words would land on deep cuts
     words, others = guess.split(), name.split()
@@ -127,5 +136,5 @@ def is_typo(guess: str, name: str, answer: Answer) -> bool:
 
 
 def longer(guess: str, prompt: Prompt) -> Answer | None:
-    found = [(-len(part.split()), answer.depth, answer) for part in ends(guess) if (answer := same(part, prompt)) and (answer.depth < DEEP or len(part) > 10)]
+    found = [(-len(part.split()), answer.depth, answer) for part in ends(guess) if (answer := same(part, prompt)) and (not answer.lucky or len(part) > 10)]
     return min(found, key=lambda match: match[:2], default=(0, 0, None))[2]
