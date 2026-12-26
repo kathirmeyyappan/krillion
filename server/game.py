@@ -1,7 +1,6 @@
 import asyncio
 import random
 import time
-from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Annotated, Literal
@@ -105,16 +104,14 @@ class Room:
                 print(f"Voted in for {self.prompt.text!r}: {claim.text!r}")
 
     async def reveal(self):
-        matching = Counter(player.answer for player in self.players.values() if player.answer and not player.voted_out)
         for player in self.players.values():
-            if player.answer in matching:
-                player.gained = round(player.answer.depth / matching[player.answer])
+            if player.answer and not player.voted_out:
+                player.gained = player.answer.depth
                 player.depth += player.gained
         self.phase = "reveal"
         await self.broadcast()
         await asyncio.sleep(RESULTS_SECONDS)
-        if matching:
-            longest = max(player.gained for player in self.players.values())
+        if longest := max(player.gained for player in self.players.values()):
             await asyncio.sleep(RIDE_SECONDS + longest * RIDE_SECONDS_PER_METRE)
 
     async def guess(self, player: Player, text: str):

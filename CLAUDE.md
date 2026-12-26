@@ -63,7 +63,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - A guess that isn't on the list can be put to a vote. Everyone else says yes or no, without seeing whose it is, and it counts for 60 points if more say yes than no. If everyone here said it, it counts without a vote. Playing alone, there is no vote. Answers voted in are printed to the Modal logs, so they can be added to the data.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
-- Players who gave the same answer split its depth, rounded to the metre.
+- Players who gave the same answer each get all of its depth.
 - Matching follows the original's: exact names first, then typos, and nothing vague may land on a deep cut. No AI, and no lists written for one question: fix the rule or the data for all of them. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
 - Players are kept by name, so rejoining under the same name resumes. New players play from the next question.
 

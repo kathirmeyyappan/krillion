@@ -93,7 +93,7 @@ const actors = ({ players, you, phase }: State, held = false): Actor[] =>
       colour: colour(i),
       km: (player.depth - gained) / 1000,
       gained: gained / 1000,
-      ride: ride(gained * players.filter(({ answer }) => answer === player.answer).length),
+      ride: ride(gained),
       you: player.name === you,
       ready: phase === 'question' && player.locked,
     };
@@ -159,12 +159,10 @@ function getSet({ remaining }: State) {
 /** Shows what everyone said, then takes them as far as it got them. */
 async function reveal(now: State) {
   const everyone = (stage.actors = actors(now, true));
-  const answers = now.players.map(({ answer, votedOut }) => (votedOut ? null : answer));
   rank(
     now.prompt!,
     now.players.map(({ answer, gained, votedOut }, i) => {
-      const same = answers.filter((other) => other === answer).length;
-      const detail = answer ? answer + (votedOut ? ' · voted out' : same > 1 ? ` · split ${same} ways` : '') : 'No answer';
+      const detail = answer ? answer + (votedOut ? ' · voted out' : '') : 'No answer';
       return [gained!, row(everyone[i], detail, `+${km(gained!)}`)];
     }),
   );

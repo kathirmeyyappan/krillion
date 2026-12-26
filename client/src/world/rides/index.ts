@@ -4,7 +4,7 @@ import { saucer } from './saucer';
 import { taxi } from './taxi';
 import { tractor } from './tractor';
 
-/** What an answer worth this many metres rides in, before it is split. */
+/** What an answer worth this many metres rides in. */
 export const ride = (metres: number): Ride => (metres < 2500 ? tractor : metres < 5000 ? taxi : metres < 8000 ? racer : saucer);
 
 /** From the most common to the rarest. */
