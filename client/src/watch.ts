@@ -10,6 +10,7 @@ import type { Actor } from './stage';
 import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
 import { countDown, getSet, stopTimers } from './timers';
 import { Outing } from './world/rides';
+import './wake';
 import { Route } from './world/route';
 
 /** Most players on the screen at once. */
