@@ -15,8 +15,8 @@ import { Route } from './world/route';
 
 /** Most players on the screen at once. */
 const CAMERAS = 6;
-/** Most answers on the board, from the best. */
-const ANSWERS = 18;
+/** Most rows on the board, from the best. Three columns of eight. */
+const ANSWERS = 24;
 /** Seconds until the cameras move on, when there are more. */
 const TURN = 5;
 /** Rows in the standings. */

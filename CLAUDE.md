@@ -91,7 +91,7 @@ What Kathir has said:
 - Settings step with `<` and `>` on either side of the value.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
-- The TV view is full screen, with nothing to type or press but Home. It is split between players, with live standings and a play-by-play. No replays.
+- The TV view is full screen, with nothing to type or press but Home. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first. No replays.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium, where people who tie share a step. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.
