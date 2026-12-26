@@ -290,7 +290,7 @@ function render(next: State) {
     count.textContent = `Room ${room} · The end`;
     tell('And the winner is…');
     later(2.6, () => {
-      tell(winners.length > 3 ? `A ${winners.length}-way tie!` : `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`);
+      tell(winners.length > 3 ? `${winners.length}-way tie!` : `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`);
       note.textContent = `${km(most)}. ${next.host} can start another game.`;
       play('cheer');
     });

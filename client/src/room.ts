@@ -221,7 +221,7 @@ function render(next: State) {
     title.textContent = 'And the winner is…';
     note.hidden = true;
     ending = setTimeout(() => {
-      title.textContent = winners.length > 3 ? `A ${winners.length}-way tie!` : `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`;
+      title.textContent = winners.length > 3 ? `${winners.length}-way tie!` : `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`;
       note.hidden = false;
       play('cheer');
     }, 2600);

@@ -94,7 +94,7 @@ What Kathir has said:
 - The TV view is full screen, with nothing to type or press but Home. It is split between players, with live standings, a play-by-play, and slow-motion replays of the best passes.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
-- The game ends on a podium. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.
+- The game ends on a podium, where people who tie share a step. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.
 - Everything reacts, such as the box shaking on a wrong answer.
 - Expressions only change for a reason, such as wide eyes on a boost.
 - Every vehicle has its own sound, with plenty of bass. You only hear your own, one clear sound at a time, and it follows what you see. The race car idles until it moves, then revs like mad. The UFO makes crazy warp noises.
