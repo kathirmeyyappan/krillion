@@ -3,7 +3,7 @@ import { characters } from './world/characters';
 import { ride } from './world/rides';
 
 /** The same as on the server. */
-export const RESULTS_SECONDS = 5;
+export const RESULTS_SECONDS = 10;
 
 /** How rare an answer was, by the ride it got. */
 export const LEVELS: Record<string, [name: string, colour: string]> = {
