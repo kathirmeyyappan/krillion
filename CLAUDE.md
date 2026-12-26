@@ -38,6 +38,7 @@ Everyone in a room has the same `seed`, so they drive through the same biomes in
 - `answers` groups them by points. Each is a list, with the answer to show first and its other names after it.
 - `sounds` lists Indian names for an answer, which match by how they sound.
 - `data/names.json` holds names we add by hand, for every question with that answer. They also match by sound.
+- `data/more-names.json` holds other names found later, by question. It is separate so that adding to it doesn't rewrite the big files.
 
 The answers come from [krillion-solver](https://github.com/fwsoapy/krillion-solver) (MIT), The Word Finder and Minute Cryptic, and the other names from Krillion's own lists and Wikidata. Where an answer has kinds of its own on Wikidata that aren't answers themselves, they count as its other names: "100 metres" is "Athletics" when the question is about sports. So do the surnames of people. Everyday English words were left out as other names for rare answers, so that nothing scores by fluke.
 
