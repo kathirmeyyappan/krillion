@@ -229,6 +229,18 @@ body.idle {
   font-size: calc(var(--unit) * 1.4);
 }
 
+#next {
+  top: 24px;
+  right: 24px;
+  bottom: auto;
+  font-size: calc(var(--unit) * 0.6);
+}
+
+/* Clear of the counter */
+#next:not(:empty) ~ h2 {
+  margin-inline: calc(var(--unit) * 8);
+}
+
 #board ol {
   display: grid;
 }

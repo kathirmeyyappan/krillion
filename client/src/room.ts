@@ -7,7 +7,7 @@ import { shake } from './shake';
 import { awake, cry, isAwake, isMuted, mute, play } from './sound';
 import { Stage } from './stage';
 import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
-import { countDown, getSet, stopTimers } from './timers';
+import { countDown, getSet, readOut, stopTimers } from './timers';
 import type { Mood } from './world/characters';
 import './wake';
 import { Route } from './world/route';
@@ -43,6 +43,7 @@ async function reveal(now: State) {
   const { gained, ride } = everyone.find(({ you }) => you)!;
   react(gained ? 'happy' : 'sad', gained ? RESULTS_SECONDS : 60);
   play(gained ? 'end' : 'aww');
+  readOut();
   await wait(RESULTS_SECONDS);
   if (state!.phase !== 'reveal') return;
   board.hidden = true;

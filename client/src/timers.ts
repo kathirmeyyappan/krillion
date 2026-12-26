@@ -1,29 +1,44 @@
 import { play } from './sound';
-import type { State } from './state';
+import { RESULTS_SECONDS, type State } from './state';
 
-const [panel, clock, go] = ['.panel', '#clock', '#go'].map((selector) => document.querySelector<HTMLElement>(selector)!);
+const [panel, clock, go, next] = ['.panel', '#clock', '#go', '#next'].map((selector) => document.querySelector<HTMLElement>(selector)!);
 let ticking: number;
 let draining: Animation | undefined;
 
 export function stopTimers() {
   clearInterval(ticking);
   panel.classList.remove('late');
+  next.textContent = '';
+}
+
+/** Counts the seconds down on a label. */
+function count(label: HTMLElement, seconds: number, each: (left: number) => void) {
+  const ends = performance.now() + seconds * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((ends - performance.now()) / 1000));
+    if (label.textContent === String(left)) return;
+    label.textContent = String(left);
+    each(left);
+  };
+  ticking = setInterval(tick, 50);
+  tick();
 }
 
 /** Time left to answer or vote. */
 export function countDown({ seconds, remaining }: State) {
-  const ends = performance.now() + remaining * 1000;
   draining?.cancel();
   draining = panel.animate({ '--left': [`${(remaining / seconds) * 100}%`, '0%'] }, remaining * 1000);
-  const tick = () => {
-    const left = Math.max(0, Math.ceil((ends - performance.now()) / 1000));
-    if (clock.textContent === String(left)) return;
-    clock.textContent = String(left);
+  count(clock, remaining, (left) => {
     panel.classList.toggle('late', left <= 5);
     if (left && left <= 5) play('tick');
-  };
-  ticking = setInterval(tick, 200);
-  tick();
+  });
+}
+
+/** Time left to read the answers. */
+export function readOut() {
+  count(next, RESULTS_SECONDS, (left) => {
+    if (left) play('tick');
+  });
 }
 
 /** 3, 2, 1. */

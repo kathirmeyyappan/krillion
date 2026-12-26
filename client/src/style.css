@@ -466,6 +466,27 @@ button:disabled {
   list-style: none;
 }
 
+/* Until the rides, above the corner */
+#next {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 3px);
+  padding: 6px 10px;
+  color: var(--cream);
+  background: var(--ink);
+  border: 4px solid #000;
+  font: 14px/1 var(--pixel);
+}
+
+#next::before {
+  content: 'Next in ';
+  color: #b9aed0;
+}
+
+#next:empty {
+  display: none;
+}
+
 #gain {
   position: fixed;
   top: 30%;
