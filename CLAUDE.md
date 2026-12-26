@@ -27,7 +27,7 @@ The client, from the outside in:
 
 - `room.ts` turns the server's state into the panel at the bottom and the board of answers.
 - `stage.ts` puts everyone on the road and sends them on their rides. `cast.ts` draws them, `labels.ts` their names, and `podium.ts` the end of a game.
-- `watch.ts` is the TV view, for anyone who joins as "observer". Each `camera.ts` is a `stage.ts` that follows one player, up to six at once. `passes.ts` works out who will overtake whom, for the play-by-play and the replays.
+- `watch.ts` is the TV view, for anyone who joins as "observer". Each `camera.ts` is a `stage.ts` that follows one player, up to six at once, with one of every ride first. `passes.ts` works out who will overtake whom, for the play-by-play and the replays.
 - `hud.ts` is the line at the top and the standings. `sound.ts` synthesizes most sounds and plays short character clips from `src/entrances`.
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
