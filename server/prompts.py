@@ -23,6 +23,10 @@ NUMBER = re.compile(r"\d+|\b[ivx]+\b")
 SAME_SOUNDS = [("zh", "l"), ("ch|sh", "s"), ("(?<=[bdgjkpt])h", ""), ("ck", "k"), ("oo|ou", "u"), ("ee", "i"), ("i*y", "i"), ("ai", "a"), ("m(?=[pb])", "n")]
 SAME_LETTERS = str.maketrans("bcdefgjoqvwz", "pktipksukuus")
 
+SMALL_WORDS = set("a an the of and in on to for at or with by from".split())
+SAME_WORDS = {"mt": "mount", "st": "saint", "dr": "doctor", "vs": "versus", "ii": "2", "iii": "3"}
+SAME_WORDS |= {word: str(i) for i, word in enumerate("one two three four five six seven eight nine ten".split(), 1)}
+
 stemmer = Stemmer("english")
 
 
@@ -56,7 +60,8 @@ def singular(name: str) -> str:
 
 
 def stem(name: str) -> str:
-    return "".join(stemmer.stemWords(name.split()))
+    words = [word for word in name.split() if word not in SMALL_WORDS] or name.split()
+    return "".join(sorted(stemmer.stemWords([SAME_WORDS.get(word, word) for word in words])))
 
 
 def sound(text: str) -> str:
@@ -83,7 +88,7 @@ def load(file: Path) -> Prompt:
     prompt.names |= {normalize(answer.text): answer for _, answer in answers}
     for name, answer in sorted(prompt.names.items(), key=lambda item: item[1].depth):
         prompt.singulars.setdefault(singular(name), answer)
-        if not answer.lucky:
+        if not answer.lucky or " " in name:
             prompt.stems.setdefault(stem(name), answer)
     for text, sounds in [*data["sounds"].items(), *OUR_NAMES.items()]:
         if answer := prompt.names.get(normalize(text)):
@@ -91,7 +96,7 @@ def load(file: Path) -> Prompt:
     for _, answer in answers:
         if answer.depth <= COMMON:
             for part in ends(normalize(answer.text)):
-                prompt.parts.setdefault(singular(part), answer)
+                prompt.parts.setdefault(part, answer)
     said = set(stemmer.stemWords(normalize(prompt.text).split()))
     texts = [normalize(answer.text).split() for _, answer in answers]
     firsts, lasts = (Counter(words[end] for words in texts) for end in (0, -1))
@@ -101,23 +106,29 @@ def load(file: Path) -> Prompt:
         for word, rest, uses in ((first, after, firsts), (last, before, lasts)):
             obvious = uses[word] >= max(3, len(answers) / 10) or stemmer.stemWord(word) in said
             if len(rest) > 2 and (not answer.lucky or " " in rest) and obvious:
-                prompt.parts.setdefault(singular(rest), answer)
+                prompt.parts.setdefault(rest, answer)
+        words = name.split()
+        for length in range(2, len(words)):
+            if len(start := " ".join(words[:length])) > 6 and words[length - 1] not in SMALL_WORDS:
+                prompt.parts.setdefault(start, answer)
     return prompt
 
 
 def match(guess: str, prompt: Prompt) -> Answer | None:
     guess = normalize(guess)
-    return same(guess, prompt) or misspelled(guess, prompt) or longer(guess, prompt) or prompt.parts.get(singular(guess))
+    # One word is too little to go on for a typo in part of a name
+    parts = prompt.parts if " " in guess else {}
+    return same(guess, prompt) or prompt.parts.get(guess) or misspelled(guess, prompt.names) or misspelled(guess, parts) or longer(guess, prompt)
 
 
 def same(guess: str, prompt: Prompt) -> Answer | None:
     return prompt.names.get(guess) or prompt.singulars.get(singular(guess)) or prompt.stems.get(stem(guess)) or prompt.sounds.get(sound(guess))
 
 
-def misspelled(guess: str, prompt: Prompt) -> Answer | None:
+def misspelled(guess: str, names: dict[str, Answer]) -> Answer | None:
     allowed = typos_allowed(guess)
-    close = process.extract(guess, prompt.names.keys(), scorer=OSA.distance, score_cutoff=allowed, limit=None) if allowed else []
-    matches = [(typos, prompt.names[name]) for name, typos, _ in close if is_typo(guess, name, prompt.names[name])]
+    close = process.extract(guess, names.keys(), scorer=OSA.distance, score_cutoff=allowed, limit=None) if allowed else []
+    matches = [(typos, names[name]) for name, typos, _ in close if is_typo(guess, name, typos, names[name])]
     return min(matches, key=lambda match: (match[0], match[1].depth), default=(0, None))[1]
 
 
@@ -125,14 +136,11 @@ def typos_allowed(text: str) -> int:
     return len(text) // 4 if len(text) > 4 else 0
 
 
-def is_typo(guess: str, name: str, answer: Answer) -> bool:
+def is_typo(guess: str, name: str, typos: int, answer: Answer) -> bool:
     if NUMBER.findall(guess) != NUMBER.findall(name):
         return False
-    if not answer.lucky:
-        return True
     # Stricter, or made-up words would land on deep cuts
-    words, others = guess.split(), name.split()
-    return len(guess) > 10 and len(words) == len(others) and all(OSA.distance(a, b) <= typos_allowed(b) for a, b in zip(words, others))
+    return not answer.lucky or len(guess) > 6 and guess[0] == name[0] and typos <= len(guess) // 5
 
 
 def longer(guess: str, prompt: Prompt) -> Answer | None:

@@ -4,12 +4,15 @@ A guess counts as the first of these that fits.
 
 1. An answer or another name for it, ignoring case, accents, punctuation and a leading "a", "an" or "the". "&" is "and". A real answer beats another name.
 2. The same words with or without spaces, or as a plural.
-3. Another form of the same word, such as "swim" for "swimming".
+3. The same words in another form or order, ignoring small words: "swim" is "swimming", and "when sally met harry" is "When Harry Met Sally". Numbers can be words, and "mt" is "mount".
 4. An Indian word that sounds the same, however it is spelled: "oothupatthi" is "udupatti".
-5. The closest name within one typo per 4 characters, from 5 characters up. A typo is one wrong, missing or extra character, or two neighbours swapped. Numbers have to be right.
-6. A longer guess that starts or ends with a name: "duo lash glue" is "glue".
-7. The start or end of a common answer (30 points or fewer): "javelin" is "javelin throw".
-8. A name without its first or last word, if the question says that word or a tenth of the answers have it there: "mead" is "Lake Mead", and "honey dew" is "Honey Dew Donuts".
+5. Part of a name:
+   - The first words of any name, if there are at least two: "how to lose a guy".
+   - The start or end of a common answer (30 points or fewer): "javelin" is "javelin throw".
+   - A name without its first or last word, if the question says that word or a tenth of the answers have it there: "mead" is "Lake Mead", and "honey dew" is "Honey Dew Donuts".
+6. The closest name within one typo per 4 characters, from 5 characters up. A typo is one wrong, missing or extra character, or two neighbours swapped. Numbers have to be right.
+7. The same for part of a name, if the guess has at least two words: "how to loose a guy".
+8. A longer guess that starts or ends with a name: "duo lash glue" is "glue".
 
 Ties go to the more common answer.
 
@@ -17,10 +20,10 @@ Ties go to the more common answer.
 
 A deep cut always counts when it is typed right, however short it is. But when a question has more than 300 answers, almost any word is close to one of them, so a deep cut (85 points) there is harder to correct to:
 
-- Rule 3 doesn't apply.
-- Rule 5 needs a guess of more than 10 characters, with every word inside its own limit.
-- Rule 6 needs a name of more than 10 characters.
-- Rule 8 needs two words left.
+- Rule 3 needs a name of at least two words.
+- Rule 5 needs two words left.
+- Rules 6 and 7 need the right first letter, at least 7 characters, and allow one typo per 5.
+- Rule 8 needs a name of more than 10 characters.
 
 ## Locking in
 
