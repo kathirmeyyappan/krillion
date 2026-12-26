@@ -105,6 +105,13 @@ function announce(small: string, big: string) {
 
 const describe = ({ who, past, place: n }: Pass) => `${who.name} passes ${past.length > 3 ? `${past.length} players` : list(past.map(({ name }) => name))} for ${n === 1 ? 'the lead' : ordinal(n)}!`;
 
+/** Shrinks the answers until they all show. */
+function fit(answers: HTMLElement) {
+  let size = 1;
+  do answers.style.setProperty('--size', String(size));
+  while (answers.scrollHeight > answers.clientHeight && (size -= 0.05) > 0.3);
+}
+
 /** Votes on each answer, as they come in. */
 function poll({ claims, prompt }: State, fresh: boolean) {
   const shown = claims.slice(0, ANSWERS);
@@ -128,6 +135,7 @@ function poll({ claims, prompt }: State, fresh: boolean) {
   shown.forEach(({ yes, no }, i) => {
     const item = board.querySelectorAll('li')[i];
     item.style.setProperty('--yes', `${yes + no ? (yes / (yes + no)) * 100 : 50}%`);
+    item.dataset.lead = yes > no ? 'yes' : yes + no ? 'no' : '';
     [`Yes ${yes}`, `No ${no}`].forEach((votes, side) => {
       const half = item.querySelectorAll('b')[side];
       if (half.textContent === votes) return;
@@ -137,6 +145,7 @@ function poll({ claims, prompt }: State, fresh: boolean) {
       play('pop');
     });
   });
+  if (fresh) fit(board.querySelector('ol')!);
 }
 
 /** Who to say it about. */
