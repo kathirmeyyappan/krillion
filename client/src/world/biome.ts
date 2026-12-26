@@ -94,7 +94,7 @@ function smear(image: ImageBitmap) {
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 1 / 9;
   for (let i = -4; i <= 4; i++) ctx.drawImage(image, i * 4, 0);
-  return createImageBitmap(ctx.canvas);
+  return ctx.canvas;
 }
 
 /** How much smaller streaks are kept. */
@@ -121,7 +121,7 @@ export async function load(kind: BiomeKind, look: number): Promise<Biome> {
   const layers = Object.entries(painted).map(async ([name, layer]): Promise<[string, Layer]> => {
     const image = await createImageBitmap(await (await fetch(`${folder}/${name}.webp`)).blob());
     const rushes = layer.depth > NEAR && layer.depth <= 1 && layer.at === undefined;
-    return [name, { ...layer, image, fast: rushes ? await smear(image) : undefined, streaks: rushes ? streak(image) : undefined }];
+    return [name, { ...layer, image, fast: rushes ? smear(image) : undefined, streaks: rushes ? streak(image) : undefined }];
   });
   return kind.make(look, Object.fromEntries(await Promise.all(layers)));
 }

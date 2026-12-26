@@ -11,6 +11,8 @@ const STEPS = 15;
 /** Light on every ride. The same in all biomes, so they never have to be drawn again on the way. */
 const LIGHT = '#fff0cf';
 const KEPT = 1200;
+/** Seconds until a picture of someone that nobody has seen goes. Longer than their idling takes. */
+const STALE = 20;
 const JUMP: Motion = { ...still, mood: 'happy', squash: -0.12, arms: [1.6, 1.6], drag: [0, -1.5], look: [1, 0] };
 
 /** From someone's feet to just over their head. */
@@ -45,6 +47,8 @@ interface Picture {
 /** Draws people and their rides, and keeps every frame it has drawn. Several cameras can share one. */
 export class Cast {
   private readonly people = new Map<string, HTMLCanvasElement>();
+  /** When each of those was last seen, oldest first. */
+  private readonly seen = new Map<string, number>();
   private readonly rides = new Map<string, HTMLCanvasElement>();
   /** What each person, and each ride, looked like a moment ago. */
   private readonly shown = new Map<string, HTMLCanvasElement>();
@@ -106,8 +110,14 @@ export class Cast {
     ctx.fillStyle = 'rgba(4,8,16,.5)';
     if (up < 40) ctx.fillRect(x - 12 + up / 8, floor - 1, 24 - up / 4, 3);
     if (character.glow) halo(ctx, x, y - 28, 60, character.glow, 0.4);
-    if (this.people.size > KEPT) this.people.clear();
     const key = rim + character.id + (motion === JUMP ? 'jump' : motion.time.toFixed(2) + motion.mood);
+    this.seen.delete(key);
+    this.seen.set(key, time);
+    for (const [old, at] of this.seen) {
+      if (time - at < STALE && this.seen.size <= KEPT) break;
+      this.seen.delete(old);
+      this.people.delete(old);
+    }
     ctx.drawImage(this.frame(this.people, name + character.id, time, { key, paint: () => frame(character, motion, rim).canvas }), x - X, snap(y - FLOOR));
   }
 

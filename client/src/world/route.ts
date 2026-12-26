@@ -10,7 +10,7 @@ export class Route {
   constructor(
     readonly seed: number,
     /** Biomes to keep once they are loaded. */
-    private readonly kept = 6,
+    private readonly kept = 4,
   ) {}
 
   /** Which stretch of road a distance is on. */
@@ -40,7 +40,7 @@ export class Route {
 
   /** Loads everything a trip will pass. */
   ready = (from: number, to: number) =>
-    Promise.all(Array.from({ length: Route.stretch(to) - Route.stretch(from) + 2 }, (_, i) => this.fetch(Route.stretch(from) + i)));
+    Promise.all(Array.from({ length: Route.stretch(to) - Route.stretch(from) + 1 }, (_, i) => this.fetch(Route.stretch(from) + i)));
 
   private fetch(stretch: number) {
     const [kind, look] = [this.kind(stretch), this.look(stretch)];
