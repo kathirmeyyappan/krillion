@@ -90,7 +90,10 @@ export class Hud {
   private readonly list: HTMLElement;
   private readonly entries = new Map<string, Entry>();
 
-  constructor(parent: Element) {
+  constructor(
+    parent: Element,
+    private readonly rows = ROWS,
+  ) {
     this.root = element('hud', parent);
     this.line = element('line', this.root);
     this.marks = element('marks', this.line);
@@ -121,9 +124,9 @@ export class Hud {
       // Everyone has a lane, and only moves into it when others are close.
       const crowd = racers.reduce((sum, other) => sum + (other === racer ? 0 : Math.max(0, 1 - (Math.abs(other.km - racer.km) / far) * (width / 52))), 0);
       const lift = racer.you ? 0 : [-13, 13, -6, 7][i % 4] * Math.min(1, crowd * 1.4);
-      const last = Math.min(ROWS, racers.length) - 1;
+      const last = Math.min(this.rows, racers.length) - 1;
       entry.show(racer, racer.km / far, lift, place, mine > last ? (place === mine ? last : place < last ? place : -1) : place <= last ? place : -1);
     });
-    this.list.style.setProperty('--rows', String(Math.min(ROWS, racers.length)));
+    this.list.style.setProperty('--rows', String(Math.min(this.rows, racers.length)));
   }
 }

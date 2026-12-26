@@ -5,6 +5,7 @@ import { cry, play } from './sound';
 import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
+import { Route } from './world/route';
 
 const JOIN_URL = import.meta.env.VITE_JOIN_URL ?? 'https://kathirmey--krillion-join.modal.run';
 /** Kilometres a second behind the menu. */
@@ -21,7 +22,7 @@ const submit = form.querySelector<HTMLButtonElement>('button')!;
 const ask = submit.textContent;
 const note = form.querySelector<HTMLElement>('#note')!;
 
-const stage = new Stage(document.querySelector('canvas')!, Math.floor(Math.random() * 1e6));
+const stage = new Stage(document.querySelector('canvas')!, new Route(Math.floor(Math.random() * 1e6)));
 dock(form, stage);
 
 function stepper<T>(id: string, choices: T[], start: T, show = String as (choice: T) => string, changed?: (choice: T) => void) {
@@ -95,6 +96,7 @@ roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(
 form.onsubmit = async (event) => {
   event.preventDefault();
   const room = roomName.value;
+  if (name.value.trim().toLowerCase() === 'observer' && matchMedia('(max-width: 899px)').matches) return fail('Observers need a bigger screen. Open this on a computer.');
   submit.disabled = true;
   submit.textContent = 'Loading…';
   note.textContent = '';

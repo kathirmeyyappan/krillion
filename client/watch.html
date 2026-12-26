@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#120d1c" />
+    <title>Kathrillion</title>
+    <!-- In the page itself, as Modal refuses requests without the cookie -->
+    <link rel="icon" href="./public/favicon.ico?inline" sizes="any" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/watch.css" />
+  </head>
+  <body>
+    <button id="home" class="quiet">Home</button>
+    <main id="cameras"></main>
+    <header id="sign" hidden>
+      <p>Join at kathirm.com/krillion</p>
+      <h1></h1>
+    </header>
+    <section id="board" hidden>
+      <h2></h2>
+      <ol></ol>
+    </section>
+    <section class="panel">
+      <div>
+        <p id="count"></p>
+        <h2 id="title"></h2>
+        <p id="note"></p>
+      </div>
+      <b id="go"></b>
+      <b id="clock"></b>
+    </section>
+    <p id="lost">Loading…</p>
+    <script type="module" src="/src/watch.ts"></script>
+  </body>
+</html>

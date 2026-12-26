@@ -24,6 +24,8 @@ export interface View {
   /** Kilometres since this lap of the biome began. Below 0 while it is still ahead. */
   into: number;
   time: number;
+  /** Light that lands on the traveller. */
+  rim: string;
   /** Where the marked spots of a picture are on the screen, so live things can sit on them. */
   spots: (layer: Layer, name: string) => Point[];
   /** Rounds to the finest step the screen can show, for smooth slow movement. */

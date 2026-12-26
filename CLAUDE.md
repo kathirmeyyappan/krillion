@@ -18,7 +18,7 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
 2. `server/app.py` (app `krillion`): everything on Modal, in one deploy.
    - `join` is the web function the menu calls. `/create` starts a sticky session for a new room, or returns a 409 if one by that name is open, and `/join` finds an existing one or returns a 404. Both return the room's address with its token, which Modal's proxy swaps for a cookie. `/warm` boots a room server while the player fills in the form.
    - `Room` is the sessioned server. One session is one room, up to 10 rooms in one container.
-3. `server/game.py`: serves `client/room.html` and its WebSocket, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
+3. `server/game.py`: serves `client/room.html`, or `client/watch.html` to observers, and their WebSockets, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
 4. `server/prompts.py`: loads prompts and matches guesses.
 
 The page has to come from Modal, not Pages: the session cookie is `SameSite=Lax`, so a WebSocket from another site doesn't carry it.
@@ -27,6 +27,7 @@ The client, from the outside in:
 
 - `room.ts` turns the server's state into the panel at the bottom and the board of answers.
 - `stage.ts` puts everyone on the road and sends them on their rides. `cast.ts` draws them, `labels.ts` their names, and `podium.ts` the end of a game.
+- `watch.ts` is the TV view, for anyone who joins as "observer". Each `camera.ts` is a `stage.ts` that follows one player, up to six at once. `passes.ts` works out who will overtake whom, for the play-by-play and the replays.
 - `hud.ts` is the line at the top and the standings. `sound.ts` synthesizes most sounds and plays short character clips from `src/entrances`.
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
@@ -61,6 +62,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - The host is the earliest joiner who is connected. Only they can start or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
 - A guess that isn't on the list can be put to a vote. Everyone else says yes or no, without seeing whose it is, and it counts for 60 points if more say yes than no. If everyone here said it, it counts without a vote. Playing alone, there is no vote. Answers voted in are printed to the Modal logs, so they can be added to the data.
+- Joining as "observer" on a computer shows the whole game on a TV. Observers aren't players: they never play, vote, host or hold up a question. The TV shows no answers before the reveal.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer each get all of its depth.
@@ -89,6 +91,7 @@ What Kathir has said:
 - Settings step with `<` and `>` on either side of the value.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
+- The TV view is full screen, with nothing to type or press but Home. It is split between players, with live standings, a play-by-play, and slow-motion replays of the best passes.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.

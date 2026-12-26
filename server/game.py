@@ -5,7 +5,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -15,6 +15,8 @@ READY_SECONDS = 5
 VOTE_SECONDS = 15
 VOTED_IN_METRES = 60 * prompts.METRES_PER_POINT
 LONGEST_CLAIM = 40
+# Joining under this name shows the game on a TV instead
+OBSERVER = "observer"
 RESULTS_SECONDS = 5
 # Has to outlast `Outing` in the client
 RIDE_SECONDS = 8.5
@@ -40,6 +42,7 @@ class Room:
     seconds: int
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
+    observers: list[Player] = field(default_factory=list)
     phase: Literal["waiting", "ready", "question", "vote", "reveal", "finished"] = "waiting"
     number: int = 0
     prompt: prompts.Prompt | None = None
@@ -159,7 +162,7 @@ class Room:
             self.everyone_done.set()
 
     async def broadcast(self):
-        for player in list(self.players.values()):
+        for player in [*self.players.values(), *self.observers]:
             if player.socket:
                 await send(player.socket, self.state(player))
 
@@ -206,15 +209,30 @@ api = FastAPI()
 rooms: dict[str, Room] = {}
 
 
-@api.websocket("/ws")
-async def connect(
+def find_room(
     socket: WebSocket,
-    name: str,
-    character: str = "",
     questions: Annotated[int, Query(ge=1, le=20)] = 7,
     seconds: Annotated[int, Query(ge=5, le=60)] = 25,
-):
-    room = rooms.setdefault(socket.headers.get("x-modal-server-session-id", "local"), Room(questions, seconds))
+) -> Room:
+    return rooms.setdefault(socket.headers.get("x-modal-server-session-id", "local"), Room(questions, seconds))
+
+
+FoundRoom = Annotated[Room, Depends(find_room)]
+
+
+@api.websocket("/watch")
+async def watch(socket: WebSocket, room: FoundRoom):
+    await socket.accept()
+    observer = Player(OBSERVER, socket=socket)
+    room.observers.append(observer)
+    await send(socket, room.state(observer))
+    async for _ in socket.iter_json():
+        pass
+    room.observers.remove(observer)
+
+
+@api.websocket("/ws")
+async def connect(socket: WebSocket, room: FoundRoom, name: str, character: str = ""):
     player = room.players.setdefault(name, Player(name))
     await socket.accept()
     player.socket, player.character = socket, character
@@ -240,8 +258,8 @@ async def connect(
 
 
 @api.get("/")
-def page():
-    return FileResponse("client/dist/room.html")
+def page(name: str = ""):
+    return FileResponse(f"client/dist/{'watch' if name.lower() == OBSERVER else 'room'}.html")
 
 
 api.mount("/", StaticFiles(directory="client/dist"))

@@ -4,7 +4,6 @@ import { frame, FLOOR, idle, still, X, type Character, type Mood, type Motion } 
 import { halo } from './world/light';
 import { lerp, mod } from './world/pixels';
 import type { Journey, Ride } from './world/rides';
-import type { World } from './world/world';
 
 /** Idling repeats after this many seconds, so each frame is only drawn once. */
 const LOOP = 14.4;
@@ -43,7 +42,7 @@ interface Picture {
   paint: () => HTMLCanvasElement;
 }
 
-/** Draws people and their rides, and keeps every frame it has drawn. */
+/** Draws people and their rides, and keeps every frame it has drawn. Several cameras can share one. */
 export class Cast {
   private readonly people = new Map<string, HTMLCanvasElement>();
   private readonly rides = new Map<string, HTMLCanvasElement>();
@@ -52,8 +51,6 @@ export class Cast {
   private now = 0;
   /** Pictures that can still be painted this frame. */
   private spare = 0;
-
-  constructor(private readonly world: World) {}
 
   draw(view: View, { actor, x, pose, leap, journey, t, effects }: Part) {
     const { ctx, ground, snap } = view;
@@ -104,23 +101,18 @@ export class Cast {
   }
 
   /** `up` is how far off the floor they are. */
-  stand({ ctx, snap, time }: View, { name, character }: Racer, x: number, floor: number, motion: Motion, up = 0) {
+  stand({ ctx, snap, time, rim }: View, { name, character }: Racer, x: number, floor: number, motion: Motion, up = 0) {
     const y = floor - up;
     ctx.fillStyle = 'rgba(4,8,16,.5)';
     if (up < 40) ctx.fillRect(x - 12 + up / 8, floor - 1, 24 - up / 4, 3);
     if (character.glow) halo(ctx, x, y - 28, 60, character.glow, 0.4);
     if (this.people.size > KEPT) this.people.clear();
-    const { rim } = this;
     const key = rim + character.id + (motion === JUMP ? 'jump' : motion.time.toFixed(2) + motion.mood);
     ctx.drawImage(this.frame(this.people, name + character.id, time, { key, paint: () => frame(character, motion, rim).canvas }), x - X, snap(y - FLOOR));
   }
 
   private picture(ride: Ride, tick: number, driver?: Character, mood?: Mood): Picture {
     return { key: `${ride.id}${driver && mood ? driver.id + mood : ''}${tick}`, paint: () => ride.paint(tick, LIGHT, driver, mood).canvas };
-  }
-
-  private get rim() {
-    return this.world.biome?.rim ?? '#ffffff';
   }
 
   /** Paints a few new pictures at a time. Whoever misses out keeps their last one a moment longer, so the road stays smooth. */

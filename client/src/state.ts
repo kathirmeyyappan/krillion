@@ -1,0 +1,75 @@
+import type { Actor } from './stage';
+import { characters } from './world/characters';
+import { ride } from './world/rides';
+
+/** The same as on the server. */
+export const RESULTS_SECONDS = 5;
+
+/** How rare an answer was, by the ride it got. */
+export const LEVELS: Record<string, [name: string, colour: string]> = {
+  tractor: ['Common', '#b9bcc8'],
+  taxi: ['Uncommon', '#7fd4ff'],
+  racer: ['Rare', '#ff4a4a'],
+  saucer: ['Ball knowledge', '#bf6bff'],
+};
+
+export interface Player {
+  name: string;
+  character: string;
+  connected: boolean;
+  /** Metres, as is `gained`. */
+  depth: number;
+  locked: boolean;
+  answer: string | null;
+  gained: number | null;
+  votedOut: boolean;
+}
+
+/** An answer that isn't on the list. */
+export interface Claim {
+  answer: string;
+  yours: boolean;
+  vote: boolean | null;
+}
+
+export interface State {
+  phase: 'waiting' | 'ready' | 'question' | 'vote' | 'reveal' | 'finished';
+  you: string;
+  host: string;
+  seed: number;
+  number: number;
+  questions: number;
+  prompt: string | null;
+  seconds: number;
+  remaining: number;
+  playing: boolean;
+  claims: Claim[];
+  players: Player[];
+}
+
+const paint = document.createElement('canvas').getContext('2d')!;
+/** Far apart for people who joined one after another, and never the same twice. */
+const colour = (i: number) => {
+  paint.fillStyle = `hsl(${275 + i * 137.5} 100% ${i % 2 ? 64 : 74}%)`;
+  return paint.fillStyle;
+};
+
+export const km = (metres: number) => `${(metres / 1000).toFixed(1)} km`;
+export const ordinal = (place: number) => place + { one: 'st', two: 'nd', few: 'rd', other: 'th', many: 'th', zero: 'th' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(place)];
+export const list = (names: string[]) => new Intl.ListFormat('en').format(names);
+
+/** Everyone on the road. While `held`, they are still where they were before this question. */
+export const actors = ({ players, you, phase }: State, held = false): Actor[] =>
+  players.map((player, i) => {
+    const gained = held ? player.gained! : 0;
+    return {
+      name: player.name,
+      character: characters.find(({ id }) => id === player.character) ?? characters[0],
+      colour: colour(i),
+      km: (player.depth - gained) / 1000,
+      gained: gained / 1000,
+      ride: ride(gained),
+      you: player.name === you,
+      ready: phase === 'question' && player.locked,
+    };
+  });
