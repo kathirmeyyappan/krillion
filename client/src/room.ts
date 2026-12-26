@@ -9,6 +9,7 @@ import { Stage } from './stage';
 import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
 import { countDown, getSet, stopTimers } from './timers';
 import type { Mood } from './world/characters';
+import './wake';
 import { Route } from './world/route';
 
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
