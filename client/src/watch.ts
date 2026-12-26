@@ -158,9 +158,10 @@ function reveal(now: State) {
   const furthest = [...everyone].sort((a, b) => b.gained - a.gained);
   const top = furthest.filter(({ gained }) => gained && gained === furthest[0].gained);
   const news = highlights(passes(everyone));
-  // Whoever has something to show for it comes first
-  const picked = [...new Set([...top, ...news.flatMap(({ who, past }) => [who, ...past]), ...furthest])]
-    .filter(({ gained }) => gained)
+  // One of every ride, then whoever has something to show for it
+  const riding = [...top, ...news.flatMap(({ who, past }) => [who, ...past]), ...furthest].filter(({ gained }) => gained);
+  const rides = new Map([...riding].reverse().map((actor) => [actor.ride!.id, actor]));
+  const picked = [...new Set([...rides.values(), ...riding])]
     // One camera is enough for people who ride together
     .filter((actor, i, all) => all.findIndex((other) => other.gained === actor.gained && Math.abs(other.km - actor.km) < CLOSE) === i)
     .slice(0, CAMERAS);
