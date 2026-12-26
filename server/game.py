@@ -215,7 +215,8 @@ class Room:
                     "yes": sum(votes.values()),
                     "no": len(votes) - sum(votes.values()),
                 }
-                for claim, votes in self.claims.items()
+                # In an order of their own, so that every answer gets votes in a big room
+                for claim, votes in sorted(self.claims.items(), key=lambda item: hash((viewer.name, item[0].text)))
                 if self.phase == "vote"
             ],
             "players": [describe(player) for player in self.players.values()],
