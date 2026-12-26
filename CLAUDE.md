@@ -62,7 +62,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - The host is the earliest joiner who is connected. Only they can start or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
 - A guess that isn't on the list can be put to a vote. Everyone else says yes or no, without seeing whose it is, and it counts for 60 points if more say yes than no. If everyone here said it, it counts without a vote. Playing alone, there is no vote. Answers voted in are printed to the Modal logs, so they can be added to the data.
-- Joining as "observer" on a computer shows the whole game on a TV. Observers aren't players: they never play, vote, host or hold up a question. The TV shows no answers before the reveal.
+- "Join as observer" on the menu, or the name "observer", shows the whole game on a TV. It is only for computers. Observers aren't players: they never play, vote, host or hold up a question. The TV shows no answers before the reveal.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer each get all of its depth.
