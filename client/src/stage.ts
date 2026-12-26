@@ -1,5 +1,5 @@
 import { Cast, pose } from './cast';
-import type { Hud, Racer } from './hud';
+import type { Racer } from './hud';
 import { label } from './labels';
 import { Podium } from './podium';
 import { cry, hum, play } from './sound';
@@ -8,7 +8,7 @@ import { bubble, type Feeling } from './world/bubble';
 import type { Mood } from './world/characters';
 import { clamp, lerp } from './world/pixels';
 import { Outing, RIDES, Roam, type Beat, type Journey, type Ride } from './world/rides';
-import { Route } from './world/route';
+import type { Route } from './world/route';
 import { World } from './world/world';
 
 export interface Actor extends Racer {
@@ -30,6 +30,11 @@ interface Remark {
   y?: number;
 }
 
+/** Shows where everyone is, on every frame. */
+export interface Display {
+  update(racers: Racer[], route: Route): void;
+}
+
 /** The road with everyone on it. Knows who they are and where they are going, but not why. */
 export class Stage {
   actors: Actor[] = [];
@@ -37,10 +42,12 @@ export class Stage {
   mood?: Mood;
   /** CSS pixels covered at the bottom. */
   cover = 0;
+  /** Only one stage can be heard at a time. */
+  loud = true;
+  /** Writes your name over your head too. */
+  named = false;
 
   private readonly world: World;
-  private readonly cast: Cast;
-  private readonly hud?: Hud;
   private readonly journeys = new Map<string, Journey>();
   private readonly leaps = new Map<string, { began: number; height: number }>();
   /** Where everyone was last drawn, as parts of the screen's width. */
@@ -54,17 +61,22 @@ export class Stage {
   private podium?: Podium;
   private warming = false;
   private began = 0;
+  /** Below 1 in a replay. */
+  private rate = 1;
   /** How much scenery had gone by when the journeys began. */
   private from = 0;
   private time = 0;
   /** When a remark was last out loud. A whole crowd at once is only noise. */
   private heard = 0;
 
-  constructor(canvas: HTMLCanvasElement, seed: number, hud?: Hud) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    route: Route,
+    private readonly display?: Display,
+    private readonly cast = new Cast(),
+  ) {
     this.world = new World(canvas);
-    this.world.route = new Route(seed);
-    this.cast = new Cast(this.world);
-    this.hud = hud;
+    this.world.route = route;
     canvas.onpointerdown = ({ clientX }) => {
       const [name] = [...this.seen].find(([, at]) => Math.abs(at * canvas.clientWidth - clientX) < 40) ?? [];
       if (!name) return;
@@ -72,6 +84,11 @@ export class Stage {
       cry(this.actors.find((actor) => actor.name === name)!.character.id);
     };
     requestAnimationFrame(this.step);
+  }
+
+  /** Fits into a small part of the screen, from its next change of size. */
+  set small(yes: boolean) {
+    [this.world.rows, this.world.below] = yes ? [230, 26] : [400, undefined];
   }
 
   /** Loads the road up to a distance. */
@@ -105,12 +122,21 @@ export class Stage {
 
   /** Everyone sets off at once, each in their own ride. */
   go() {
-    [this.began, this.from] = [this.time, this.world.road];
+    [this.began, this.from, this.rate] = [this.time, this.world.road, 1];
     this.actors = this.actors.map((actor) => {
       if (actor.gained) this.journeys.set(actor.name, new Outing(actor.km, actor.gained, actor.ride));
       return { ...actor, km: actor.km + actor.gained, gained: 0 };
     });
     this.sides.clear();
+  }
+
+  /** Shows a ride again from some seconds into it, at a part of its speed. */
+  replay(actors: Actor[], from: number, rate: number) {
+    this.actors = actors;
+    this.journeys.clear();
+    this.world.jump(actors.find((actor) => actor.you)!.km);
+    this.go();
+    [this.began, this.rate] = [this.time - from / rate, rate];
   }
 
   /** Everyone meets at a podium, or goes back to the road. */
@@ -129,7 +155,7 @@ export class Stage {
     const { world, actors, journeys } = this;
     const dt = Math.min(0.1, now / 1000 - this.time);
     this.time = now / 1000;
-    const t = this.time - this.began;
+    const t = (this.time - this.began) * this.rate;
     const you = actors.find((actor) => actor.you);
     if (you) {
       const journey = journeys.get(you.name);
@@ -144,14 +170,14 @@ export class Stage {
       if (journey) world.road = this.from + journey.road(t);
       world.shake = ride?.shake?.(t, drive) ?? 0;
       world.warp = ride?.warp?.(drive) ?? 0;
-      if (!(journey instanceof Roam)) this.listen(journey, t);
+      if (this.loud && !(journey instanceof Roam)) this.listen(journey, t);
       world.place += ((this.podium ? 0.5 : (ride?.place ?? 0.22)) - world.place) * (1 - Math.exp(-dt * 2.6));
     }
     world.covered += (this.cover - world.covered) * (1 - Math.exp(-dt * 9));
     world.cast = (view) => this.perform(view, t);
     world.draw(this.time);
-    document.documentElement.style.setProperty('--contrast', world.route.contrast(world.stretch));
-    this.hud?.update(actors.map((actor) => ({ ...actor, km: this.km(actor, t) })), world.route);
+    this.canvas.parentElement!.style.setProperty('--contrast', world.route.contrast(world.stretch));
+    this.display?.update(actors.map((actor) => ({ ...actor, km: this.km(actor, t) })), world.route);
     for (const [name, journey] of journeys) if (journey instanceof Outing && t > journey.over) journeys.delete(name);
     requestAnimationFrame(this.step);
   };
@@ -198,7 +224,7 @@ export class Stage {
       this.seen.set(part.actor.name, part.x / width);
     }
     const heads = parts.map((part) => ({ ...part, y: ground - this.cast.top(part) }));
-    label(view, heads.filter(({ actor }) => actor !== you).sort((a, b) => Math.abs(a.x - middle) - Math.abs(b.x - middle)));
+    label(view, heads.filter(({ actor }) => this.named || actor !== you).sort((a, b) => Math.abs(a.x - middle) - Math.abs(b.x - middle)));
     heads.slice(1).forEach(({ actor, x, y }, i) => {
       if (this.journeys.size) this.notice(actor.name, (this.km(actor, t) - this.world.km) * KM, x - middle, Math.sign(actor.km - you.km));
       this.remark(view, actor, x, y - 14, i);
@@ -212,7 +238,7 @@ export class Stage {
     this.sides.set(name, side);
     if (before === undefined || before === side || side !== end) return;
     this.remarks.set(name, { feeling: side > 0 ? 'laugh' : 'grump', began: this.time });
-    if (this.time - this.heard < 1.5) return;
+    if (!this.loud || this.time - this.heard < 1.5) return;
     this.heard = this.time;
     play(side > 0 ? 'laugh' : 'grump');
   }

@@ -1,160 +1,34 @@
 import './fonts';
 import { dock } from './dock';
+import { rank, row } from './board';
+import { connect, HOME_URL, room, send } from './connection';
 import { badge, Hud } from './hud';
-import { Stage, type Actor } from './stage';
-import { characters, type Mood } from './world/characters';
-import { ride } from './world/rides';
 import { shake } from './shake';
 import { awake, cry, isAwake, isMuted, mute, play } from './sound';
-
-const HOME_URL = 'https://kathirm.com/krillion/';
-/** Tries at getting back into the room before giving up. */
-const TRIES = 5;
-/** The same as on the server. */
-const RESULTS_SECONDS = 5;
-
-/** How rare an answer was, by the ride it got. */
-const LEVELS: Record<string, [name: string, colour: string]> = {
-  tractor: ['Common', '#b9bcc8'],
-  taxi: ['Uncommon', '#7fd4ff'],
-  racer: ['Rare', '#ff4a4a'],
-  saucer: ['Ball knowledge', '#bf6bff'],
-};
-
-interface Player {
-  name: string;
-  character: string;
-  connected: boolean;
-  /** Metres, as is `gained`. */
-  depth: number;
-  locked: boolean;
-  answer: string | null;
-  gained: number | null;
-  votedOut: boolean;
-}
-
-/** An answer that isn't on the list. */
-interface Claim {
-  answer: string;
-  yours: boolean;
-  vote: boolean | null;
-}
-
-interface State {
-  phase: 'waiting' | 'ready' | 'question' | 'vote' | 'reveal' | 'finished';
-  you: string;
-  host: string;
-  seed: number;
-  number: number;
-  questions: number;
-  prompt: string | null;
-  seconds: number;
-  remaining: number;
-  playing: boolean;
-  claims: Claim[];
-  players: Player[];
-}
-
-const room = new URLSearchParams(location.search).get('room')!;
+import { Stage } from './stage';
+import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, type State } from './state';
+import { countDown, getSet, stopTimers } from './timers';
+import type { Mood } from './world/characters';
+import { Route } from './world/route';
 
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const panel = find('.panel');
 const [count, clock, title, locked, note] = ['#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
-const [crew, board, caption, gain, go, lost, start, invite, home, sound, claim, claims] = ['#crew', '#board', '#caption', '#gain', '#go', '#lost', '#start', '#invite', '#home', '#mute', '#claim', '#claims'].map((id) => find(id));
+const [crew, board, caption, gain, go, start, invite, home, sound, claim, claims] = ['#crew', '#board', '#caption', '#gain', '#go', '#start', '#invite', '#home', '#mute', '#claim', '#claims'].map((id) => find(id));
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
-let socket: WebSocket;
 let state: State | undefined;
 let stage: Stage;
-let ticking: number;
-let draining: Animation | undefined;
 let calming: number;
 let ending: number;
 
-const paint = document.createElement('canvas').getContext('2d')!;
-/** Far apart for people who joined one after another, and never the same twice. */
-const colour = (i: number) => {
-  paint.fillStyle = `hsl(${275 + i * 137.5} 100% ${i % 2 ? 64 : 74}%)`;
-  return paint.fillStyle;
-};
-
 const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
-const km = (metres: number) => `${(metres / 1000).toFixed(1)} km`;
-const ordinal = (place: number) => place + { one: 'st', two: 'nd', few: 'rd', other: 'th', many: 'th', zero: 'th' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(place)];
-const list = (names: string[]) => new Intl.ListFormat('en').format(names);
-
-/** Everyone on the road. While `held`, they are still where they were before this question. */
-const actors = ({ players, you, phase }: State, held = false): Actor[] =>
-  players.map((player, i) => {
-    const gained = held ? player.gained! : 0;
-    return {
-      name: player.name,
-      character: characters.find(({ id }) => id === player.character) ?? characters[0],
-      colour: colour(i),
-      km: (player.depth - gained) / 1000,
-      gained: gained / 1000,
-      ride: ride(gained),
-      you: player.name === you,
-      ready: phase === 'question' && player.locked,
-    };
-  });
 
 function react(mood: Mood, seconds: number) {
   stage.mood = mood;
   clearTimeout(calming);
   calming = setTimeout(() => (stage.mood = undefined), seconds * 1000);
-}
-
-function row(actor: Actor, detail: string, distance: string) {
-  const item = document.createElement('li');
-  const [name, small, far] = ['strong', 'span', 'b'].map((tag) => document.createElement(tag));
-  [name.textContent, small.textContent, far.textContent] = [actor.name, detail, distance];
-  item.classList.toggle('you', actor.you);
-  item.style.setProperty('--colour', actor.colour);
-  item.append(badge(actor), name, small, far);
-  return item;
-}
-
-/** Best on top, turning up from the bottom. */
-function rank(heading: string, rows: [by: number, row: HTMLElement][], seconds = 2.4) {
-  const sorted = rows.sort(([a], [b]) => b - a).map(([, item]) => item);
-  const gap = Math.min(0.35, seconds / sorted.length);
-  sorted.forEach((item, i) => item.style.setProperty('--delay', `${(sorted.length - 1 - i) * gap}s`));
-  board.querySelector('h2')!.textContent = heading;
-  board.querySelector('ol')!.replaceChildren(...sorted);
-  board.hidden = false;
-}
-
-function countDown({ seconds, remaining }: State) {
-  const ends = performance.now() + remaining * 1000;
-  draining?.cancel();
-  draining = panel.animate({ '--left': [`${(remaining / seconds) * 100}%`, '0%'] }, remaining * 1000);
-  const tick = () => {
-    const left = Math.max(0, Math.ceil((ends - performance.now()) / 1000));
-    if (clock.textContent === String(left)) return;
-    clock.textContent = String(left);
-    panel.classList.toggle('late', left <= 5);
-    if (left && left <= 5) play('tick');
-  };
-  ticking = setInterval(tick, 200);
-  tick();
-}
-
-/** 3, 2, 1. */
-function getSet({ remaining }: State) {
-  const ends = performance.now() + remaining * 1000;
-  const tick = () => {
-    const left = Math.max(1, Math.ceil((ends - performance.now()) / 1000));
-    if (left > 3 || go.textContent === String(left)) return;
-    go.textContent = String(left);
-    go.animate({ scale: ['1.9', '1'], opacity: [0, 1] }, { duration: 260, easing: 'cubic-bezier(0.3, 1.8, 0.6, 1)' });
-    stage.leap(state!.you, 16);
-    play('count');
-  };
-  go.textContent = '';
-  ticking = setInterval(tick, 50);
-  tick();
 }
 
 /** Shows what everyone said, then takes them as far as it got them. */
@@ -226,7 +100,7 @@ function render(next: State) {
   if (phase === 'reveal' && before && !fresh) return;
 
   if (!stage) {
-    stage = new Stage(find<HTMLCanvasElement>('canvas'), next.seed, new Hud(document.body));
+    stage = new Stage(find<HTMLCanvasElement>('canvas'), new Route(next.seed), new Hud(document.body));
     dock(panel, stage);
   }
   const you = players.find(({ name }) => name === next.you)!;
@@ -236,7 +110,7 @@ function render(next: State) {
   // Far enough for the longest ride, so nothing loads during one
   if (phase !== 'reveal' || !before) stage.ready(you.depth / 1000 + 12);
   stage.warm();
-  clearInterval(ticking);
+  stopTimers();
   if (fresh) {
     clearTimeout(ending);
     note.hidden = false;
@@ -244,7 +118,6 @@ function render(next: State) {
   if (fresh) clock.textContent = '';
 
   panel.hidden = phase === 'reveal';
-  panel.classList.remove('late');
   clock.hidden = phase !== 'question' && phase !== 'vote';
   panel.classList.toggle('timed', !clock.hidden);
   claims.hidden = phase !== 'vote';
@@ -289,7 +162,7 @@ function render(next: State) {
   }
 
   if (phase === 'ready') {
-    getSet(next);
+    getSet(next, () => stage.leap(next.you, 16));
     count.textContent = `Question ${number} of ${next.questions}`;
     title.textContent = number > 1 ? 'Next question in' : 'First question in';
     note.textContent = `Everyone answers at once. You have ${next.seconds} seconds.`;
@@ -374,10 +247,6 @@ guess.oninput = () => {
   stage.leap(state!.you, 5);
 };
 
-home.onclick = () => location.assign(HOME_URL);
-
-const send = (message: object) => socket.send(JSON.stringify(message));
-
 form.onsubmit = (event) => {
   event.preventDefault();
   if (!guess.value.trim()) return;
@@ -414,28 +283,8 @@ awake.then(() => {
   if (state?.phase === 'waiting') cry(actors(state).find(({ you }) => you)!.character.id);
 });
 
-let tries = 0;
-
-function connect() {
-  socket = new WebSocket(`/ws${location.search}`);
-  const hanging = setTimeout(() => socket.close(), 4000);
-  socket.onopen = () => clearTimeout(hanging);
-  socket.onmessage = (event) => {
-    lost.hidden = true;
-    tries = 0;
-    const message = JSON.parse(event.data);
-    if ('rejected' in message) reject(message.rejected);
-    else if ('suggested' in message) suggest(message.suggested);
-    else render(message);
-  };
-  socket.onclose = () => {
-    clearTimeout(hanging);
-    lost.textContent = 'Reconnecting…';
-    if (lost.hidden) play('leave');
-    lost.hidden = false;
-    if (++tries > TRIES) location.replace(`${HOME_URL}?${new URLSearchParams({ room })}`);
-    else setTimeout(connect, 1000);
-  };
-}
-
-connect();
+connect('/ws', (message) => {
+  if ('rejected' in message) reject(message.rejected);
+  else if ('suggested' in message) suggest(message.suggested);
+  else render(message);
+});

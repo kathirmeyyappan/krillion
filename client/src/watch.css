@@ -1,0 +1,271 @@
+/* The game on a TV. Everything has its own place, so nothing covers the road. */
+
+body {
+  --side: clamp(230px, 19vw, 420px);
+  --head: 92px;
+  --foot: clamp(160px, 23vh, 300px);
+  --unit: clamp(24px, 3.4vh, 44px);
+  user-select: none;
+}
+
+body.idle {
+  cursor: none;
+}
+
+#home {
+  position: fixed;
+  top: 24px;
+  left: 20px;
+  z-index: 3;
+  height: 44px;
+}
+
+#cameras {
+  position: fixed;
+  inset: var(--head) var(--side) var(--foot) 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 6px;
+}
+
+#cameras:is([data-shots='1'], [data-shots='2']) .camera,
+#cameras:is([data-shots='3'], [data-shots='5']) .camera:first-child,
+#cameras .replay {
+  grid-column: 1 / -1;
+}
+
+.camera {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.camera canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Its frame, over the picture */
+.camera::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inherit;
+  pointer-events: none;
+}
+
+.camera.replay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.replay::before {
+  content: 'Replay';
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 1;
+  padding: 12px 14px 10px;
+  color: var(--cream);
+  background: #d3263f;
+  border: 4px solid var(--ink);
+  font: calc(var(--unit) * 0.7) / 1 var(--pixel);
+  text-transform: uppercase;
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  to {
+    color: #ffffff66;
+  }
+}
+
+/* Who it follows, and what they said */
+.bar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  max-width: calc(100% - 20px);
+  padding: 3px 14px 5px 6px;
+  background: var(--ink);
+  border-left: 8px solid var(--colour);
+  font-size: var(--unit);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.wide .bar {
+  display: none;
+}
+
+.bar img {
+  width: 1.25em;
+}
+
+.bar strong {
+  font-weight: 400;
+}
+
+.bar b {
+  color: var(--colour);
+  font: 0.5em/1 var(--pixel);
+}
+
+.bar span {
+  color: #b9aed0;
+  font-size: 0.8em;
+}
+
+.bar p {
+  transform-origin: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar p:empty {
+  display: none;
+}
+
+/* Where to join, until the game starts */
+
+#sign {
+  top: calc(var(--head) + 7vh);
+  right: var(--side);
+  left: 0;
+}
+
+#sign h1 {
+  margin-top: 0.4em;
+  font-size: min(11vh, 4.6vw);
+  text-transform: uppercase;
+}
+
+#sign p {
+  margin: 0;
+  font-size: calc(var(--unit) * 1.4);
+}
+
+/* The line on top, and the standings down the side */
+
+.hud .line {
+  top: 28px;
+  left: 150px;
+}
+
+.hud .standings {
+  --row: calc((100vh - var(--head) - var(--foot) - 20px) / max(var(--rows), 9));
+  top: var(--head);
+  right: 0;
+  bottom: var(--foot);
+  width: calc(var(--side) - 6px);
+  height: auto;
+  background: var(--ink);
+  border: 0;
+  box-shadow: none;
+}
+
+.hud .row {
+  height: var(--row);
+  font-size: min(calc(var(--row) * 0.72), var(--unit));
+  translate: 0 calc(var(--slot) * var(--row));
+}
+
+.hud .row img {
+  width: 1.2em;
+}
+
+.hud .rank {
+  width: 1.1em;
+}
+
+.hud .row.ready::after {
+  display: none;
+}
+
+.hud .row.ready .name::after {
+  content: ' ✓';
+  color: #5be08a;
+}
+
+/* What is going on */
+
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: var(--foot);
+  padding: 0 36px;
+}
+
+.panel > div {
+  flex: 1;
+  min-width: 0;
+}
+
+#count {
+  color: #b9aed0;
+  font: calc(var(--unit) * 0.45) / 1 var(--pixel);
+  text-transform: uppercase;
+}
+
+.panel #title {
+  margin: 0.25em 0 0.15em;
+  font-size: calc(var(--unit) * 1.65);
+}
+
+.panel #title.long {
+  font-size: calc(var(--unit) * 1.25);
+}
+
+.panel #note {
+  overflow: hidden;
+  color: #b9aed0;
+  font-size: calc(var(--unit) * 0.85);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel :is(#clock, #go) {
+  width: 2.2em;
+  height: auto;
+  font: calc(var(--unit) * 2.6) / 1 var(--pixel);
+  text-align: right;
+}
+
+/* Everyone's answers, in as many columns as they need */
+
+#board {
+  --colour: var(--contrast);
+  inset: var(--head) var(--side) var(--foot) 0;
+  width: auto;
+  padding: 24px;
+  background: rgb(18 13 28 / 72%);
+  translate: none;
+}
+
+#board ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--unit) * 11)), 1fr));
+  align-content: start;
+  gap: 8px 14px;
+}
+
+#board h2 {
+  font-size: calc(var(--unit) * 1.4);
+}
+
+#board li {
+  margin: 0;
+}
+
+#board strong {
+  overflow: hidden;
+  font-size: var(--unit);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

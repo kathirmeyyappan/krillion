@@ -36,6 +36,11 @@ export class World {
   /** How far the view stretches towards its edges, 0–1. */
   warp = 0;
 
+  /** About how many art pixels tall the view should be. Takes effect when its size next changes. */
+  rows = 450;
+  /** How much road shows below the ground line when nothing covers it. The usual amount if not set. */
+  below?: number;
+
   /** What is on the road so far, and the first lap that isn't decided yet. */
   private runs: Run[] = [];
   private next = 0;
@@ -50,11 +55,7 @@ export class World {
   private width = 1;
   private height = 1;
 
-  constructor(
-    private readonly canvas: HTMLCanvasElement,
-    /** About how many art pixels tall the view should be. */
-    private readonly rows = 450,
-  ) {
+  constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -108,6 +109,7 @@ export class World {
       scroll: road * KM,
       into: 0,
       time,
+      rim: this.biome?.rim ?? '#ffffff',
       spots: () => [],
       snap: (value) => Math.round(value * this.fine) / this.fine,
     };
@@ -178,9 +180,8 @@ export class World {
     return this.width * this.place + (startOf(lap) - this.road) * KM * depth;
   }
 
-  /** How much road shows below the ground line when nothing covers it. */
   private get verge() {
-    return Math.round(Math.max(84, this.height * 0.2));
+    return this.below ?? Math.round(Math.max(84, this.height * 0.2));
   }
 
   private inSight(lap: number) {

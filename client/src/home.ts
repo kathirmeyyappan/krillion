@@ -5,6 +5,7 @@ import { cry, play } from './sound';
 import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
+import { Route } from './world/route';
 
 const JOIN_URL = import.meta.env.VITE_JOIN_URL ?? 'https://kathirmey--krillion-join.modal.run';
 /** Kilometres a second behind the menu. */
@@ -17,11 +18,12 @@ const form = document.querySelector('form')!;
 const name = form.querySelector<HTMLInputElement>('[name=name]')!;
 const roomName = form.querySelector<HTMLInputElement>('[name=room]')!;
 const creating = !!form.querySelector('#questions');
-const submit = form.querySelector<HTMLButtonElement>('button')!;
-const ask = submit.textContent;
+const buttons = form.querySelectorAll('button');
+let pressed = buttons[0];
+let ask = pressed.textContent;
 const note = form.querySelector<HTMLElement>('#note')!;
 
-const stage = new Stage(document.querySelector('canvas')!, Math.floor(Math.random() * 1e6));
+const stage = new Stage(document.querySelector('canvas')!, new Route(Math.floor(Math.random() * 1e6)));
 dock(form, stage);
 
 function stepper<T>(id: string, choices: T[], start: T, show = String as (choice: T) => string, changed?: (choice: T) => void) {
@@ -69,8 +71,8 @@ async function address(room: string) {
 }
 
 function fail(text: string) {
-  submit.disabled = false;
-  submit.textContent = ask;
+  buttons.forEach((button) => (button.disabled = false));
+  pressed.textContent = ask;
   stage.roam(CRUISE);
   note.textContent = text;
   shake(form);
@@ -92,18 +94,29 @@ form.oninput = () => {
 };
 roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(/[^a-z]/g, ''));
 
+// Observers don't need a name
+for (const button of buttons) {
+  button.onclick = () => {
+    name.required = button.id !== 'observe';
+  };
+}
+
 form.onsubmit = async (event) => {
   event.preventDefault();
   const room = roomName.value;
-  submit.disabled = true;
-  submit.textContent = 'Loading…';
+  pressed = event.submitter as HTMLButtonElement;
+  ask = pressed.textContent;
+  const player = pressed.id === 'observe' ? 'observer' : name.value.trim();
+  if (player.toLowerCase() === 'observer' && matchMedia('(max-width: 899px)').matches) return fail('Observers need a bigger screen. Open this on a computer.');
+  buttons.forEach((button) => (button.disabled = true));
+  pressed.textContent = 'Loading…';
   note.textContent = '';
   stage.roam(0.5);
   play('start');
   try {
     const url = await address(room);
     if (!url) return fail(creating ? `There's already a room called “${room}”. Pick another name, or join it.` : `There's no room called “${room}”. Check the name, or create one.`);
-    const settings = { room, name: name.value.trim(), character: character().id, questions: String(questions()), seconds: String(seconds()) };
+    const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()) };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {
     fail("Couldn't reach the game. Try again in a moment.");

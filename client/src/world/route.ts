@@ -7,7 +7,11 @@ export class Route {
   private readonly order: number[] = [];
   private readonly loaded = new Map<string, Biome | Promise<unknown>>();
 
-  constructor(readonly seed: number) {}
+  constructor(
+    readonly seed: number,
+    /** Biomes to keep once they are loaded. */
+    private readonly kept = 6,
+  ) {}
 
   /** Which stretch of road a distance is on. */
   static stretch = (km: number) => Math.max(0, Math.floor(km / BIOME_KM));
@@ -46,7 +50,7 @@ export class Route {
     // Most recent last, so the oldest can go.
     this.loaded.delete(key);
     this.loaded.set(key, biome);
-    if (this.loaded.size > 6) this.loaded.delete(this.loaded.keys().next().value!);
+    if (this.loaded.size > this.kept) this.loaded.delete(this.loaded.keys().next().value!);
     return biome;
   }
 }
