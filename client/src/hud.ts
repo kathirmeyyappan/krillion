@@ -68,13 +68,13 @@ class Entry {
     this.row.remove();
   }
 
-  show(racer: Racer, along: number, lift: number, place: number, slot: number) {
+  show(racer: Racer, along: number, lift: number, rank: number, slot: number) {
     const distance = `${racer.km.toFixed(1)} km`;
     this.pin.style.setProperty('--along', String(along));
     this.pin.style.setProperty('--lift', `${lift}px`);
     this.pin.setAttribute('aria-label', `${racer.name}, ${distance}`);
     this.tip.textContent = `${racer.name} · ${distance}`;
-    this.rank.textContent = String(place + 1);
+    this.rank.textContent = String(rank);
     this.distance.textContent = distance;
     for (const part of [this.pin, this.row]) part.classList.toggle('ready', Boolean(racer.ready));
     this.row.hidden = slot < 0;
@@ -125,7 +125,7 @@ export class Hud {
       const crowd = racers.reduce((sum, other) => sum + (other === racer ? 0 : Math.max(0, 1 - (Math.abs(other.km - racer.km) / far) * (width / 52))), 0);
       const lift = racer.you ? 0 : [-13, 13, -6, 7][i % 4] * Math.min(1, crowd * 1.4);
       const last = Math.min(this.rows, racers.length) - 1;
-      entry.show(racer, racer.km / far, lift, place, mine > last ? (place === mine ? last : place < last ? place : -1) : place <= last ? place : -1);
+      entry.show(racer, racer.km / far, lift, ranked.findIndex(({ km }) => km === racer.km) + 1, mine > last ? (place === mine ? last : place < last ? place : -1) : place <= last ? place : -1);
     });
     this.list.style.setProperty('--rows', String(Math.min(this.rows, racers.length)));
   }
