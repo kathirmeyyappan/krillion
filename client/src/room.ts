@@ -59,7 +59,7 @@ const room = new URLSearchParams(location.search).get('room')!;
 
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const panel = find('.panel');
-const [timer, count, clock, title, locked, note] = ['#timer', '#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
+const [count, clock, title, locked, note] = ['#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
 const [crew, board, caption, gain, go, lost, start, invite, home, sound, claim, claims] = ['#crew', '#board', '#caption', '#gain', '#go', '#lost', '#start', '#invite', '#home', '#mute', '#claim', '#claims'].map((id) => find(id));
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
@@ -68,6 +68,7 @@ let socket: WebSocket;
 let state: State | undefined;
 let stage: Stage;
 let ticking: number;
+let draining: Animation | undefined;
 let calming: number;
 let ending: number;
 
@@ -127,8 +128,8 @@ function rank(heading: string, rows: [by: number, row: HTMLElement][], seconds =
 
 function countDown({ seconds, remaining }: State) {
   const ends = performance.now() + remaining * 1000;
-  timer.getAnimations().forEach((animation) => animation.cancel());
-  timer.animate({ scale: [`${remaining / seconds} 1`, '0 1'] }, { duration: remaining * 1000, fill: 'forwards' });
+  draining?.cancel();
+  draining = panel.animate({ '--left': [`${(remaining / seconds) * 100}%`, '0%'] }, remaining * 1000);
   const tick = () => {
     const left = Math.max(0, Math.ceil((ends - performance.now()) / 1000));
     if (clock.textContent === String(left)) return;
@@ -244,7 +245,8 @@ function render(next: State) {
 
   panel.hidden = phase === 'reveal';
   panel.classList.remove('late');
-  timer.hidden = clock.hidden = phase !== 'question' && phase !== 'vote';
+  clock.hidden = phase !== 'question' && phase !== 'vote';
+  panel.classList.toggle('timed', !clock.hidden);
   claims.hidden = phase !== 'vote';
   form.hidden = !guessing;
   locked.hidden = phase !== 'question' || !you.locked;
