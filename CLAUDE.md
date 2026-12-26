@@ -85,7 +85,7 @@ What Kathir has said:
 - The question and answer sit in a dark panel at the bottom, on phones and computers.
 - The reveal is a screen of everyone's answers, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value.
-- Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in purple-hot fire, blur and fisheye.
+- Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
