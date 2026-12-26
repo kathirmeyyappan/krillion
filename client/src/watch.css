@@ -214,7 +214,7 @@ body.idle {
   text-align: right;
 }
 
-/* Everyone's answers, in as many columns as they need */
+/* Everyone's answers, eight to a column */
 
 #board {
   --colour: var(--contrast);
@@ -225,26 +225,66 @@ body.idle {
   translate: none;
 }
 
-#board ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--unit) * 11)), 1fr));
-  align-content: start;
-  gap: 8px 14px;
-}
-
 #board h2 {
   font-size: calc(var(--unit) * 1.4);
+}
+
+#board ol {
+  display: grid;
 }
 
 #board li {
   margin: 0;
 }
 
-#board strong {
+#board:not(.votes) ol {
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, calc(var(--unit) * 26));
+  justify-content: center;
+  gap: 8px 14px;
+}
+
+/* Sizes follow the height of the row */
+#board:not(.votes) li {
+  container-type: size;
+  grid-template: 'icon name far' auto 'icon small far' auto / auto 1fr auto;
+  align-content: center;
+  padding: 0 14px;
+}
+
+#board:not(.votes) img {
+  width: 82cqh;
+}
+
+#board :is(strong, span) {
   overflow: hidden;
-  font-size: var(--unit);
+  line-height: 0.95;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#board:not(.votes) strong {
+  color: #b9aed0;
+  font-size: 40cqh;
+}
+
+#board:not(.votes) span {
+  color: var(--cream);
+  font-size: 60cqh;
+}
+
+#board:not(.votes) b {
+  font-size: 30cqh;
+}
+
+/* Three columns leave less room for answers */
+#board:not(.votes) li:is(:nth-child(n + 17), :has(~ :nth-child(17))) {
+  grid-template: 'icon name far' auto 'icon small small' auto / auto 1fr auto;
+
+  b {
+    align-self: end;
+  }
 }
 
 /* Votes, with yes and no pushing each other along a bar */
