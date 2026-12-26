@@ -20,22 +20,16 @@ const ANSWERS = 18;
 const TURN = 5;
 /** Rows in the standings. */
 const ROWS = 16;
-const REPLAY_SPEED = 0.3;
 /** Kilometres between people who can share a camera. */
 const CLOSE = 0.4;
-/** Seconds of the ride before the moment it is about. */
-const LEAD = 0.8;
 
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 const [grid, sign, board, count, title, note, clock, go, panel] = ['#cameras', '#sign', '#board', '#count', '#title', '#note', '#clock', '#go', '.panel'].map(find);
 
 let state: State | undefined;
 let cameras: Camera[] = [];
-let replay: Camera;
 /** Whose cameras are on. */
 let stars: string[] = [];
-/** The best moment of the last rides, and everyone as they were before them. */
-let best: { everyone: Actor[]; star: string; time: number; text: string } | undefined;
 let timers: number[] = [];
 
 const later = (seconds: number, act: () => void) => timers.push(setTimeout(act, seconds * 1000));
@@ -45,16 +39,10 @@ function setUp({ seed }: State) {
   const cast = new Cast();
   const hud = new Hud(document.body, ROWS);
   cameras = Array.from({ length: CAMERAS }, (_, i) => new Camera(grid, route, cast, i ? undefined : hud));
-  replay = new Camera(grid, route, cast);
-  replay.root.classList.add('replay');
-  replay.root.hidden = true;
+  // The rest would only make noise
+  for (const { stage } of cameras.slice(1)) stage.loud = false;
   // Far enough to have loaded every biome
   cameras[0].stage.ready(100);
-  hear(cameras[0]);
-}
-
-function hear(camera: Camera) {
-  for (const { stage } of [...cameras, replay]) stage.loud = stage === camera.stage;
 }
 
 /** Everyone, as seen by the camera on one of them. */
@@ -178,16 +166,6 @@ function reveal(now: State) {
   play(top.length ? 'end' : 'aww');
 
   const longest = furthest[0];
-  best = undefined;
-  if (longest.gained) {
-    const pass = news.find(({ place }) => place === Math.min(...news.map(({ place }) => place)));
-    const { ride } = longest;
-    const outing = new Outing(longest.km, longest.gained, ride);
-    best = pass
-      ? { everyone, star: pass.who.name, time: pass.time, text: describe(pass) }
-      : { everyone, star: longest.name, time: outing.done / 2, text: `${longest.name} goes ${longest.gained.toFixed(1)} km with “${answers.get(longest.name)!.answer}”` };
-  }
-
   later(RESULTS_SECONDS, () => {
     board.hidden = true;
     if (!longest.gained) return;
@@ -224,8 +202,7 @@ function render(next: State) {
   if (fresh) {
     timers.forEach(clearTimeout);
     timers = [];
-    board.hidden = replay.root.hidden = true;
-    hear(cameras[0]);
+    board.hidden = true;
     clock.textContent = '';
     note.textContent = '';
     for (const camera of cameras) camera.say('');
@@ -250,13 +227,7 @@ function render(next: State) {
 
   if (phase === 'ready') {
     getSet(next, () => stars.forEach((name, i) => cameras[i].stage.leap(name, 16)));
-    if (fresh && best && number > 1) {
-      replay.root.hidden = false;
-      replay.stage.small = false;
-      replay.stage.replay(seenBy(best.everyone, best.star), Math.max(0, best.time - LEAD), REPLAY_SPEED);
-      hear(replay);
-      tell(best.text);
-    } else if (fresh) tell(number > 1 ? 'Next question' : 'Get ready');
+    if (fresh) tell(number > 1 ? 'Next question' : 'Get ready');
     note.textContent = `Everyone answers at once, in ${next.seconds} seconds. The rarer the answer, the further it goes.`;
   }
 
