@@ -1,6 +1,8 @@
+import maye from './entrances/maye.mp3';
+import santa from './entrances/santa.mp3';
+import snoop from './entrances/snoop.mp3';
 import { clamp, lerp, type Point } from './world/pixels';
 
-/** Everything is made on the spot, so there is nothing to download. */
 let context: AudioContext | undefined;
 let master: GainNode;
 /** Engines go through here, to make way for anything big. */
@@ -208,6 +210,23 @@ const SOUNDS = {
 
 export type Sound = keyof typeof SOUNDS;
 
+/** Decode once, then use a fresh source for each entrance. */
+function entrance(url: string) {
+  const clip = fetch(url)
+    .then((response) => response.arrayBuffer())
+    .then((bytes) => context!.decodeAudioData(bytes))
+    .catch(() => undefined);
+
+  return async () => {
+    const buffer = await clip;
+    if (!buffer || muted || !isAwake()) return;
+    const source = context!.createBufferSource();
+    source.buffer = buffer;
+    source.connect(master);
+    source.start();
+  };
+}
+
 const CRIES: Record<string, () => void> = {
   // Ooh ooh, ah ah!
   monkey: () => {
@@ -223,30 +242,12 @@ const CRIES: Record<string, () => void> = {
     sing([300, 430, 620, 540, 330], [340, 480, 700, 600, 380], { long: 1.1, loud: 0.35, shape: 'triangle' }, 45);
     hiss(500, 900, { long: 1, loud: 0.06 });
   },
-  // Ho, ho, ho!
-  santa: () => {
-    [150, 140, 128].forEach((pitch, i) => {
-      const at = i * 0.33;
-      hiss(900, 700, { at, long: 0.08, loud: 0.25 });
-      sing([pitch, pitch * 1.15, pitch * 0.8], [430, 500, 400], { at: at + 0.04, long: 0.27, loud: 0.8 }, 0, 4);
-    });
-  },
-  // Hut, hut!
-  maye: () => {
-    for (const at of [0, 0.3]) {
-      hiss(1600, 1200, { at, long: 0.05, loud: 0.35 });
-      sing([185, 200, 165], [640, 700, 620], { at: at + 0.03, long: 0.13, loud: 1.1 });
-      hiss(7000, 4000, { at: at + 0.17, long: 0.04, loud: 0.4 });
-    }
-  },
-  // A whiny synth that slides from note to note, over a slow bass
-  snoop: () => {
-    sing([880, 1175, 1047, 880, 784, 880].flatMap((pitch) => [pitch, pitch, pitch]), [2000, 2600, 2200], { long: 1.7, loud: 0.3 }, 22);
-    [110, 110, 98, 110].forEach((pitch, i) => note(pitch, { at: [0, 0.42, 0.85, 1.28][i], long: 0.4, loud: 0.45, to: pitch * 0.97, shape: 'triangle' }));
-  },
+  santa: entrance(santa),
+  maye: entrance(maye),
+  snoop: entrance(snoop),
 };
 
-/** What a character says when it turns up. */
+/** A character’s entrance sound. */
 export function cry(character: string) {
   if (isAwake() && !muted) CRIES[character]();
 }
