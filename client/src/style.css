@@ -285,8 +285,9 @@ button:disabled {
 #clock {
   color: var(--cream);
   font-size: 20px;
-  /* On its own layer, or browsers leave bits of the last number behind */
+  /* Its own layer and an invisible shadow, or browsers leave bits of the last number behind */
   will-change: scale;
+  text-shadow: 0 -2px var(--ink), 0 2px var(--ink);
 }
 
 .late {
