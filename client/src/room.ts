@@ -6,7 +6,7 @@ import { badge, Hud } from './hud';
 import { shake } from './shake';
 import { awake, cry, isAwake, isMuted, mute, play } from './sound';
 import { Stage } from './stage';
-import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, type State } from './state';
+import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
 import { countDown, getSet, stopTimers } from './timers';
 import type { Mood } from './world/characters';
 import { Route } from './world/route';
@@ -36,12 +36,9 @@ async function reveal(now: State) {
   const everyone = (stage.actors = actors(now, true));
   rank(
     now.prompt!,
-    now.players.map(({ answer, gained, votedOut }, i) => {
-      const detail = answer ? answer + (votedOut ? ' · voted out' : '') : 'No answer';
-      return [gained!, row(everyone[i], detail, `+${km(gained!)}`)];
-    }),
+    now.players.map((player, i) => [player.gained!, row(everyone[i], said(player), `+${km(player.gained!)}`)]),
   );
-  const { votedOut } = now.players.find(({ name }) => name === now.you)!;
+  const { votedIn } = now.players.find(({ name }) => name === now.you)!;
   const { gained, ride } = everyone.find(({ you }) => you)!;
   react(gained ? 'happy' : 'sad', gained ? RESULTS_SECONDS : 60);
   play(gained ? 'end' : 'aww');
@@ -49,7 +46,7 @@ async function reveal(now: State) {
   if (state!.phase !== 'reveal') return;
   board.hidden = true;
   if (gained) flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
-  else if (everyone.some((actor) => actor.gained)) say(`${votedOut ? 'Voted out' : 'No answer'}, so no ride this time`);
+  else if (everyone.some((actor) => actor.gained)) say(`${votedIn === false ? 'Voted out' : 'No answer'}, so no ride this time`);
   stage.go();
 }
 
@@ -67,8 +64,8 @@ function say(text: string) {
 }
 
 /** Everyone else decides whether an answer counts. */
-function poll({ claims: all }: State, fresh: boolean) {
-  const items = all.map(({ answer, yours, vote }) => {
+function poll({ claims: all, prompt }: State, fresh: boolean) {
+  const items = all.map(({ answer, yours, vote }, i) => {
     const item = document.createElement('li');
     const name = document.createElement('b');
     name.textContent = answer;
@@ -82,14 +79,17 @@ function poll({ claims: all }: State, fresh: boolean) {
       return button;
     });
     item.append(name, ...(yours ? ['Yours'] : buttons));
-    if (!fresh) item.style.animation = 'none';
+    item.style.animation = fresh ? '' : 'none';
+    item.style.animationDelay = `${i * 0.1}s`;
     return item;
   });
   const top = claims.scrollTop;
   claims.replaceChildren(...items);
   claims.scrollTop = top;
   const left = all.some(({ yours, vote }) => !yours && vote === null);
-  note.textContent = left ? `Not on the list, but someone said ${all.length > 1 ? 'these. Should they' : 'this. Should it'} count?` : 'Waiting for everyone else to vote';
+  title.textContent = `Should ${all.length > 1 ? 'these answers' : 'this answer'} count?`;
+  count.textContent = left ? 'Vote' : 'Waiting for the others';
+  note.textContent = `60 points${all.length > 1 ? ' each' : ''}, for “${prompt}”`;
 }
 
 function render(next: State) {
@@ -191,11 +191,17 @@ function render(next: State) {
     }
   }
 
+  if (phase === 'unlisted') {
+    count.textContent = 'Vote';
+    title.textContent = 'Some players added answers not in the database…';
+    title.classList.remove('long');
+    note.textContent = 'Time to vote!';
+    if (fresh) play('suggest');
+  }
+
   if (phase === 'vote') {
     countDown(next);
-    count.textContent = 'Vote';
-    title.textContent = next.prompt;
-    title.classList.toggle('long', next.prompt!.length > 100);
+    title.classList.remove('long');
     poll(next, fresh);
   }
 
