@@ -87,7 +87,7 @@ What Kathir has said:
 - A biome is sweeping, not cluttered: one big landmark with open space around it, and only things you would expect to find there. No gags in the scenery.
 - Any biome can follow any other, and they never fade into each other. Layers change at their own speeds.
 - The question and answer sit in a dark panel at the bottom, on phones and computers.
-- The reveal is a screen of everyone's answers, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
+- The reveal is a screen of everyone's answers, with a ticking countdown in the corner, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.

@@ -8,7 +8,7 @@ import { highlights, passes, type Pass } from './passes';
 import { cry, play } from './sound';
 import type { Actor } from './stage';
 import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
-import { countDown, getSet, stopTimers } from './timers';
+import { countDown, getSet, readOut, stopTimers } from './timers';
 import { Outing } from './world/rides';
 import './wake';
 import { Route } from './world/route';
@@ -177,6 +177,7 @@ function reveal(now: State) {
   tell(top.length ? `${who(leaders, 'goes', 'go')} furthest!` : 'Nobody got one');
   note.textContent = now.prompt;
   play(top.length ? 'end' : 'aww');
+  readOut();
 
   const longest = furthest[0];
   later(RESULTS_SECONDS, () => {
