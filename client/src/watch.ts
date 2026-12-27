@@ -9,15 +9,14 @@ import { cry, play } from './sound';
 import type { Actor } from './stage';
 import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
 import { countDown, getSet, readOut, stopTimers } from './timers';
-import { Outing } from './world/rides';
+import { Outing, RIDES } from './world/rides';
 import './wake';
 import { Route } from './world/route';
 
 /** Most players on the screen at once. */
 const CAMERAS = 6;
-/** Most rides on the screen at once. Two are enough unless there are more comebacks to see. */
-const RIDES = 4;
-const USUAL = 2;
+/** Most rides on the screen at once. */
+const SHOTS = 3;
 /** Most rows on the board, from the best. Three columns of eight. */
 const ANSWERS = 24;
 /** Seconds until the cameras move on, when there are more. */
@@ -143,19 +142,19 @@ function poll({ claims, prompt }: State, fresh: boolean) {
 /** Who to say it about. */
 const who = (names: string[], one: string, many: string) => `${names.length > 3 ? `${names.length} players` : list(names)} ${names.length > 1 ? many : one}`;
 
-/** Whose rides to show, the best first: whoever comes from behind and flies past the most people. */
+/** Whose rides to show. The main one is fast, with the most overtaking. Others need plenty of it too, and one of them should be slow. */
 function shots(furthest: Actor[], all: Pass[]) {
-  const passed = (actor: Actor) => all.filter(({ who }) => who === actor).flatMap(({ past }) => past).length;
+  const fast = ({ ride }: Actor) => RIDES.indexOf(ride!) > 1;
+  const busy = (actor: Actor) => all.flatMap(({ who, past }) => (who === actor ? past : past.filter((other) => other === actor))).length;
   const riders = furthest
     .filter(({ gained }) => gained)
-    .sort((a, b) => passed(b) - passed(a))
+    .sort((a, b) => Number(fast(b)) - Number(fast(a)) || busy(b) - busy(a))
     // One camera is enough for people who ride together
     .filter((actor, i, all) => all.findIndex((other) => other.ride === actor.ride && Math.abs(other.km - actor.km) < CLOSE) === i);
-  const comebacks = riders.filter((actor) => passed(actor) >= Math.max(2, furthest.length / 3));
-  if (comebacks.length >= USUAL) return comebacks.slice(0, RIDES);
-  const [first, ...others] = riders;
-  // Another kind of ride, if there is one
-  return first ? [first, others.find(({ ride }) => ride !== first.ride) ?? others[0]].filter(Boolean) : [];
+  const [main, ...others] = riders;
+  const good = others.filter((actor) => busy(actor) >= Math.max(2, furthest.length / 4));
+  const slow = good.find((actor) => !fast(actor));
+  return main ? [main, ...new Set([slow ?? good[0], ...good].filter(Boolean))].slice(0, SHOTS) : [];
 }
 
 /** What everyone said, then their rides. */
