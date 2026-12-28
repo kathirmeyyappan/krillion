@@ -17,7 +17,7 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
 1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name and character, and the room to join or the code and settings of a new one, then goes to the address `join` returns. The home page lists public rooms from its `/rooms`. `.github/workflows/pages.yml` deploys it from main.
 2. `server/app.py` (app `krillion`): everything on Modal, in one deploy.
    - `join` is the web function the menu calls. `/create` starts a sticky session for a new room, or returns a 409 if one with that code is open, and `/join` finds an existing one or returns a 404. Both return the room's address with its token, which Modal's proxy swaps for a cookie. `/warm` boots a room server while the player fills in the form.
-   - `Room` is the sessioned server. One session is one room, up to 10 rooms in one container.
+   - `Room` is the sessioned server. One session is one room, up to 10 rooms in each of 3 containers.
 3. `server/game.py`: serves `client/room.html`, or `client/watch.html` to observers, and their WebSockets, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change.
 4. `server/prompts.py`: loads prompts and matches guesses.
 
