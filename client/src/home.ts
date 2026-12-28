@@ -1,7 +1,7 @@
 import './fonts';
 import { dock } from './dock';
 import { shake } from './shake';
-import { cry, play } from './sound';
+import { awake, cry, isAwake, play } from './sound';
 import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
@@ -51,7 +51,8 @@ const range = (from: number, to: number, step: number) => Array.from({ length: (
 const saved = characters.find(({ id }) => id === localStorage.getItem('character')) ?? characters[0];
 const show = (character: typeof saved) => {
   localStorage.setItem('character', character.id);
-  cry(character.id);
+  if (isAwake()) cry(character.id);
+  else if (navigator.userActivation?.isActive) awake.then(() => cry(character.id));
   stage.actors = [{ name: 'You', character, colour: '#ffffff', km: 0, gained: 0, you: true }];
 };
 const character = stepper('character', characters, saved, ({ name }) => name, show);

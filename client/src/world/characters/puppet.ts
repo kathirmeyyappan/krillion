@@ -12,6 +12,7 @@ export type Mood = 'calm' | 'happy' | 'shock' | 'sad' | 'cross';
 /** Everything that changes from frame to frame. A character only says how it is drawn. */
 export interface Motion {
   time: number;
+  trick?: number;
   mood: Mood;
   /** Above 0 is flattened, below 0 is stretched. */
   squash: number;
@@ -153,7 +154,7 @@ export function idle(time: number, seed = 0, special: (motion: Motion, t: number
     blink: hash(Math.floor(time * 7), seed) > 0.95,
     drag: [Math.sin(time * 2) * 0.4, breath * 0.4],
   };
-  return [motion, hops(motion, t), motion, dance(motion, t), motion, special(motion, t)][act % 6];
+  return [motion, hops(motion, t), { ...motion, trick: t }, dance(motion, t), motion, special(motion, t)][act % 6];
 }
 
 function hops(motion: Motion, t: number): Motion {

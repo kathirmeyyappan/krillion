@@ -280,6 +280,21 @@ button:disabled {
   }
 }
 
+#character {
+  container-type: inline-size;
+}
+
+#character output {
+  min-width: 0;
+  font-size: clamp(14px, calc((100cqw - 104px) / 3.6), 28px);
+}
+
+@media (max-width: 380px) {
+  #character output {
+    font-size: clamp(14px, calc((100cqw - 76px) / 3.6), 28px);
+  }
+}
+
 .stepper output {
   display: grid;
   place-items: center;

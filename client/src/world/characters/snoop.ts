@@ -46,6 +46,15 @@ export const snoop: Character = {
   id: 'snoop',
   name: 'Snoop',
   paint(puppet) {
+    const { trick = 0 } = puppet.motion;
+    if (trick) {
+      const sway = Math.sin(trick * Math.PI * 4);
+      puppet.motion.lean = sway * 0.24;
+      puppet.motion.squash = sway * sway * 0.11;
+      puppet.motion.drag = [-sway * 1.5, sway * sway];
+      puppet.motion.arms = [0.2, 0.2 + Math.sin(trick * Math.PI) * (0.9 + sway * 0.3)];
+      puppet.motion.feet = [[0, sway * sway * 3], [0, sway * 4]];
+    }
     const { drag } = puppet.motion;
     const line = (from: Point, to: Point, colour: string) => puppet.art.line(...puppet.at(from), ...puppet.at(to), colour);
     const braid = (x: number, end: number) => {

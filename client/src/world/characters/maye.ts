@@ -44,6 +44,13 @@ export const maye: Character = {
   id: 'maye',
   name: 'Maye',
   paint(puppet) {
+    const { trick = 0 } = puppet.motion;
+    const toss = Math.max(0, Math.min(1, (trick - 0.3) / 0.4));
+    const height = 4 * toss * (1 - toss);
+    if (trick) {
+      puppet.motion.arms = [0.2, 0.2 + Math.min(1, trick / 0.3, (1 - trick) / 0.3)];
+      puppet.motion.look = [1, -height];
+    }
     puppet.spread().arm(0, [-9, 18], 11, NIGHT, WARM).leg(0, [-4, 8], STEEL, NIGHT).leg(1, [4, 8], SHELL, NAVY).body(SHELL, STEEL, [0, 7, 7, 4]);
     // Shoulder pads, with a stripe over each
     puppet.body(NAVY, NIGHT, [0, 13, 9.5, 7.5], [-8.5, 18, 6, 4], [8.5, 18, 6, 4]);
@@ -53,7 +60,7 @@ export const maye: Character = {
     puppet.head(face(puppet.motion), [-24, 10]);
     puppet.arm(1, [14, 15], 10, NAVY, SKIN);
     const angle = puppet.motion.arms[1] * (Math.PI / 2);
-    const [x, y] = [14 + Math.sin(angle) * 12, 15 - Math.cos(angle) * 12];
+    const [x, y] = [14 + Math.sin(angle) * 12, 15 - Math.cos(angle) * 12 + height * 30];
     puppet.body(BALL, HIDE, [x, y, 5.5, 3.6]).limb([x - 2, y + 1], [x, y + 1.5], [x + 2, y + 1], 1, WHITE);
   },
 };

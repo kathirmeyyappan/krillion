@@ -1,3 +1,4 @@
+import elizabeth from './entrances/elizabeth.mp3';
 import maye from './entrances/maye.mp3';
 import santa from './entrances/santa.mp3';
 import snoop from './entrances/snoop.mp3';
@@ -245,6 +246,7 @@ const CRIES: Record<string, () => void> = {
   santa: entrance(santa),
   maye: entrance(maye),
   snoop: entrance(snoop),
+  elizabeth: entrance(elizabeth),
 };
 
 /** A character’s entrance sound. */
