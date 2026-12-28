@@ -23,7 +23,7 @@ function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm
   // Dome, with whoever is inside looking out
   const edge = (y: number) => 33 * Math.sqrt(1 - ((58 - y) / 50) ** 2);
   for (let y = 9; y < 58; y++) art.rect(MIDDLE - edge(y), y, edge(y) * 2, 1, y % 4 ? '#2b6f8f' : '#2f7898');
-  if (driver) art.stamp(frame(driver, { ...still, mood, look: [1, 0], arms: [0.3, 1.2], drag: [-1, 0] }, rim), MIDDLE - X, 68 - FLOOR);
+  if (driver) art.stamp(frame(driver, { ...still, controls: [10, 13], mood, look: [1, 0], arms: [0.3, 1.2], drag: [-1, 0] }, rim), MIDDLE - X, 68 - FLOOR);
   for (let y = 9; y < 58; y++) for (const side of [-1, 1]) art.rect(MIDDLE + side * edge(y) - 1, y, 2, 1, '#9ff0ff').dot(MIDDLE + side * (edge(y) + 1), y, INK);
   art.rect(MIDDLE - 9, 7, 18, 2, '#9ff0ff').rect(MIDDLE - 8, 6, 16, 1, INK);
   for (let i = 0; i < 12; i++) art.rect(MIDDLE - 25 + i * 0.9, 37 - i * 1.7, 2, 2, '#ffffff');

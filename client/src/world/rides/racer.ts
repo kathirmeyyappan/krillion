@@ -34,7 +34,7 @@ function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm
 
   if (driver) {
     const lean = mood === 'shock' ? -0.55 : -0.12;
-    art.stamp(frame(driver, { ...still, mood, look: [1, 0], lean, hop: buzz, arms: [0.8, 0.95], drag: [-3, 0.6] }, rim), MIDDLE + SEAT[0] - X, ROAD + SEAT[1] - FLOOR);
+    art.stamp(frame(driver, { ...still, controls: [15, 14], mood, look: [1, 0], lean, hop: buzz, arms: [0.8, 0.95], drag: [-3, 0.6] }, rim), MIDDLE + SEAT[0] - X, ROAD + SEAT[1] - FLOOR);
   }
 
   // A long low wedge
