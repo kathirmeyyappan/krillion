@@ -155,7 +155,7 @@ function reveal(now: State) {
 
   if (now.phase === 'ride') {
     riders.forEach(({ name, gained, ride }, i) => {
-      cameras[i].say(`${answers.get(name)!.answer} +${gained.toFixed(1)}`, LEVELS[ride!.id][1]);
+      cameras[i].say(`+${gained.toFixed(1)} km ${answers.get(name)!.answer}`, LEVELS[ride!.id][1]);
       cameras[i].stage.go();
     });
     const [longest] = furthest;
