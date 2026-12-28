@@ -433,7 +433,7 @@ button:disabled {
 
 #claims li {
   gap: 10px 12px;
-  padding: 8px 12px 10px;
+  padding: 8px 12px;
   text-align: left;
   background: #241b36;
   border: 4px solid #4b3d68;
@@ -503,27 +503,18 @@ button:disabled {
   text-align: right;
 }
 
-/* Climbs to the average vote, past marks for what can be voted */
+/* Climbs to the average vote */
 .ballot div {
-  --mark: rgb(0 0 0 / 40%);
-  position: relative;
+  height: 1.2em;
   overflow: hidden;
-  color: var(--cream);
   background: #57536a;
   border: 3px solid #000;
-  font-size: 20px;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.ballot div::before,
-.ballot div::after {
-  content: '';
-  position: absolute;
-  inset: 0;
 }
 
 .ballot div::before {
+  content: '';
+  display: block;
+  height: 100%;
   background: var(--level);
   transform: scaleX(var(--worth));
   transform-origin: left;
@@ -532,16 +523,20 @@ button:disabled {
     background-color 0.4s;
 }
 
-.ballot div::after {
-  background: linear-gradient(90deg, #0000 11.4%, var(--mark) 0 12.1%, #0000 0 34.9%, var(--mark) 0 35.6%, #0000 0 70.2%, var(--mark) 0 70.9%, #0000 0);
+/* Notches at both ends and halfway */
+.ballot footer {
+  align-self: start;
+  height: 6px;
+  margin: -10px 3px 0;
+  background: repeating-linear-gradient(90deg, #b9aed0 0 2px, #0000 0 calc(50% - 1px));
 }
 
 .ballot small {
-  position: relative;
-  z-index: 1;
-  font-size: 1em;
-  -webkit-text-stroke: 0.2em var(--ink);
-  paint-order: stroke fill;
+  margin-top: -8px;
+  color: #b9aed0;
+  font-size: 18px;
+  line-height: 1;
+  text-align: right;
 }
 
 /* What everyone said, and how it ended */
