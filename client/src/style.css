@@ -133,18 +133,12 @@ fieldset + fieldset {
   }
 }
 
-.panel > a {
-  justify-self: center;
-  padding: 4px 12px;
-  color: inherit;
-  text-underline-offset: 4px;
-}
-
 #source {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: -10px;
+  justify-self: center;
+  padding: 4px 12px;
   color: #b9aed0;
   font-size: 18px;
   text-decoration: none;
@@ -256,7 +250,8 @@ input:focus {
   mask: var(--tick);
 }
 
-button {
+button,
+.button {
   min-width: 50px;
   height: 50px;
   padding: 0 18px;
@@ -274,7 +269,8 @@ button {
 }
 
 @media (hover: hover) {
-  button:hover {
+  button:hover,
+  .button:hover {
     translate: 0 -2px;
     box-shadow: 0 6px 0 #000;
     filter: brightness(1.12);
@@ -282,6 +278,7 @@ button {
 }
 
 button:active,
+.button:active,
 .sent button {
   translate: 0 4px;
   box-shadow: none;
@@ -299,6 +296,12 @@ button:active,
 button:disabled {
   cursor: wait;
   opacity: 0.7;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
 }
 
 .quiet {
