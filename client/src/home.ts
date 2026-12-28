@@ -65,7 +65,7 @@ roomName.value = new URLSearchParams(location.search).get('room') ?? '';
 
 /** Resolves to the room's address, or nothing when a new room's code is taken or there is no room to join. */
 async function address(room: string) {
-  const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room })}`, { method: 'POST' });
+  const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room, public: ticked('public') })}`, { method: 'POST' });
   if (answer.status === 404 || answer.status === 409) return;
   if (!answer.ok) throw new Error(answer.statusText);
   return (await answer.json()) as string;
@@ -94,6 +94,28 @@ form.oninput = () => {
   keep();
 };
 roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(/[^a-z]/g, ''));
+
+const rooms = form.querySelector<HTMLElement>('#rooms');
+async function list() {
+  const answer = await fetch(`${JOIN_URL}/rooms`).catch(() => undefined);
+  rooms!.hidden = !answer?.ok;
+  if (!answer?.ok) return;
+  const codes: string[] = await answer.json();
+  const choices = codes.map((code) => {
+    const choice = document.createElement('button');
+    [choice.type, choice.textContent, choice.className] = ['button', code, 'quiet'];
+    choice.onclick = () => {
+      roomName.value = code;
+      roomName.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    return choice;
+  });
+  rooms!.querySelector('p')!.replaceChildren(...(choices.length ? choices : ['none right now']));
+}
+if (rooms) {
+  list();
+  document.addEventListener('visibilitychange', () => document.hidden || list());
+}
 
 /** A button to join a room, and a box to tick when creating one. */
 const observe = form.querySelector<HTMLInputElement>('#observe')!;

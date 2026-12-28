@@ -182,7 +182,8 @@ fieldset + fieldset {
 
 .top,
 .panel label > span,
-.pair > div > span {
+.pair > div > span,
+#rooms > span {
   display: block;
   margin-bottom: 8px;
   color: #b9aed0;
@@ -211,6 +212,19 @@ input::placeholder {
 
 input:focus {
   border-color: var(--contrast);
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+}
+
+@media (max-width: 600px) {
+  .checks {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
 }
 
 .check {
@@ -290,6 +304,25 @@ button:disabled {
 .quiet {
   color: var(--cream);
   background: linear-gradient(rgb(255 255 255 / 22%) 0 5px, transparent 5px calc(100% - 5px), rgb(0 0 0 / 30%) 0) #4b3d68;
+}
+
+#rooms p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  max-height: 100px;
+  overflow: auto;
+  color: #b9aed0;
+}
+
+#rooms button {
+  height: 36px;
+  padding: 0 10px;
+  box-shadow: none;
+  translate: none;
+  font: 22px/1 var(--body);
 }
 
 .stepper button {

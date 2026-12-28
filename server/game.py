@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -324,6 +324,7 @@ async def send(socket: WebSocket, message: dict):
 
 api = FastAPI()
 rooms: dict[str, Room] = {}
+SESSION_HEADER = "x-modal-server-session-id"
 
 
 def find_room(
@@ -334,7 +335,7 @@ def find_room(
     repeats: bool = True,
 ) -> Room:
     room = Room(questions, seconds, auto_next, repeats, on_tv=socket.url.path == "/watch")
-    return rooms.setdefault(socket.headers.get("x-modal-server-session-id", "local"), room)
+    return rooms.setdefault(socket.headers.get(SESSION_HEADER, "local"), room)
 
 
 FoundRoom = Annotated[Room, Depends(find_room)]
@@ -376,6 +377,12 @@ async def connect(socket: WebSocket, room: FoundRoom, name: str, character: str 
         player.socket = None
         await room.broadcast()
         room.end_early()
+
+
+@api.get("/occupied")
+def occupied(session: Annotated[str, Header(alias=SESSION_HEADER)] = "local") -> bool:
+    room = rooms.get(session)
+    return bool(room and room.host)
 
 
 @api.get("/")
