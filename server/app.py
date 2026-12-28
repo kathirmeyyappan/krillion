@@ -1,10 +1,12 @@
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 
 import modal
 
 app = modal.App("krillion")
 tokens = modal.Dict.from_name("krillion-tokens", create_if_missing=True)
+public_rooms = modal.Dict.from_name("krillion-public-rooms", create_if_missing=True)
 
 base_image = modal.Image.debian_slim(python_version="3.13").uv_pip_install("fastapi[standard]==0.168.4")
 room_image = (
@@ -55,20 +57,37 @@ def join():
     def link(token: str) -> str:
         return f"{Room.get_url()}?{urlencode({'modal_session_token': token})}"
 
+    def visit(token: str, path: str = "") -> httpx.Response:
+        return httpx.get(f"{Room.get_url()}{path}", headers={"Modal-Authorization": f"Bearer {token}"})
+
     def is_open(room: str) -> bool:
         token = tokens.get(room)
-        return bool(token) and httpx.get(Room.get_url(), headers={"Modal-Authorization": f"Bearer {token}"}).is_success
+        return bool(token) and visit(token).is_success
+
+    def is_occupied(token: str) -> bool:
+        answer = visit(token, "/occupied")
+        if not answer.is_success:
+            public_rooms.pop(token, None)
+        return answer.is_success and answer.json()
 
     @api.post("/warm")
     def warm():
         # Starting a session is what boots a container
         Room.sessions.start(idle_timeout=5)
 
+    @api.get("/rooms")
+    def rooms() -> list[str]:
+        listed = dict(public_rooms.items())
+        with ThreadPoolExecutor() as pool:
+            return sorted(code for code, occupied in zip(listed.values(), pool.map(is_occupied, listed)) if occupied)
+
     @api.post("/create")
-    def create(room: str):
+    def create(room: str, public: bool = False):
         if is_open(room):
             raise HTTPException(409)
         tokens[room] = Room.sessions.start(idle_timeout=120).token
+        if public:
+            public_rooms[tokens[room]] = room
         return link(tokens[room])
 
     @api.post("/join")

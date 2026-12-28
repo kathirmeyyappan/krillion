@@ -14,7 +14,7 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
 
 ## How it works
 
-1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name and character, and the room to join or the code and settings of a new one, then goes to the address `join` returns. `.github/workflows/pages.yml` deploys it from main.
+1. `client/index.html` and `create.html` + `home.ts`: the menu, on GitHub Pages at kathirm.com/krillion. Picks name and character, and the room to join or the code and settings of a new one, then goes to the address `join` returns. The home page lists public rooms from its `/rooms`. `.github/workflows/pages.yml` deploys it from main.
 2. `server/app.py` (app `krillion`): everything on Modal, in one deploy.
    - `join` is the web function the menu calls. `/create` starts a sticky session for a new room, or returns a 409 if one with that code is open, and `/join` finds an existing one or returns a 404. Both return the room's address with its token, which Modal's proxy swaps for a cookie. `/warm` boots a room server while the player fills in the form.
    - `Room` is the sessioned server. One session is one room, up to 10 rooms in one container.
@@ -59,6 +59,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 - Phases: `waiting` → (`ready` → `question` → `settled` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
+- The home page lists the codes of public rooms that someone is in. Rooms are public unless whoever creates one unticks it. Private rooms can still be joined by code.
 - Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next and repeat answers (both on by default). Without auto-next, the answers stay up until the host presses Next.
 - A room never asks the same question again until it has asked them all, however many games it plays.
 - The host is the earliest joiner who is connected, or the TV if an observer created the room. Only they can start, press Next or replay.
