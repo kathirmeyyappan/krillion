@@ -393,6 +393,37 @@ button:disabled {
   color: #ff9d9d;
 }
 
+/* Not in yet, or not as it was */
+#locked:is([data-fate='typed'], [data-fate='up for a vote'], [data-fate='no answer']) {
+  color: var(--cream);
+  background: #241b36;
+  border-color: #4b3d68;
+}
+
+#locked[data-fate='up for a vote'] {
+  background: #4b3d68;
+  border-color: var(--contrast);
+}
+
+#locked:is([data-fate='already used'], [data-fate='not on the list']) {
+  color: var(--cream);
+  background: #b3263a;
+}
+
+.settled {
+  text-align: center;
+}
+
+.settled .ask {
+  justify-content: center;
+}
+
+.settled #locked {
+  height: 76px;
+  font-size: 40px;
+  line-height: 66px;
+}
+
 #note:empty {
   display: none;
 }
