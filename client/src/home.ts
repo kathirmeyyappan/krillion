@@ -146,7 +146,7 @@ form.onsubmit = async (event) => {
     const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()), auto_next: ticked('auto'), repeats: ticked('repeats') };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {
-    fail("Couldn't reach the game. Try again in a moment.");
+    fail(`Could not ${creating ? 'create' : 'join'} room. Try again in a moment.`);
   }
 };
 
