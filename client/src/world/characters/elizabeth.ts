@@ -73,8 +73,9 @@ export const elizabeth: Character = {
     const [cx, y] = puppet.at([look[0], 40 + look[1] * 0.5]).map(Math.round);
     for (const x of [cx - 5, cx + 5]) {
       if (controls && mood === 'shock') {
-        const outer = x + Math.sign(x - cx) * 3;
-        art.line(outer, y - 2, x, y, INK, 2).line(x, y, outer, y + 2, INK, 2);
+        const tilt = Math.sign(x - cx);
+        art.disc(x, y, 3, 2, '#807b79').disc(x, y, 2, 1, '#ffffff');
+        art.line(x - 3, y - 1 + tilt, x + 3, y - 1 - tilt, INK).dot(x + 1, y, INK);
         continue;
       }
       if (blink) {
@@ -87,7 +88,7 @@ export const elizabeth: Character = {
     const bill = y + 7;
     art.disc(cx, bill, 6, 3, '#905422').disc(cx, bill, 5, 2, GOLD);
     art.line(cx - 2, bill + 2, cx + 2, bill + 2, AMBER);
-    if (mood === 'shock') art.disc(cx, bill, 3, 1, INK);
+    if (!controls && mood === 'shock') art.disc(cx, bill, 3, 1, INK);
     else art.noodle([cx - 5, bill + 1], [cx, bill - 2], [cx + 5, bill + 1], '#b77a30');
   },
 };
