@@ -15,13 +15,13 @@ export const level = (metres: number) => (metres ? LEVELS[ride(metres).id][1] : 
 export function ballot(answer: string, by: Actor[]) {
   const item = document.createElement('li');
   item.className = 'ballot';
-  const [head, name, who, bar, from, votes, to, worth] = ['header', 'strong', 'span', 'div', 'i', 'small', 'i', 'b'].map((tag) => document.createElement(tag));
+  const [head, name, who, bar, votes, worth, scale] = ['header', 'strong', 'span', 'div', 'small', 'b', 'footer'].map((tag) => document.createElement(tag));
   name.textContent = answer;
   who.append(...by.slice(0, 3).map(badge), by.length > 3 ? `${by.length} players` : list(by.map(({ name, you }) => (you ? 'You' : name))));
   head.append(name, who);
-  [from.textContent, to.textContent] = ['0', String(FULL / 1000)];
-  bar.append(from, votes, to);
-  item.append(head, bar, worth);
+  bar.append(votes);
+  for (const part of [0, 0.5, 1]) scale.append(Object.assign(document.createElement('i'), { textContent: (part * FULL) / 1000 }));
+  item.append(head, bar, worth, scale);
   return item;
 }
 

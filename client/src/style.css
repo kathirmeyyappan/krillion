@@ -433,7 +433,7 @@ button:disabled {
 
 #claims li {
   gap: 10px 12px;
-  padding: 8px 12px 10px;
+  padding: 8px 12px 4px;
   text-align: left;
   background: #241b36;
   border: 4px solid #4b3d68;
@@ -503,30 +503,22 @@ button:disabled {
   text-align: right;
 }
 
-/* Climbs to the average vote, past marks for what can be voted */
+/* Climbs to the average vote */
 .ballot div {
-  --mark: rgb(0 0 0 / 40%);
   position: relative;
   overflow: hidden;
   color: var(--cream);
   background: #57536a;
   border: 3px solid #000;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 0.3em;
   font-size: 20px;
   line-height: 1.2;
-}
-
-.ballot div::before,
-.ballot div::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+  text-align: center;
 }
 
 .ballot div::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: var(--level);
   transform: scaleX(var(--worth));
   transform-origin: left;
@@ -535,21 +527,37 @@ button:disabled {
     background-color 0.4s;
 }
 
-.ballot div::after {
-  background: linear-gradient(90deg, #0000 9.7%, var(--mark) 0 10.3%, #0000 0 29.7%, var(--mark) 0 30.3%, #0000 0 59.7%, var(--mark) 0 60.3%, #0000 0 84.7%, var(--mark) 0 85.3%, #0000 0);
-}
-
-.ballot :is(small, i) {
+.ballot small {
   position: relative;
-  z-index: 1;
   font-size: 1em;
   -webkit-text-stroke: 0.2em var(--ink);
   paint-order: stroke fill;
 }
 
+/* Ticks under the bar */
+.ballot footer {
+  grid-column: 1;
+  display: flex;
+  justify-content: space-between;
+  margin: -10px 4px 0;
+  color: #b9aed0;
+  font-size: 14px;
+  line-height: 0.9;
+}
+
 .ballot i {
-  font-size: 0.75em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 0;
   font-style: normal;
+}
+
+.ballot i::before {
+  content: '';
+  width: 2px;
+  height: 4px;
+  background: currentColor;
 }
 
 /* What everyone said, and how it ended */
