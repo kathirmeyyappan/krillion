@@ -3,6 +3,7 @@ import random
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Query, WebSocket, WebSocketDisconnect
@@ -64,6 +65,8 @@ class Room:
     deadline: float = 0
     # Answers that aren't on the list, and how many metres each voter would give them
     claims: dict[prompts.Answer, dict[str, int]] = field(default_factory=dict)
+    # Questions this room hasn't had, over all of its games
+    unasked: list[Path] = field(default_factory=list)
     # Every answer used so far this game, by its normalized name
     said: dict[str, prompts.Answer] = field(default_factory=dict)
     everyone_done: asyncio.Event = field(default_factory=asyncio.Event)
@@ -96,8 +99,9 @@ class Room:
         for player in self.players.values():
             player.depth = 0
         self.said.clear()
-        for self.number, file in enumerate(random.sample(prompts.FILES, self.questions), 1):
-            self.prompt = await asyncio.to_thread(prompts.load, file)
+        for self.number in range(1, self.questions + 1):
+            self.unasked = self.unasked or random.sample(prompts.FILES, len(prompts.FILES))
+            self.prompt = await asyncio.to_thread(prompts.load, self.unasked.pop())
             await self.ready()
             await self.ask()
             await self.vote()

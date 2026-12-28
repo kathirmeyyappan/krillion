@@ -35,7 +35,7 @@ The client, from the outside in:
 
 Everyone in a room has the same `seed`, so they drive through the same biomes in the same order. A biome lasts 7.5 km. Its 3 km of scenery go round again until then, and faster rides go through them faster (`rush`), while other players still go by at the real distance.
 
-`data/` holds one file per question: Krillion's daily questions up to 2026-12-25, without 2 to 7 December, whose full answers were never published.
+`data/` holds one file per question: Krillion's daily questions up to 2026-12-25, without 2 to 7 December, whose full answers were never published, and one it asked twice.
 
 - `answers` groups them by points. Each is a list, with the answer to show first and its other names after it.
 - `sounds` lists Indian names for an answer, which match by how they sound.
@@ -60,6 +60,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - Phases: `waiting` → (`ready` → `question` → `settled` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
 - Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next and repeat answers (both on by default). Without auto-next, the answers stay up until the host presses Next.
+- A room never asks the same question again until it has asked them all, however many games it plays.
 - The host is the earliest joiner who is connected, or the TV if an observer created the room. Only they can start, press Next or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts, whether or not they pressed Enter. A question ends early once everyone connected has locked in. Either way, `settled` then shows each player what became of their answer.
 - A guess that isn't on the list can be put to a vote, and one still in the box when time runs out goes to it. Everyone else has 10 seconds, or more the more answers there are (22 for five, 40 at most), to give each 0, 1, 3, 6 or 8.5 km, in a random order of their own, and sees whose it is. It goes as far as the average vote, to the nearest half a kilometre, and every screen shows that live as a bar in the colour of the nearest level. If everyone here said it, it goes 6 km without a vote. Playing alone, there is no vote. A vote only counts for that question, and never changes the data.
