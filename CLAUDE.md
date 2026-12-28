@@ -59,7 +59,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 - Phases: `waiting` → (`ready` → `question` → `settled` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
-- The home page lists the codes of public rooms that someone is in. Rooms are public unless whoever creates one unticks it. Private rooms can still be joined by code.
+- The home page lists the codes of public rooms that someone is in. Rooms are public unless whoever creates one picks private. Private rooms can still be joined by code.
 - Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next and repeat answers (both on by default). Without auto-next, the answers stay up until the host presses Next.
 - A room never asks the same question again until it has asked them all, however many games it plays.
 - The host is the earliest joiner who is connected, or the TV if an observer created the room. Only they can start, press Next or replay.
@@ -92,7 +92,7 @@ What Kathir has said:
 - Any biome can follow any other, and they never fade into each other. Layers change at their own speeds.
 - The question and answer sit in a dark panel at the bottom, on phones and computers.
 - The reveal is a screen of everyone's answers, with a ticking countdown in the corner, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
-- Settings step with `<` and `>` on either side of the value.
+- Settings step with `<` and `>` on either side of the value. Ones with two choices show both side by side, with the chosen one lit up.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
 - The TV view is full screen, with nothing to type or press but Home, and Start and Next when it is the host. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first, and the whole standings show between rounds. No replays.
