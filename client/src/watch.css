@@ -214,6 +214,13 @@ body.idle {
   text-align: right;
 }
 
+.panel button {
+  height: calc(var(--unit) * 3);
+  padding: 0 1.4em;
+  font-size: calc(var(--unit) * 1.1);
+  text-transform: uppercase;
+}
+
 /* Everyone's answers or distances, eight to a column */
 
 #board {

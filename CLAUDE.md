@@ -57,13 +57,13 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 ## Rules of the game
 
-- Phases: `waiting` → (`ready` → `question` → `unlisted` and `vote` if there is anything to vote on → `reveal`) for each question → `finished`.
+- Phases: `waiting` → (`ready` → `question` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
-- Whoever creates a room sets questions (default 7) and seconds (default 25).
-- The host is the earliest joiner who is connected. Only they can start or replay.
+- Whoever creates a room sets questions (default 7), seconds (default 25) and auto-next (default on). Without auto-next, the answers stay up until the host presses Next.
+- The host is the earliest joiner who is connected, or the TV if an observer created the room. Only they can start, press Next or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
 - A guess that isn't on the list can be put to a vote, and one that was turned down goes to it if it is still in the box when time runs out. Everyone else has 10 seconds to give each 0, 1, 3, 6 or 8.5 km, in a random order of their own, and sees whose it is. It goes as far as the average vote, to the nearest half a kilometre, and every screen shows that live as a bar in the colour of the nearest level. If everyone here said it, it goes 6 km without a vote. Playing alone, there is no vote. A vote only counts for that question, and never changes the data.
-- "Join as observer" on the menu, when joining or creating a room, or the name "observer", shows the whole game on a TV. It is only for computers. Observers aren't players: they never play, vote, host or hold up a question. The TV shows no answers before the reveal.
+- "Join as observer" on the menu, when joining or creating a room, or the name "observer", shows the whole game on a TV. It is only for computers. Observers aren't players: they never play, vote or hold up a question. The TV shows no answers before the reveal.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
 - Players who gave the same answer each get all of its depth.
@@ -92,7 +92,7 @@ What Kathir has said:
 - Settings step with `<` and `>` on either side of the value.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
-- The TV view is full screen, with nothing to type or press but Home. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first, and the whole standings show between rounds. No replays.
+- The TV view is full screen, with nothing to type or press but Home, and Start and Next when it is the host. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first, and the whole standings show between rounds. No replays.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium, where people who tie share a step. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.

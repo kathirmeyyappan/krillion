@@ -1,5 +1,5 @@
 import { play } from './sound';
-import { RESULTS_SECONDS, type State } from './state';
+import type { State } from './state';
 
 const [panel, clock, go, next] = ['.panel', '#clock', '#go', '#next'].map((selector) => document.querySelector<HTMLElement>(selector)!);
 let ticking: number;
@@ -34,8 +34,8 @@ export function countDown({ seconds, remaining }: State) {
 }
 
 /** Time left to read the answers. */
-export function readOut() {
-  count(next, RESULTS_SECONDS, (left) => {
+export function readOut({ remaining }: State) {
+  count(next, remaining, (left) => {
     if (left) play('tick');
   });
 }

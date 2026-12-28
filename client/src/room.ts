@@ -7,7 +7,7 @@ import { badge, Hud } from './hud';
 import { shake } from './shake';
 import { awake, cry, isAwake, isMuted, mute, play } from './sound';
 import { Stage, type Actor } from './stage';
-import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
+import { actors, km, leader, LEVELS, list, ordinal, said, type State } from './state';
 import { countDown, getSet, readOut, stopTimers } from './timers';
 import type { Mood } from './world/characters';
 import './wake';
@@ -16,7 +16,7 @@ import { Route } from './world/route';
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const panel = find('.panel');
 const [count, clock, title, locked, note] = ['#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
-const [crew, board, caption, gain, go, start, invite, home, sound, claim, claims] = ['#crew', '#board', '#caption', '#gain', '#go', '#start', '#invite', '#home', '#mute', '#claim', '#claims'].map((id) => find(id));
+const [crew, board, caption, gain, go, start, invite, home, sound, claim, claims, onward, wait] = ['#crew', '#board', '#caption', '#gain', '#go', '#start', '#invite', '#home', '#mute', '#claim', '#claims', '#onward', '#wait'].map((id) => find(id));
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
@@ -25,31 +25,33 @@ let stage: Stage;
 let calming: number;
 let ending: number;
 
-const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
-
 function react(mood: Mood, seconds: number) {
   stage.mood = mood;
   clearTimeout(calming);
   calming = setTimeout(() => (stage.mood = undefined), seconds * 1000);
 }
 
-/** Shows what everyone said, then takes them as far as it got them. */
-async function reveal(now: State) {
-  const everyone = (stage.actors = actors(now, true));
+/** Shows what everyone said. */
+function reveal(now: State, everyone: Actor[]) {
   rank(
     now.prompt!,
     now.players.map((player, i) => [player.gained!, row(everyone[i], said(player), `+${km(player.gained!)}`)]),
   );
+  const { gained } = everyone.find(({ you }) => you)!;
+  clearTimeout(calming);
+  stage.mood = gained ? 'happy' : 'sad';
+  play(gained ? 'end' : 'aww');
+  if (now.autoNext) readOut(now);
+}
+
+/** Takes everyone as far as their answer got them. */
+function depart(now: State, everyone: Actor[]) {
   const { votedIn } = now.players.find(({ name }) => name === now.you)!;
   const { gained, ride } = everyone.find(({ you }) => you)!;
-  react(gained ? 'happy' : 'sad', gained ? RESULTS_SECONDS : 60);
-  play(gained ? 'end' : 'aww');
-  readOut();
-  await wait(RESULTS_SECONDS);
-  if (state!.phase !== 'reveal') return;
-  board.hidden = true;
-  if (gained) flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
-  else if (everyone.some((actor) => actor.gained)) say(`${votedIn === false ? 'Voted out' : 'No answer'}, so no ride this time`);
+  if (gained) {
+    stage.mood = undefined;
+    flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
+  } else say(`${votedIn === false ? 'Voted out' : 'No answer'}, so no ride this time`);
   stage.go();
 }
 
@@ -105,18 +107,22 @@ function render(next: State) {
   state = next;
   const { phase, players, number } = next;
   const fresh = before?.phase !== phase || before.number !== number;
-  if (phase === 'reveal' && before && !fresh) return;
+  const choosing = phase === 'reveal' && !next.autoNext;
+  onward.hidden = !choosing || !next.hosting;
+  wait.hidden = !choosing || next.hosting;
+  wait.textContent = `Waiting for ${leader(next)} to press Next`;
+  if (['reveal', 'ride'].includes(phase) && before && !fresh) return;
 
   if (!stage) {
     stage = new Stage(find<HTMLCanvasElement>('canvas'), new Route(next.seed), new Hud(document.body));
     dock(panel, stage);
   }
   const you = players.find(({ name }) => name === next.you)!;
-  const host = next.host === next.you;
+  const host = next.hosting;
   const guessing = phase === 'question' && next.playing && !you.locked;
   const everyone = (stage.actors = actors(next));
   // Far enough for the longest ride, so nothing loads during one
-  if (phase !== 'reveal' || !before) stage.ready(you.depth / 1000 + 12);
+  if (!['reveal', 'ride'].includes(phase) || !before) stage.ready(you.depth / 1000 + 12);
   stage.warm();
   stopTimers();
   if (fresh) {
@@ -125,7 +131,7 @@ function render(next: State) {
   }
   if (fresh) clock.textContent = '';
 
-  panel.hidden = phase === 'reveal';
+  panel.hidden = phase === 'reveal' || phase === 'ride';
   clock.hidden = phase !== 'question' && phase !== 'vote';
   panel.classList.toggle('timed', !clock.hidden);
   claims.hidden = phase !== 'vote';
@@ -153,12 +159,12 @@ function render(next: State) {
       if (answered) play(name === next.you ? 'lock' : 'pop');
       if (was?.connected && !connected) play('leave');
     }
-    if (fresh && phase !== 'question') play('swish');
+    if (fresh && phase !== 'question' && phase !== 'ride') play('swish');
   }
 
   if (phase === 'waiting') {
     count.textContent = `Room ${room}`;
-    title.textContent = host ? "Start when everyone's here" : `Waiting for ${next.host} to start`;
+    title.textContent = host ? "Start when everyone's here" : `Waiting for ${leader(next)} to start`;
     note.textContent = 'Everyone gets the same question. The fewer people who would say your answer, the further it takes you.';
     crew.replaceChildren(
       ...everyone.map((actor, i) => {
@@ -214,8 +220,10 @@ function render(next: State) {
     poll(next, everyone, fresh);
   }
 
-  if (phase === 'reveal') {
-    if (before) reveal(next);
+  if (phase === 'reveal') reveal(next, everyone);
+
+  if (phase === 'ride') {
+    if (before) depart(next, everyone);
     else say("You're in from the next question");
   }
 
@@ -226,7 +234,7 @@ function render(next: State) {
     const winners = players.filter(({ depth }) => depth === best).map(({ name }) => name);
     count.textContent = 'The end';
     const place = players.filter(({ depth }) => depth > you.depth).length + 1;
-    note.textContent = `You came ${ordinal(place)} with ${km(you.depth)}${host ? '' : `. ${next.host} can start another game.`}`;
+    note.textContent = `You came ${ordinal(place)} with ${km(you.depth)}${host ? '' : `. Only ${leader(next)} can start another game.`}`;
     if (!fresh) return;
     title.textContent = 'And the winner is…';
     note.hidden = true;
@@ -274,6 +282,7 @@ form.querySelector('button')!.onpointerdown = (event) => event.preventDefault();
 claim.onclick = () => send({ type: 'claim', text: guess.value.trim() });
 
 start.onclick = () => send({ type: 'start' });
+onward.onclick = () => send({ type: 'next' });
 
 invite.onclick = async () => {
   await navigator.clipboard.writeText(`${HOME_URL}?${new URLSearchParams({ room })}`);
