@@ -54,6 +54,8 @@ class Room:
     auto_next: bool = True
     # Or an answer can only be used once a game
     repeats: bool = True
+    # Or answers that aren't on the list are worth nothing
+    voting: bool = True
     creator: str | None = None
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
@@ -240,7 +242,7 @@ class Room:
         """The answer to vote on, if there is someone to vote."""
         text = " ".join(text.split())[:LONGEST_CLAIM]
         guess = prompts.normalize(text)
-        if not guess or not any(other.socket for other in self.players.values() if other is not player):
+        if not self.voting or not guess or not any(other.socket for other in self.players.values() if other is not player):
             return None
         same = (claim for claim in self.claims if prompts.normalize(claim.text) == guess)
         return next(same, prompts.Answer(text, 0, False))
@@ -288,6 +290,7 @@ class Room:
             "hosting": viewer is self.host,
             "autoNext": self.auto_next,
             "repeats": self.repeats,
+            "voting": self.voting,
             "seed": self.seed,
             "number": self.number,
             "questions": self.questions,
@@ -334,12 +337,13 @@ def find_room(
     seconds: Annotated[int, Query(ge=5, le=60)] = 25,
     auto_next: bool = True,
     repeats: bool = True,
+    voting: bool = True,
 ) -> Room:
     room = rooms.setdefault(socket.headers.get(SESSION_HEADER, "local"), Room())
     # Others can get in before them
     if creator:
         room.creator = OBSERVER if socket.url.path == "/watch" else name
-        room.questions, room.seconds, room.auto_next, room.repeats = questions, seconds, auto_next, repeats
+        room.questions, room.seconds, room.auto_next, room.repeats, room.voting = questions, seconds, auto_next, repeats, voting
     return room
 
 

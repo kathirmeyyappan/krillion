@@ -175,7 +175,7 @@ fieldset + fieldset {
   margin-top: 8px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 800px) {
   .settings {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -200,6 +200,12 @@ fieldset + fieldset {
   color: #b9aed0;
   font: 11px/1.2 var(--pixel);
   text-transform: uppercase;
+}
+
+@media (max-width: 380px) {
+  .settings > div > span {
+    font-size: 10px;
+  }
 }
 
 /* Things to press and fill in */
