@@ -94,10 +94,13 @@ form.oninput = () => {
 };
 roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(/[^a-z]/g, ''));
 
+/** A button to join a room, and a box to tick when creating one. */
+const observe = form.querySelector<HTMLInputElement>('#observe')!;
+const observing = (button: Element) => button === observe || observe.checked;
 // Observers don't need a name
 for (const button of buttons) {
   button.onclick = () => {
-    name.required = button.id !== 'observe';
+    name.required = !observing(button);
   };
 }
 
@@ -106,11 +109,8 @@ form.onsubmit = async (event) => {
   const room = roomName.value;
   pressed = event.submitter as HTMLButtonElement;
   ask = pressed.textContent;
-  const player = pressed.id === 'observe' ? 'observer' : name.value.trim();
-  if (player.toLowerCase() === 'observer') {
-    if (creating) return fail('Whoever creates a room plays in it. Pick another name.');
-    if (matchMedia('(max-width: 899px)').matches) return fail('Observers need a bigger screen. Open this on a computer.');
-  }
+  const player = observing(pressed) ? 'observer' : name.value.trim();
+  if (player.toLowerCase() === 'observer' && matchMedia('(max-width: 899px)').matches) return fail('Observers need a bigger screen. Open this on a computer.');
   buttons.forEach((button) => (button.disabled = true));
   pressed.textContent = 'Loading…';
   note.textContent = '';
