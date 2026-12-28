@@ -14,6 +14,7 @@ import prompts
 READY_SECONDS = 5
 UNLISTED_SECONDS = 3
 VOTE_SECONDS = 10
+LONGEST_VOTE_SECONDS = 40
 # What an answer can be voted, in metres, and what the average is rounded to
 VOTES = [0, 1000, 3000, 6000, 8500]
 ROUNDED_TO = 500
@@ -70,6 +71,11 @@ class Room:
         everyone = [*(self.observers if self.on_tv else []), *self.players.values()]
         return next((player for player in everyone if player.socket), None)
 
+    @property
+    def vote_seconds(self) -> int:
+        """More for more answers, but less for each."""
+        return min(LONGEST_VOTE_SECONDS, round(VOTE_SECONDS * len(self.claims) ** 0.5))
+
     def voters(self, claim: prompts.Answer) -> list[Player]:
         return [player for player in self.players.values() if player.socket and player.answer != claim]
 
@@ -120,12 +126,12 @@ class Room:
             await self.broadcast()
             await asyncio.sleep(UNLISTED_SECONDS)
             self.everyone_done.clear()
-            self.deadline = time.monotonic() + VOTE_SECONDS
+            self.deadline = time.monotonic() + self.vote_seconds
             self.phase = "vote"
             await self.broadcast()
             updates = asyncio.create_task(self.show_votes())
             with suppress(TimeoutError):
-                await asyncio.wait_for(self.everyone_done.wait(), VOTE_SECONDS)
+                await asyncio.wait_for(self.everyone_done.wait(), self.vote_seconds)
                 # Time to see the last votes
                 await asyncio.sleep(1)
             updates.cancel()
@@ -235,7 +241,7 @@ class Room:
             "number": self.number,
             "questions": self.questions,
             "prompt": self.prompt.text if self.prompt and self.phase != "ready" else None,
-            "seconds": VOTE_SECONDS if self.phase == "vote" else self.seconds,
+            "seconds": self.vote_seconds if self.phase == "vote" else self.seconds,
             "remaining": max(0, self.deadline - time.monotonic()),
             "playing": viewer.playing,
             "claims": [
