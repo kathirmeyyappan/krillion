@@ -263,17 +263,23 @@ button:disabled {
   opacity: 0.7;
 }
 
-.quiet,
-.stepper button {
+.quiet {
   color: var(--cream);
   background: linear-gradient(rgb(255 255 255 / 22%) 0 5px, transparent 5px calc(100% - 5px), rgb(0 0 0 / 30%) 0) #4b3d68;
 }
 
 .stepper button {
   flex: none;
-  /* With the shadow, as tall as the box */
-  height: 46px;
   padding: 0;
+  color: var(--cream);
+  background: #4b3d68;
+  border: 0;
+  box-shadow: none;
+  translate: none;
+}
+
+.stepper button:active {
+  filter: brightness(0.8);
 }
 
 @media (max-width: 380px) {
