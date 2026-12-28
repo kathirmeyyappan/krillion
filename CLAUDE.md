@@ -59,14 +59,15 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 - Phases: `waiting` → (`ready` → `question` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
-- Whoever creates a room sets questions (default 7), seconds (default 25) and auto-next (default on). Without auto-next, the answers stay up until the host presses Next.
+- Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next and repeat answers (both on by default). Without auto-next, the answers stay up until the host presses Next.
 - The host is the earliest joiner who is connected, or the TV if an observer created the room. Only they can start, press Next or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
 - A guess that isn't on the list can be put to a vote, and one that was turned down goes to it if it is still in the box when time runs out. Everyone else has 10 seconds, or more the more answers there are (22 for five, 40 at most), to give each 0, 1, 3, 6 or 8.5 km, in a random order of their own, and sees whose it is. It goes as far as the average vote, to the nearest half a kilometre, and every screen shows that live as a bar in the colour of the nearest level. If everyone here said it, it goes 6 km without a vote. Playing alone, there is no vote. A vote only counts for that question, and never changes the data.
+- Without repeat answers, nobody can use an answer that anyone has used in that game, voted in or not. The first to lock it in gets it, or when time runs out, whoever had it in the box first. Everyone else gets an error that empties the box, so they can try another, or when time runs out, +0 km. A repeat never goes to a vote.
 - "Join as observer" on the menu, when joining or creating a room, or the name "observer", shows the whole game on a TV. It is only for computers. Observers aren't players: they never play, vote or hold up a question. The TV shows no answers before the reveal.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.
-- Players who gave the same answer each get all of its depth.
+- Unless repeats are off, players who gave the same answer each get all of its depth.
 - Matching follows the original's: exact names first, then typos, and nothing vague may land on a deep cut. No AI, and no lists written for one question: fix the rule or the data for all of them. The exact rules are in `autocorrect.md`. Update it in the same PR as any change to them, and keep it a short list.
 - Players are kept by name, so rejoining under the same name resumes. New players play from the next question.
 

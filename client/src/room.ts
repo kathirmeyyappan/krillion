@@ -46,12 +46,12 @@ function reveal(now: State, everyone: Actor[]) {
 
 /** Takes everyone as far as their answer got them. */
 function depart(now: State, everyone: Actor[]) {
-  const { votedIn } = now.players.find(({ name }) => name === now.you)!;
+  const { verdict } = now.players.find(({ name }) => name === now.you)!;
   const { gained, ride } = everyone.find(({ you }) => you)!;
   if (gained) {
     stage.mood = undefined;
     flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
-  } else say(`${votedIn === false ? 'Voted out' : 'No answer'}, so no ride this time`);
+  } else say(`${{ 'voted out': 'Voted out', 'already used': 'Already used' }[verdict as string] ?? 'No answer'}, so no ride this time`);
   stage.go();
 }
 
@@ -146,6 +146,7 @@ function render(next: State) {
   if (fresh) board.hidden = caption.hidden = true;
   if (fresh || !guessing) {
     note.textContent = '';
+    note.classList.remove('error');
     claim.hidden = true;
   }
 
@@ -180,7 +181,7 @@ function render(next: State) {
     getSet(next, () => stage.leap(next.you, 16));
     count.textContent = `Question ${number} of ${next.questions}`;
     title.textContent = number > 1 ? 'Next question in' : 'First question in';
-    note.textContent = `Everyone answers at once. You have ${next.seconds} seconds.`;
+    note.textContent = `${next.repeats ? 'Everyone answers at once.' : 'No repeats allowed!'} You have ${next.seconds} seconds.`;
     if (fresh && number > 1) rank('Standings', players.map(({ depth }, i) => [depth, row(everyone[i], '', km(depth))]), 1);
   }
 
@@ -199,7 +200,7 @@ function render(next: State) {
       note.textContent = `Locked in! Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
     } else if (fresh && guessing) {
       stage.mood = undefined;
-      note.textContent = 'Think of one nobody else will. Wrong guesses are free.';
+      note.textContent = next.repeats ? 'Think of one nobody else will. Wrong guesses are free.' : 'No repeats allowed!';
       form.classList.remove('sent');
       guess.value = '';
       guess.focus({ preventScroll: true });
@@ -246,13 +247,14 @@ function render(next: State) {
   }
 }
 
-function reject(text: string) {
+function reject(why: string) {
   play('wrong');
   form.classList.remove('sent');
   shake(form);
   react('cross', 1.2);
-  note.textContent = `“${text}” isn't on the list`;
-  claim.hidden = !state!.players.some(({ name, connected }) => connected && name !== state!.you);
+  note.textContent = why;
+  note.classList.add('error');
+  claim.hidden = true;
   guess.select();
 }
 
@@ -261,6 +263,7 @@ function suggest(text: string) {
   form.classList.remove('sent');
   form.animate({ scale: ['1', '1.03', '1'] }, { duration: 220 });
   guess.value = text;
+  note.classList.remove('error');
   note.textContent = 'Did you mean this? Press enter again to lock it in';
 }
 
@@ -308,7 +311,12 @@ awake.then(() => {
 });
 
 connect('/ws', (message) => {
-  if ('rejected' in message) reject(message.rejected);
-  else if ('suggested' in message) suggest(message.suggested);
+  if ('rejected' in message) {
+    reject(`“${message.rejected}” isn't on the list`);
+    claim.hidden = !state!.players.some(({ name, connected }) => connected && name !== state!.you);
+  } else if ('used' in message) {
+    guess.value = '';
+    reject('A player has already used this answer!');
+  } else if ('suggested' in message) suggest(message.suggested);
   else render(message);
 });

@@ -37,11 +37,13 @@ class Player:
     depth: int = 0
     playing: bool = False
     draft: str = ""
+    drafted: float = 0
     # Their last guess that isn't on the list
     rejected: str = ""
     answer: prompts.Answer | None = None
     gained: int = 0
-    voted_in: bool | None = None
+    # How a vote on it went, or that someone else had said it
+    verdict: Literal["voted in", "voted out", "already used"] | None = None
 
 
 @dataclass
@@ -50,6 +52,8 @@ class Room:
     seconds: int
     # Or the host says when to go on from the answers
     auto_next: bool
+    # Or an answer can only be used once a game
+    repeats: bool
     # An observer made it, so they host
     on_tv: bool
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
@@ -61,6 +65,8 @@ class Room:
     deadline: float = 0
     # Answers that aren't on the list, and how many metres each voter would give them
     claims: dict[prompts.Answer, dict[str, int]] = field(default_factory=dict)
+    # Every answer used so far this game, by its normalized name
+    said: dict[str, prompts.Answer] = field(default_factory=dict)
     everyone_done: asyncio.Event = field(default_factory=asyncio.Event)
     voted: asyncio.Event = field(default_factory=asyncio.Event)
     moved_on: asyncio.Event = field(default_factory=asyncio.Event)
@@ -90,6 +96,7 @@ class Room:
     async def play(self):
         for player in self.players.values():
             player.depth = 0
+        self.said.clear()
         for self.number, file in enumerate(random.sample(prompts.FILES, self.questions), 1):
             self.prompt = await asyncio.to_thread(prompts.load, file)
             await self.ready()
@@ -107,7 +114,7 @@ class Room:
 
     async def ask(self):
         for player in self.players.values():
-            player.playing, player.draft, player.rejected, player.answer, player.gained, player.voted_in = True, "", "", None, 0, None
+            player.playing, player.draft, player.rejected, player.answer, player.gained, player.verdict = True, "", "", None, 0, None
         self.claims.clear()
         self.everyone_done.clear()
         self.deadline = time.monotonic() + self.seconds
@@ -115,10 +122,15 @@ class Room:
         await self.broadcast()
         with suppress(TimeoutError):
             await asyncio.wait_for(self.everyone_done.wait(), self.seconds)
-        for player in self.players.values():
-            player.answer = player.answer or prompts.match(player.draft, self.prompt)
-            if not player.answer and player.draft == player.rejected:
-                self.put_up(player, player.draft)
+        # Whoever had theirs in the box first gets it
+        for player in sorted(self.players.values(), key=lambda player: player.drafted):
+            if player.answer:
+                continue
+            answer = prompts.match(player.draft, self.prompt)
+            if not answer and player.draft == player.rejected:
+                answer = self.unlisted(player, player.draft)
+            if answer and not self.lock_in(player, answer):
+                player.verdict = "already used"
 
     async def vote(self):
         if any(self.voters(claim) for claim in self.claims):
@@ -139,7 +151,7 @@ class Room:
             depth = score(votes) if self.voters(claim) else UNCONTESTED
             for player in self.players.values():
                 if player.answer == claim:
-                    player.answer, player.voted_in = replace(claim, depth=depth), depth > 0
+                    player.answer, player.verdict = replace(claim, depth=depth), "voted in" if depth else "voted out"
 
     async def show_votes(self):
         while True:
@@ -171,30 +183,62 @@ class Room:
         answer = prompts.match(text, self.prompt)
         if not answer:
             player.rejected = text
-            await send(player.socket, {"rejected": text})
+            if self.is_repeat(prompts.Answer(text, 0, False)):
+                await self.turn_down(player)
+            else:
+                await send(player.socket, {"rejected": text})
             return
         if prompts.normalize(text) != prompts.normalize(answer.text):
             await send(player.socket, {"suggested": answer.text})
             return
-        player.answer = answer
+        if not self.lock_in(player, answer):
+            await self.turn_down(player)
+            return
         await self.broadcast()
         self.end_early()
 
     async def claim(self, player: Player, text: str):
         if self.phase != "question" or not player.playing or player.answer or prompts.match(text, self.prompt):
             return
-        self.put_up(player, text)
+        answer = self.unlisted(player, text)
+        if answer and not self.lock_in(player, answer):
+            await self.turn_down(player)
+            return
         await self.broadcast()
         self.end_early()
 
-    def put_up(self, player: Player, text: str):
+    async def turn_down(self, player: Player):
+        """Empties their box, as someone has used that already."""
+        player.draft = ""
+        await send(player.socket, {"used": True})
+
+    def is_repeat(self, answer: prompts.Answer) -> bool:
+        if self.repeats:
+            return False
+        name = prompts.normalize(answer.text)
+        if name in self.said or any(self.prompt.names.get(said) == answer for said in self.said):
+            return True
+        # Nothing has corrected an answer that isn't on the list yet
+        return not answer.depth and prompts.misspelled(name, self.said) is not None
+
+    def lock_in(self, player: Player, answer: prompts.Answer) -> bool:
+        if self.is_repeat(answer):
+            return False
+        self.said[prompts.normalize(answer.text)] = answer
+        player.answer = answer
+        # Only answers that aren't on the list are worth nothing yet
+        if not answer.depth:
+            self.claims.setdefault(answer, {})
+        return True
+
+    def unlisted(self, player: Player, text: str) -> prompts.Answer | None:
+        """The answer to vote on, if there is someone to vote."""
         text = " ".join(text.split())[:LONGEST_CLAIM]
         guess = prompts.normalize(text)
         if not guess or not any(other.socket for other in self.players.values() if other is not player):
-            return
+            return None
         same = (claim for claim in self.claims if prompts.normalize(claim.text) == guess)
-        player.answer = next(same, prompts.Answer(text, 0, False))
-        self.claims.setdefault(player.answer, {})
+        return next(same, prompts.Answer(text, 0, False))
 
     async def cast(self, player: Player, text: str, metres: int):
         for claim, votes in self.claims.items():
@@ -220,15 +264,16 @@ class Room:
     def state(self, viewer: Player) -> dict:
         def describe(player: Player) -> dict:
             revealed = self.phase in ("reveal", "ride")
+            answer = player.answer.text if player.answer else player.draft if player.verdict else None
             return {
                 "name": player.name,
                 "character": player.character,
                 "connected": player.socket is not None,
                 "depth": player.depth,
                 "locked": player.answer is not None,
-                "answer": player.answer.text if player.answer and (revealed or player is viewer) else None,
+                "answer": answer if revealed or player is viewer else None,
                 "gained": player.gained if revealed else None,
-                "votedIn": player.voted_in if revealed else None,
+                "verdict": player.verdict if revealed else None,
             }
 
         return {
@@ -237,6 +282,7 @@ class Room:
             "host": self.host.name if self.host else None,
             "hosting": viewer is self.host,
             "autoNext": self.auto_next,
+            "repeats": self.repeats,
             "seed": self.seed,
             "number": self.number,
             "questions": self.questions,
@@ -279,8 +325,9 @@ def find_room(
     questions: Annotated[int, Query(ge=1, le=20)] = 7,
     seconds: Annotated[int, Query(ge=5, le=60)] = 25,
     auto_next: bool = True,
+    repeats: bool = True,
 ) -> Room:
-    room = Room(questions, seconds, auto_next, on_tv=socket.url.path == "/watch")
+    room = Room(questions, seconds, auto_next, repeats, on_tv=socket.url.path == "/watch")
     return rooms.setdefault(socket.headers.get("x-modal-server-session-id", "local"), room)
 
 
@@ -314,7 +361,7 @@ async def connect(socket: WebSocket, room: FoundRoom, name: str, character: str 
         elif message["type"] == "vote":
             await room.cast(player, message["answer"], message["metres"])
         elif message["type"] == "draft":
-            player.draft = message["text"]
+            player.draft, player.drafted = message["text"], time.monotonic()
         else:
             room.lead(player, message["type"])
 
