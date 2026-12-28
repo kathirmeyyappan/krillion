@@ -320,7 +320,7 @@ body.idle {
   text-align: right;
 }
 
-/* Votes, with yes and no pushing each other along a bar */
+/* Votes on how far each answer goes */
 
 [data-phase='vote'] .panel #clock {
   position: fixed;
@@ -335,7 +335,7 @@ body.idle {
   padding-top: calc(var(--unit) * 4.8);
 }
 
-#board.votes small {
+#board.votes h2 small {
   display: block;
   margin: 0.3em 0 0.5em;
   color: var(--contrast);
@@ -349,85 +349,37 @@ body.idle {
 }
 
 #board.votes li {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 0;
+  grid-template: 1fr auto / 1fr auto;
+  gap: 0.5em;
+  padding: 0.45em 0.6em 0.55em;
   border: 4px solid #000;
-  transition: --yes 0.6s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+
+#board.votes header {
+  flex-flow: column;
+  align-items: start;
+  gap: 0.3em;
 }
 
 #board.votes strong {
-  position: relative;
-  flex: 1;
-  align-content: center;
-  padding: 0.3em 1.5em 0.35em 0.45em;
   white-space: normal;
-  overflow-wrap: anywhere;
   font-size: 1.8em;
 }
 
-/* How it stands: a tick or a cross */
-#board.votes [data-lead='yes'] strong::after,
-#board.votes [data-lead='no'] strong::before {
-  content: '';
-  position: absolute;
-  inset: 0 0.45em 0 auto;
-  width: 0.8em;
-  height: 0.8em;
-  margin-block: auto;
-  background: #5be08a;
-  mask: var(--tick);
-  animation: pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
+#board.votes span {
+  font-size: 1.1em;
 }
 
-#board.votes [data-lead='no'] strong::before {
-  background: #ff4d5e;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1H0zM6 0h2v1H6zM0 1h3v1H0zM5 1h3v1H5zM1 2h6v1H1zM2 3h4v2H2zM1 5h6v1H1zM0 6h3v1H0zM5 6h3v1H5zM0 7h2v1H0zM6 7h2v1H6z'/%3E%3C/svg%3E");
-}
-
-#board.votes div {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.35em 0.45em 0.3em;
-  /* The line between them wobbles, and is gone once everyone agrees */
-  --both: calc(var(--yes) * (1 - var(--yes)));
-  --edge: calc((var(--yes) + var(--push) * var(--both)) * 100%);
-  background: linear-gradient(90deg, #5be08a var(--edge), var(--cream) 0 calc(var(--edge) + var(--both) * 24px), #ff4d5e 0);
-  animation: push 0.4s steps(3, jump-none) infinite alternate;
+#board.votes img {
+  width: 1.3em;
 }
 
 #board.votes b {
-  color: var(--ink);
-  font-size: max(0.5em, var(--unit) * 0.36);
+  grid-area: auto;
+  color: var(--level);
+  font-size: 0.85em;
 }
 
-#board.votes b:first-child {
-  transform-origin: left;
-}
-
-#board.votes b:last-child {
-  transform-origin: right;
-}
-
-/* How much of the votes are for it, from 0 to 1 */
-@property --yes {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0.5;
-}
-
-@property --push {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
-}
-
-@keyframes push {
-  from {
-    --push: -0.06;
-  }
-  to {
-    --push: 0.06;
-  }
+#board.votes div {
+  font-size: 1.3em;
 }

@@ -1,11 +1,12 @@
 import './fonts';
 import { dock } from './dock';
+import { ballot, level, tally, VOTES } from './ballot';
 import { rank, row } from './board';
 import { connect, HOME_URL, room, send } from './connection';
 import { badge, Hud } from './hud';
 import { shake } from './shake';
 import { awake, cry, isAwake, isMuted, mute, play } from './sound';
-import { Stage } from './stage';
+import { Stage, type Actor } from './stage';
 import { actors, km, LEVELS, list, ordinal, RESULTS_SECONDS, said, type State } from './state';
 import { countDown, getSet, readOut, stopTimers } from './timers';
 import type { Mood } from './world/characters';
@@ -65,31 +66,38 @@ function say(text: string) {
   caption.hidden = false;
 }
 
-/** Everyone else decides whether an answer counts. */
-function poll({ claims: all, prompt }: State, fresh: boolean) {
-  const items = all.map(({ answer, yours, vote }, i) => {
-    const item = document.createElement('li');
-    const name = document.createElement('b');
-    name.textContent = answer;
-    const buttons = [true, false].map((yes) => {
-      const button = document.createElement('button');
-      button.className = 'quiet';
-      button.textContent = yes ? 'Yes' : 'No';
-      button.setAttribute('aria-label', `${button.textContent} to ${answer}`);
-      button.setAttribute('aria-pressed', String(vote === yes));
-      button.onclick = () => send({ type: 'vote', answer, yes });
-      return button;
-    });
-    item.append(name, ...(yours ? ['Yours'] : buttons));
-    item.style.animation = fresh ? '' : 'none';
-    item.style.animationDelay = `${i * 0.1}s`;
-    return item;
-  });
-  const top = claims.scrollTop;
-  claims.replaceChildren(...items);
-  claims.scrollTop = top;
-  title.textContent = 'Should these answers count?';
+/** Everyone else decides how far an answer goes. */
+function poll({ claims: all, prompt, you }: State, everyone: Actor[], fresh: boolean) {
+  title.textContent = 'How far should these answers go?';
   note.textContent = `“${prompt}”`;
+  if (fresh) {
+    claims.replaceChildren(
+      ...all.map(({ answer, by }, i) => {
+        const item = ballot(answer, everyone.filter(({ name }) => by.includes(name)));
+        item.style.animationDelay = `${i * 0.1}s`;
+        if (by.includes(you)) return item;
+        const buttons = document.createElement('nav');
+        buttons.append(
+          ...VOTES.map((metres) => {
+            const button = document.createElement('button');
+            button.className = 'quiet';
+            button.value = String(metres);
+            button.textContent = String(metres / 1000);
+            button.ariaLabel = `${km(metres)} for ${answer}`;
+            button.style.setProperty('--level', level(metres));
+            button.onclick = () => send({ type: 'vote', answer, metres });
+            return button;
+          }),
+        );
+        item.firstChild!.after(buttons);
+        return item;
+      }),
+    );
+  }
+  all.forEach((claim, i) => {
+    tally(claims.children[i], claim);
+    for (const button of claims.children[i].querySelectorAll('button')) button.ariaPressed = String(claim.vote === Number(button.value));
+  });
 }
 
 function render(next: State) {
@@ -203,7 +211,7 @@ function render(next: State) {
   if (phase === 'vote') {
     countDown(next);
     title.classList.remove('long');
-    poll(next, fresh);
+    poll(next, everyone, fresh);
   }
 
   if (phase === 'reveal') {
