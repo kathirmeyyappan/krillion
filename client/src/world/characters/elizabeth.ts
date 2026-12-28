@@ -72,6 +72,11 @@ export const elizabeth: Character = {
 
     const [cx, y] = puppet.at([look[0], 40 + look[1] * 0.5]).map(Math.round);
     for (const x of [cx - 5, cx + 5]) {
+      if (controls && mood === 'shock') {
+        const outer = x + Math.sign(x - cx) * 3;
+        art.line(outer, y - 2, x, y, INK, 2).line(x, y, outer, y + 2, INK, 2);
+        continue;
+      }
       if (blink) {
         art.line(x - 2, y, x + 2, y, INK);
         continue;
