@@ -62,7 +62,7 @@ const seconds = stepper('seconds', range(5, 60, 5), 25);
 name.value = localStorage.getItem('name') ?? '';
 roomName.value = new URLSearchParams(location.search).get('room') ?? '';
 
-/** Resolves to the room's address, or nothing when a new room's name is taken or there is no room to join. */
+/** Resolves to the room's address, or nothing when a new room's code is taken or there is no room to join. */
 async function address(room: string) {
   const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room })}`, { method: 'POST' });
   if (answer.status === 404 || answer.status === 409) return;
@@ -118,7 +118,7 @@ form.onsubmit = async (event) => {
   play('start');
   try {
     const url = await address(room);
-    if (!url) return fail(creating ? `There's already a room called “${room}”. Pick another name, or join it.` : `There's no room called “${room}”. Check the name, or create one.`);
+    if (!url) return fail(creating ? `There's already a room with the code “${room}”. Pick another, or join it.` : `There's no room with the code “${room}”. Check it, or create one.`);
     const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()) };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {
