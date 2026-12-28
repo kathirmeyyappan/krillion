@@ -511,9 +511,12 @@ button:disabled {
   color: var(--cream);
   background: #57536a;
   border: 3px solid #000;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0.3em;
   font-size: 20px;
   line-height: 1.2;
-  text-align: center;
 }
 
 .ballot div::before,
@@ -533,15 +536,20 @@ button:disabled {
 }
 
 .ballot div::after {
-  background: linear-gradient(90deg, #0000 11.4%, var(--mark) 0 12.1%, #0000 0 34.9%, var(--mark) 0 35.6%, #0000 0 70.2%, var(--mark) 0 70.9%, #0000 0);
+  background: linear-gradient(90deg, #0000 9.7%, var(--mark) 0 10.3%, #0000 0 29.7%, var(--mark) 0 30.3%, #0000 0 59.7%, var(--mark) 0 60.3%, #0000 0 84.7%, var(--mark) 0 85.3%, #0000 0);
 }
 
-.ballot small {
+.ballot :is(small, i) {
   position: relative;
   z-index: 1;
   font-size: 1em;
   -webkit-text-stroke: 0.2em var(--ink);
   paint-order: stroke fill;
+}
+
+.ballot i {
+  font-size: 0.75em;
+  font-style: normal;
 }
 
 /* What everyone said, and how it ended */

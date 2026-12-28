@@ -6,6 +6,8 @@ import { ride } from './world/rides';
 
 /** What an answer can be voted, in metres. The same as on the server. */
 export const VOTES = [0, 1000, 3000, 6000, 8500];
+/** Metres from one end of the bar to the other. */
+const FULL = 10000;
 
 export const level = (metres: number) => (metres ? LEVELS[ride(metres).id][1] : '#8d7fae');
 
@@ -13,11 +15,12 @@ export const level = (metres: number) => (metres ? LEVELS[ride(metres).id][1] : 
 export function ballot(answer: string, by: Actor[]) {
   const item = document.createElement('li');
   item.className = 'ballot';
-  const [head, name, who, bar, votes, worth] = ['header', 'strong', 'span', 'div', 'small', 'b'].map((tag) => document.createElement(tag));
+  const [head, name, who, bar, from, votes, to, worth] = ['header', 'strong', 'span', 'div', 'i', 'small', 'i', 'b'].map((tag) => document.createElement(tag));
   name.textContent = answer;
   who.append(...by.slice(0, 3).map(badge), by.length > 3 ? `${by.length} players` : list(by.map(({ name, you }) => (you ? 'You' : name))));
   head.append(name, who);
-  bar.append(votes);
+  [from.textContent, to.textContent] = ['0', String(FULL / 1000)];
+  bar.append(from, votes, to);
   item.append(head, bar, worth);
   return item;
 }
@@ -25,7 +28,7 @@ export function ballot(answer: string, by: Actor[]) {
 /** Moves the bar to where the votes are now. */
 export function tally(item: Element, { score, votes }: Claim) {
   const [worth, count] = ['b', 'small'].map((tag) => item.querySelector<HTMLElement>(tag)!);
-  (item as HTMLElement).style.setProperty('--worth', String(score / VOTES.at(-1)!));
+  (item as HTMLElement).style.setProperty('--worth', String(score / FULL));
   (item as HTMLElement).style.setProperty('--level', level(score));
   count.textContent = `${votes} voted`;
   const text = `+${km(score)}`;
