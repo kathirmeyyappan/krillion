@@ -143,7 +143,7 @@ form.onsubmit = async (event) => {
   try {
     const url = await address(room);
     if (!url) return fail(creating ? `There's already a room with the code “${room}”. Pick another, or join it.` : `There's no room with the code “${room}”. Check it, or create one.`);
-    const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()), auto_next: chosen('auto_next'), repeats: chosen('repeats') };
+    const settings = { room, name: player, character: character().id, creator: String(creating), questions: String(questions()), seconds: String(seconds()), auto_next: chosen('auto_next'), repeats: chosen('repeats') };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {
     fail(`Could not ${creating ? 'create' : 'join'} room. Try again in a moment.`);
