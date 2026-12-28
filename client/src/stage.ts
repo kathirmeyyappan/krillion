@@ -232,17 +232,18 @@ export class Stage {
     play(side > 0 ? 'laugh' : 'grump');
   }
 
-  /** A bubble follows whoever said it, and waits a second at the edge of the screen once they are gone. */
+  /** A bubble follows whoever said it, and waits a second at the edge of the screen once they are gone, pointing after them. */
   private remark({ ctx, width, ground, snap }: View, { name, colour }: Actor, x: number, over: number, lane: number) {
     const remark = this.remarks.get(name);
     if (!remark) return;
-    const at = clamp(x, 22, width - 22);
+    const at = clamp(x, 26, width - 26);
+    const side = x < 0 ? -1 : x > width ? 1 : 0;
     if (at !== x) remark.left ??= this.time;
     const age = this.time - remark.began;
     if (remark.left ? this.time - remark.left > 1 : age > 2.2) return void this.remarks.delete(name);
 
-    const key = remark.feeling + colour;
-    if (!this.bubbles.has(key)) this.bubbles.set(key, bubble(remark.feeling, colour));
+    const key = remark.feeling + colour + side;
+    if (!this.bubbles.has(key)) this.bubbles.set(key, bubble(remark.feeling, colour, side));
     const picture = this.bubbles.get(key)!;
     const size = Math.min(1, age / 0.12) * (1 + 0.25 * Math.max(0, 1 - Math.abs(age - 0.14) / 0.1));
     const shiver = remark.feeling === 'grump' ? Math.sin(this.time * 60) : 0;
