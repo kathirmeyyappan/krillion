@@ -231,14 +231,14 @@ function render(next: State) {
       const standings = everyone.map((actor): [number, HTMLElement] => [actor.km, row(actor, String(everyone.filter(({ km }) => km > actor.km).length + 1), `${actor.km.toFixed(1)} km`)]);
       rank('Standings', standings.sort(([a], [b]) => b - a).slice(0, ANSWERS), 1);
     }
-    note.textContent = `Everyone answers at once, in ${next.seconds} seconds. The rarer the answer, the further it goes.`;
+    note.textContent = next.repeats ? `Everyone answers at once, in ${next.seconds} seconds. The rarer the answer, the further it goes.` : 'No repeats allowed!';
   }
 
   if (phase === 'question') {
     countDown(next);
     tell(next.prompt!);
     const [locked, playing] = [players.filter(({ locked }) => locked), players.filter(({ connected, locked }) => connected || locked)];
-    note.textContent = `${locked.length} of ${playing.length} locked in`;
+    note.textContent = `${locked.length} of ${playing.length} locked in${next.repeats ? '' : '. No repeats allowed!'}`;
   }
 
   if (phase === 'unlisted' && fresh) {

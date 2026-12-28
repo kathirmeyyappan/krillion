@@ -97,7 +97,7 @@ roomName.oninput = () => (roomName.value = roomName.value.toLowerCase().replace(
 
 /** A button to join a room, and a box to tick when creating one. */
 const observe = form.querySelector<HTMLInputElement>('#observe')!;
-const auto = form.querySelector<HTMLInputElement>('#auto');
+const ticked = (id: string) => String(form.querySelector<HTMLInputElement>(`#${id}`)?.checked ?? true);
 const observing = (button: Element) => button === observe || observe.checked;
 // Observers don't need a name
 for (const button of buttons) {
@@ -121,7 +121,7 @@ form.onsubmit = async (event) => {
   try {
     const url = await address(room);
     if (!url) return fail(creating ? `There's already a room with the code “${room}”. Pick another, or join it.` : `There's no room with the code “${room}”. Check it, or create one.`);
-    const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()), auto_next: String(auto?.checked ?? true) };
+    const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()), auto_next: ticked('auto'), repeats: ticked('repeats') };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {
     fail("Couldn't reach the game. Try again in a moment.");

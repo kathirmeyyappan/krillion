@@ -19,8 +19,8 @@ export interface Player {
   locked: boolean;
   answer: string | null;
   gained: number | null;
-  /** Not there unless it had to be voted on. */
-  votedIn: boolean | null;
+  /** Not there for most answers. */
+  verdict: 'voted in' | 'voted out' | 'already used' | null;
 }
 
 /** An answer that isn't on the list. */
@@ -43,6 +43,8 @@ export interface State {
   hosting: boolean;
   /** Otherwise the host says when to go on from the answers. */
   autoNext: boolean;
+  /** Otherwise an answer can only be used once a game. */
+  repeats: boolean;
   seed: number;
   number: number;
   questions: number;
@@ -63,8 +65,8 @@ const colour = (i: number) => {
 
 export const km = (metres: number) => `${(metres / 1000).toFixed(1)} km`;
 export const ordinal = (place: number) => place + { one: 'st', two: 'nd', few: 'rd', other: 'th', many: 'th', zero: 'th' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(place)];
-/** What someone answered, and how the vote on it went. */
-export const said = ({ answer, votedIn }: Player) => (answer ? answer + { true: ' · voted in', false: ' · voted out', null: '' }[String(votedIn)] : 'No answer');
+/** What someone answered, and what became of it. */
+export const said = ({ answer, verdict }: Player) => (answer ? [answer, verdict].filter(Boolean).join(' · ') : 'No answer');
 export const list = (names: string[]) => new Intl.ListFormat('en').format(names);
 
 /** Who can start a game, in a sentence. */
