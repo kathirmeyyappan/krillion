@@ -218,7 +218,7 @@ function render(next: State) {
 
   if (phase === 'waiting') {
     const here = players.filter(({ connected }) => connected).length;
-    announce('Join at kathirm.com/krillion', room);
+    announce('Join at krillion.kathirm.com', room);
     count.textContent = 'Room ' + room;
     tell(here ? `${here} ${here > 1 ? 'players are' : 'player is'} here` : 'Nobody is here yet');
     note.textContent = (here && !next.hosting ? `Waiting for ${leader(next)} to start. ` : '') + 'Click anywhere for sound and full screen.';

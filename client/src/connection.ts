@@ -1,6 +1,6 @@
 import { play } from './sound';
 
-export const HOME_URL = 'https://kathirm.com/krillion/';
+export const HOME_URL = 'https://krillion.kathirm.com/';
 export const room = new URLSearchParams(location.search).get('room')!;
 /** Tries at getting back into the room before giving up. */
 const TRIES = 5;
