@@ -28,6 +28,8 @@ with base_image.imports():
     image=room_image,
     min_containers=0,
     max_containers=1,
+    # Rooms only live in its memory
+    nonpreemptible=True,
     # Long enough to fill in the menu, which boots this
     scaledown_window=300,
     target_concurrency=10,
