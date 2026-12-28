@@ -383,6 +383,10 @@ button:disabled {
   animation: pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
 }
 
+#note.error {
+  color: #ff9d9d;
+}
+
 #note:empty {
   display: none;
 }

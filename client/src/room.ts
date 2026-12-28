@@ -146,6 +146,7 @@ function render(next: State) {
   if (fresh) board.hidden = caption.hidden = true;
   if (fresh || !guessing) {
     note.textContent = '';
+    note.classList.remove('error');
     claim.hidden = true;
   }
 
@@ -252,6 +253,7 @@ function reject(why: string) {
   shake(form);
   react('cross', 1.2);
   note.textContent = why;
+  note.classList.add('error');
   claim.hidden = true;
   guess.select();
 }
@@ -261,6 +263,7 @@ function suggest(text: string) {
   form.classList.remove('sent');
   form.animate({ scale: ['1', '1.03', '1'] }, { duration: 220 });
   guess.value = text;
+  note.classList.remove('error');
   note.textContent = 'Did you mean this? Press enter again to lock it in';
 }
 
