@@ -140,6 +140,25 @@ fieldset + fieldset {
   text-underline-offset: 4px;
 }
 
+#source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -10px;
+  color: #b9aed0;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+#source:hover {
+  color: var(--cream);
+}
+
+#source svg {
+  width: 16px;
+  fill: currentColor;
+}
+
 .pair,
 .join,
 .stepper {
