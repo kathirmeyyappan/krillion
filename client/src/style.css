@@ -134,7 +134,7 @@ fieldset + fieldset {
     row-gap: 14px;
   }
 
-  .settings > label {
+  .settings > :first-child {
     flex-basis: 100%;
   }
 }
@@ -212,45 +212,6 @@ input::placeholder {
 
 input:focus {
   border-color: var(--contrast);
-}
-
-/* A choice of two on each row, with the chosen one lit up */
-.options {
-  display: grid;
-  gap: 4px;
-  background: #4b3d68;
-  border: 4px solid #4b3d68;
-}
-
-.options > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  height: 36px;
-}
-
-.options label {
-  display: grid;
-  place-items: center;
-  color: #b9aed0;
-  background: #241b36;
-  cursor: pointer;
-  font-size: min(24px, 4.8vw);
-}
-
-.options label:has(:checked) {
-  color: var(--ink);
-  background: var(--contrast);
-}
-
-.options label:has(:focus-visible) {
-  outline: 3px solid var(--cream);
-}
-
-.options input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .check {
@@ -331,9 +292,40 @@ button:disabled {
   text-decoration: none;
 }
 
-.quiet {
+.quiet,
+.choice label:not(:has(:checked)) {
   color: var(--cream);
   background: linear-gradient(rgb(255 255 255 / 22%) 0 5px, transparent 5px calc(100% - 5px), rgb(0 0 0 / 30%) 0) #4b3d68;
+}
+
+/* Two buttons, with the chosen one lit up and pressed in */
+.choice {
+  display: flex;
+  gap: 8px;
+}
+
+.choice label {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  font: 20px/1 var(--body);
+  transition: translate 0.08s;
+}
+
+.choice label:has(:checked) {
+  translate: 0 4px;
+  box-shadow: none;
+}
+
+.choice label:has(:focus-visible) {
+  outline: 3px solid var(--cream);
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 #rooms p {
