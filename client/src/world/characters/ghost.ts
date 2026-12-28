@@ -7,6 +7,7 @@ const [SHEET, SHADE] = ['#f2f7ff', '#a9b6e8'];
 export const ghost: Character = {
   id: 'ghost',
   name: 'Ghost',
+  isDefault: true,
   glow: '#8fb4ff',
   paint(puppet) {
     const { trick = 0 } = puppet.motion;

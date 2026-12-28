@@ -213,6 +213,8 @@ export function walk(time: number): Motion {
 export interface Character {
   id: string;
   name: string;
+  /** New players can start as it. */
+  isDefault: boolean;
   /** Light it gives off. */
   glow?: string;
   paint: (puppet: Puppet) => void;

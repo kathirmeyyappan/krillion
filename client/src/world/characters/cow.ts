@@ -5,6 +5,7 @@ const [HIDE, SHADE, PATCH, PINK, ROSE, HORN] = ['#f7efe2', '#bfb0bd', '#40304f',
 export const cow: Character = {
   id: 'cow',
   name: 'Cow',
+  isDefault: true,
   paint(puppet) {
     const { trick = 0 } = puppet.motion;
     if (trick) {

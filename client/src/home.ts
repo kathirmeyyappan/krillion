@@ -48,7 +48,8 @@ function stepper<T>(id: string, choices: T[], start: T, show = String as (choice
 
 const range = (from: number, to: number, step: number) => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
 
-const saved = characters.find(({ id }) => id === localStorage.getItem('character')) ?? characters[0];
+const defaults = characters.filter(({ isDefault }) => isDefault);
+const saved = characters.find(({ id }) => id === localStorage.getItem('character')) ?? defaults[Math.floor(Math.random() * defaults.length)];
 const show = (character: typeof saved) => {
   localStorage.setItem('character', character.id);
   if (isAwake()) cry(character.id);

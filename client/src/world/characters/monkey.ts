@@ -5,6 +5,7 @@ const [FUR, DARK, FACE, WARM] = ['#8a5140', '#57303a', '#f6dcb0', '#d9a983'];
 export const monkey: Character = {
   id: 'monkey',
   name: 'Monkey',
+  isDefault: true,
   paint(puppet) {
     const { trick = 0 } = puppet.motion;
     if (trick) {

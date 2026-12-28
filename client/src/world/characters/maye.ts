@@ -43,6 +43,7 @@ function face(motion: Motion) {
 export const maye: Character = {
   id: 'maye',
   name: 'Maye',
+  isDefault: true,
   paint(puppet) {
     const { trick = 0 } = puppet.motion;
     const toss = Math.max(0, Math.min(1, (trick - 0.3) / 0.4));
