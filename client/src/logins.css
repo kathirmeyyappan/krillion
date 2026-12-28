@@ -1,0 +1,74 @@
+body {
+  margin: 0;
+  padding: 24px max(16px, 50vw - 640px);
+  color: #fff6e0;
+  background: #120d1c;
+  font: 22px/1.2 VT323, monospace;
+}
+
+h1 {
+  margin: 0 0 20px;
+  color: #ffd95a;
+  font: 24px/1 'Press Start 2P', monospace;
+}
+
+table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: 8px 20px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 2px solid #2e2344;
+}
+
+th {
+  color: #b9aed0;
+  font: 11px/1.2 'Press Start 2P', monospace;
+}
+
+/* The settings matter less */
+td:nth-child(n + 5) {
+  color: #b9aed0;
+}
+
+td:nth-child(4) {
+  color: #ffd95a;
+}
+
+summary {
+  color: #6bc7ff;
+  cursor: pointer;
+}
+
+ol {
+  max-height: 50vh;
+  margin: 6px 0;
+  padding-left: 1.6em;
+  overflow-y: auto;
+}
+
+#status {
+  color: #b9aed0;
+}
+
+/* Room for the first four columns */
+@media (max-width: 600px) {
+  body {
+    font-size: 18px;
+  }
+
+  th {
+    font-size: 9px;
+  }
+
+  th,
+  td {
+    padding-right: 10px;
+  }
+}
