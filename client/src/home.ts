@@ -65,7 +65,7 @@ roomName.value = new URLSearchParams(location.search).get('room') ?? '';
 
 /** Resolves to the room's address, or nothing when a new room's code is taken or there is no room to join. */
 async function address(room: string) {
-  const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room, public: ticked('public') })}`, { method: 'POST' });
+  const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room, public: chosen('public') })}`, { method: 'POST' });
   if (answer.status === 404 || answer.status === 409) return;
   if (!answer.ok) throw new Error(answer.statusText);
   return (await answer.json()) as string;
@@ -119,7 +119,7 @@ if (rooms) {
 
 /** A button to join a room, and a box to tick when creating one. */
 const observe = form.querySelector<HTMLInputElement>('#observe')!;
-const ticked = (id: string) => String(form.querySelector<HTMLInputElement>(`#${id}`)?.checked ?? true);
+const chosen = (setting: string) => form.querySelector<HTMLInputElement>(`[name=${setting}]:checked`)?.value ?? 'true';
 const observing = (button: Element) => button === observe || observe.checked;
 // Observers don't need a name
 for (const button of buttons) {
@@ -143,7 +143,7 @@ form.onsubmit = async (event) => {
   try {
     const url = await address(room);
     if (!url) return fail(creating ? `There's already a room with the code “${room}”. Pick another, or join it.` : `There's no room with the code “${room}”. Check it, or create one.`);
-    const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()), auto_next: ticked('auto'), repeats: ticked('repeats') };
+    const settings = { room, name: player, character: character().id, questions: String(questions()), seconds: String(seconds()), auto_next: chosen('auto_next'), repeats: chosen('repeats') };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {
     fail(`Could not ${creating ? 'create' : 'join'} room. Try again in a moment.`);

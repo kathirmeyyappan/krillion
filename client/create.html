@@ -40,16 +40,25 @@
             <div id="seconds" class="stepper"></div>
           </div>
         </div>
-        <div class="checks">
-          <label class="check"><input id="auto" type="checkbox" checked />Auto-next <small>(or you press Next)</small></label>
-          <label class="check"><input id="repeats" type="checkbox" checked />Repeat answers allowed</label>
-          <label class="check"><input id="public" type="checkbox" checked />Public</label>
-          <label class="check"><input id="observe" type="checkbox" />Join as observer</label>
+        <div class="options">
+          <div>
+            <label><input type="radio" name="auto_next" value="true" checked />Auto next round</label>
+            <label><input type="radio" name="auto_next" value="false" />Manual next round</label>
+          </div>
+          <div>
+            <label><input type="radio" name="public" value="true" checked />Public</label>
+            <label><input type="radio" name="public" value="false" />Private</label>
+          </div>
+          <div>
+            <label><input type="radio" name="repeats" value="true" checked />Repeat answers allowed</label>
+            <label><input type="radio" name="repeats" value="false" />No repeat answers</label>
+          </div>
         </div>
       </fieldset>
+      <label class="check"><input id="observe" type="checkbox" />Join as observer</label>
       <button>Create room</button>
       <p id="note" aria-live="polite"></p>
-      <a class="button quiet" href="./">Join a room</a>
+      <a class="button quiet" href="./">Join a room instead</a>
     </form>
     <script type="module" src="/src/home.ts"></script>
   </body>
