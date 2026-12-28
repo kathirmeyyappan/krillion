@@ -29,11 +29,14 @@ export interface Player {
 /** An answer that isn't on the list. */
 export interface Claim {
   answer: string;
-  yours: boolean;
-  vote: boolean | null;
-  /** How many so far. */
-  yes: number;
-  no: number;
+  /** Whose it is. */
+  by: string[];
+  /** Yours, in metres. */
+  vote: number | null;
+  /** What it is worth so far, in metres. */
+  score: number;
+  votes: number;
+  voters: number;
 }
 
 export interface State {

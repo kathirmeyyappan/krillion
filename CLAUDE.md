@@ -28,6 +28,7 @@ The client, from the outside in:
 - `room.ts` turns the server's state into the panel at the bottom and the board of answers.
 - `stage.ts` puts everyone on the road and sends them on their rides. `cast.ts` draws them, `labels.ts` their names, and `podium.ts` the end of a game.
 - `watch.ts` is the TV view, for anyone who joins as "observer". Each `camera.ts` is a `stage.ts` that follows one player, up to six at once. Rides usually get one, on a race car or UFO with the most overtaking. A second and third need plenty of it too, and one of them is a slow ride if it can be. People who are close share one. `passes.ts` works out who will overtake whom, for the play-by-play.
+- `ballot.ts` is an answer being voted on, with its bar, for both views.
 - `hud.ts` is the line at the top and the standings. `sound.ts` synthesizes most sounds and plays short character clips from `src/entrances`.
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
@@ -61,7 +62,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - Whoever creates a room sets questions (default 7) and seconds (default 25).
 - The host is the earliest joiner who is connected. Only they can start or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts. A question ends early once everyone connected has locked in.
-- A guess that isn't on the list can be put to a vote, and one that was turned down goes to it if it is still in the box when time runs out. Everyone else has 10 seconds to say yes or no to each, in a random order of their own, without seeing whose it is. The votes come in live on the TV. An answer counts for 60 points if more say yes than no. If everyone here said it, it counts without a vote. Playing alone, there is no vote. A vote only counts for that question, and never changes the data.
+- A guess that isn't on the list can be put to a vote, and one that was turned down goes to it if it is still in the box when time runs out. Everyone else has 10 seconds to give each 0, 1, 3, 6 or 8.5 km, in a random order of their own, and sees whose it is. It goes as far as the average vote, to the nearest half a kilometre, and every screen shows that live as a bar in the colour of the nearest level. If everyone here said it, it goes 6 km without a vote. Playing alone, there is no vote. A vote only counts for that question, and never changes the data.
 - "Join as observer" on the menu, when joining or creating a room, or the name "observer", shows the whole game on a TV. It is only for computers. Observers aren't players: they never play, vote, host or hold up a question. The TV shows no answers before the reveal.
 - Others see that you locked in, but not your answer or its depth until the reveal.
 - Tiers are worth 10, 15, 30, 60 and 85 points, at 100 m each. One in a Krillion counts as 85, the same as Deep Cut.

@@ -1,4 +1,5 @@
 import './fonts';
+import { ballot, tally } from './ballot';
 import { rank, row } from './board';
 import { Camera } from './camera';
 import { Cast } from './cast';
@@ -104,38 +105,19 @@ function fit(answers: HTMLElement) {
 }
 
 /** Votes on each answer, as they come in. */
-function poll({ claims, prompt }: State, fresh: boolean) {
+function poll({ claims, prompt }: State, everyone: Actor[], fresh: boolean) {
   const shown = claims.slice(0, ANSWERS);
   if (fresh) {
     rank(
-      'Should these answers count?',
-      shown.map(({ answer }) => {
-        const item = document.createElement('li');
-        const [name, bar] = ['strong', 'div'].map((tag) => document.createElement(tag));
-        name.textContent = answer;
-        bar.append(document.createElement('b'), document.createElement('b'));
-        item.append(name, bar);
-        return [0, item];
-      }),
+      'How far should these answers go?',
+      shown.map(({ answer, by }) => [0, ballot(answer, everyone.filter(({ name }) => by.includes(name)))]),
       1,
     );
     const question = document.createElement('small');
     question.textContent = `“${prompt}”`;
     board.querySelector('h2')!.append(question);
   }
-  shown.forEach(({ yes, no }, i) => {
-    const item = board.querySelectorAll('li')[i];
-    item.style.setProperty('--yes', String(yes + no ? yes / (yes + no) : 0.5));
-    item.dataset.lead = yes > no ? 'yes' : yes + no ? 'no' : '';
-    [`Yes ${yes}`, `No ${no}`].forEach((votes, side) => {
-      const number = item.querySelectorAll('b')[side];
-      if (number.textContent === votes) return;
-      number.textContent = votes;
-      if (fresh) return;
-      number.animate({ scale: [1.6, 1] }, { duration: 300, easing: 'ease-out' });
-      play('pop');
-    });
-  });
+  shown.forEach((claim, i) => tally(board.querySelectorAll('li')[i], claim));
   if (fresh) fit(board.querySelector('ol')!);
 }
 
@@ -267,8 +249,8 @@ function render(next: State) {
   if (phase === 'vote') {
     countDown(next);
     tell('Vote on your own screen');
-    note.textContent = 'An answer is worth 60 points if more say yes than no.';
-    poll(next, fresh);
+    note.textContent = 'Each answer goes as far as the average vote.';
+    poll(next, everyone, fresh);
   }
 
   if (phase === 'reveal' && before) reveal(next);

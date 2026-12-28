@@ -2,7 +2,7 @@ import asyncio
 import random
 import time
 from contextlib import suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Query, WebSocket, WebSocketDisconnect
@@ -14,7 +14,11 @@ import prompts
 READY_SECONDS = 5
 UNLISTED_SECONDS = 3
 VOTE_SECONDS = 10
-VOTED_IN_METRES = 60 * prompts.METRES_PER_POINT
+# What an answer can be voted, in metres, and what the average is rounded to
+VOTES = [0, 1000, 3000, 6000, 8500]
+ROUNDED_TO = 500
+# When everyone here said it, so there is nobody to vote
+UNCONTESTED = 6000
 LONGEST_CLAIM = 40
 # Joining under this name shows the game on a TV instead
 OBSERVER = "observer"
@@ -50,9 +54,10 @@ class Room:
     number: int = 0
     prompt: prompts.Prompt | None = None
     deadline: float = 0
-    # Answers that aren't on the list, and who voted for or against each
-    claims: dict[prompts.Answer, dict[str, bool]] = field(default_factory=dict)
+    # Answers that aren't on the list, and how many metres each voter would give them
+    claims: dict[prompts.Answer, dict[str, int]] = field(default_factory=dict)
     everyone_done: asyncio.Event = field(default_factory=asyncio.Event)
+    voted: asyncio.Event = field(default_factory=asyncio.Event)
     game: asyncio.Task | None = None
 
     @property
@@ -104,20 +109,29 @@ class Room:
             self.deadline = time.monotonic() + VOTE_SECONDS
             self.phase = "vote"
             await self.broadcast()
+            updates = asyncio.create_task(self.show_votes())
             with suppress(TimeoutError):
                 await asyncio.wait_for(self.everyone_done.wait(), VOTE_SECONDS)
-                # The last votes are still coming in on the TV
+                # Time to see the last votes
                 await asyncio.sleep(1)
+            updates.cancel()
         for claim, votes in self.claims.items():
-            # It counts if everyone here said it
-            voted_in = not self.voters(claim) or sum(votes.values()) * 2 > len(votes)
+            depth = score(votes) if self.voters(claim) else UNCONTESTED
             for player in self.players.values():
                 if player.answer == claim:
-                    player.voted_in = voted_in
+                    player.answer, player.voted_in = replace(claim, depth=depth), depth > 0
+
+    async def show_votes(self):
+        while True:
+            await self.voted.wait()
+            self.voted.clear()
+            await self.broadcast()
+            # A big room votes faster than everyone can be told
+            await asyncio.sleep(0.25)
 
     async def reveal(self):
         for player in self.players.values():
-            if player.answer and player.voted_in is not False:
+            if player.answer:
                 player.gained = player.answer.depth
                 player.depth += player.gained
         self.phase = "reveal"
@@ -155,15 +169,14 @@ class Room:
         if not guess or not any(other.socket for other in self.players.values() if other is not player):
             return
         same = (claim for claim in self.claims if prompts.normalize(claim.text) == guess)
-        player.answer = next(same, prompts.Answer(text, VOTED_IN_METRES, False))
+        player.answer = next(same, prompts.Answer(text, 0, False))
         self.claims.setdefault(player.answer, {})
 
-    async def cast(self, player: Player, text: str, yes: bool):
+    async def cast(self, player: Player, text: str, metres: int):
         for claim, votes in self.claims.items():
-            if self.phase == "vote" and claim.text == text and player.answer != claim:
-                votes[player.name] = yes
-                for viewer in [player, *self.observers]:
-                    await send(viewer.socket, self.state(viewer))
+            if self.phase == "vote" and claim.text == text and player.answer != claim and metres in VOTES:
+                votes[player.name] = metres
+                self.voted.set()
         self.end_early()
 
     def end_early(self):
@@ -208,10 +221,11 @@ class Room:
             "claims": [
                 {
                     "answer": claim.text,
-                    "yours": viewer.answer == claim,
+                    "by": [player.name for player in self.players.values() if player.answer == claim],
                     "vote": votes.get(viewer.name),
-                    "yes": sum(votes.values()),
-                    "no": len(votes) - sum(votes.values()),
+                    "score": score(votes),
+                    "votes": len(votes),
+                    "voters": len(self.voters(claim)),
                 }
                 # In an order of their own, so that every answer gets votes in a big room
                 for claim, votes in sorted(self.claims.items(), key=lambda item: hash((viewer.name, item[0].text)))
@@ -219,6 +233,11 @@ class Room:
             ],
             "players": [describe(player) for player in self.players.values()],
         }
+
+
+def score(votes: dict[str, int]) -> int:
+    """The average vote, in metres."""
+    return int(sum(votes.values()) / len(votes) / ROUNDED_TO + 0.5) * ROUNDED_TO if votes else 0
 
 
 async def send(socket: WebSocket, message: dict):
@@ -265,7 +284,7 @@ async def connect(socket: WebSocket, room: FoundRoom, name: str, character: str 
         elif message["type"] == "claim":
             await room.claim(player, message["text"])
         elif message["type"] == "vote":
-            await room.cast(player, message["answer"], message["yes"] is True)
+            await room.cast(player, message["answer"], message["metres"])
         elif message["type"] == "draft":
             player.draft = message["text"]
         elif message["type"] == "start" and player is room.host and (not room.game or room.game.done()):

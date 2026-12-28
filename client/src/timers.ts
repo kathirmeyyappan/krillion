@@ -7,7 +7,6 @@ let draining: Animation | undefined;
 
 export function stopTimers() {
   clearInterval(ticking);
-  panel.classList.remove('late');
   next.textContent = '';
 }
 
