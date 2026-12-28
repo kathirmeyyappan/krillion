@@ -40,18 +40,27 @@
             <div id="seconds" class="stepper"></div>
           </div>
         </div>
-        <div class="options">
+        <div class="pair settings">
           <div>
-            <label><input type="radio" name="auto_next" value="true" checked />Auto next round</label>
-            <label><input type="radio" name="auto_next" value="false" />Manual next round</label>
+            <span>Repeat answers</span>
+            <div class="choice">
+              <label class="button"><input type="radio" name="repeats" value="true" checked />Allowed</label>
+              <label class="button"><input type="radio" name="repeats" value="false" />Banned</label>
+            </div>
           </div>
           <div>
-            <label><input type="radio" name="public" value="true" checked />Public</label>
-            <label><input type="radio" name="public" value="false" />Private</label>
+            <span>Next round</span>
+            <div class="choice">
+              <label class="button"><input type="radio" name="auto_next" value="true" checked />Auto</label>
+              <label class="button"><input type="radio" name="auto_next" value="false" />Manual</label>
+            </div>
           </div>
           <div>
-            <label><input type="radio" name="repeats" value="true" checked />Repeat answers allowed</label>
-            <label><input type="radio" name="repeats" value="false" />No repeat answers</label>
+            <span>Visibility</span>
+            <div class="choice">
+              <label class="button"><input type="radio" name="public" value="true" checked />Public</label>
+              <label class="button"><input type="radio" name="public" value="false" />Private</label>
+            </div>
           </div>
         </div>
       </fieldset>
