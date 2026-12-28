@@ -603,6 +603,24 @@ button:disabled {
   color: var(--level);
 }
 
+#claims button::after {
+  content: 'km';
+  margin-left: 4px;
+  font: 18px/1 var(--body);
+}
+
+@media (max-width: 600px) {
+  #claims button {
+    height: 50px;
+  }
+
+  #claims button::after {
+    display: block;
+    margin: 3px 0 0;
+    line-height: 0.8;
+  }
+}
+
 #claims [aria-pressed='true'] {
   color: var(--ink);
   background-color: var(--level);
