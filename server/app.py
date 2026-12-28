@@ -25,12 +25,12 @@ with base_image.imports():
 @app.server(
     image=room_image,
     min_containers=0,
-    max_containers=1,
+    max_containers=3,
     # Rooms only live in its memory
     nonpreemptible=True,
     # Long enough to fill in the menu, which boots this
     scaledown_window=300,
-    target_concurrency=10,
+    target_concurrency=4,
     max_concurrency=10,
     startup_timeout=120,
     experimental_options={"queue_timeout": 120},
