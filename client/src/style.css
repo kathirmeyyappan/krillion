@@ -821,6 +821,11 @@ button:disabled {
 }
 
 @media (min-width: 900px) {
+  /* Keeps the counter clear of your icon */
+  #board {
+    top: calc(132px + var(--top, 0px));
+  }
+
   #board h2,
   #caption {
     font-size: 40px;

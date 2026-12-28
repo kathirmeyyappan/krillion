@@ -40,8 +40,10 @@
 
 .hud .pin {
   top: 50%;
+  height: auto;
   padding: 0;
   border: 0;
+  box-shadow: none;
   background: none;
   font: inherit;
   color: inherit;
