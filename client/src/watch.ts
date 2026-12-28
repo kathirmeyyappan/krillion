@@ -78,7 +78,7 @@ function visit() {
 
 let page = 0;
 setInterval(() => {
-  if (!state || !['ready', 'question', 'unlisted', 'vote'].includes(state.phase)) return;
+  if (!state || !['ready', 'question', 'settled', 'unlisted', 'vote'].includes(state.phase)) return;
   page++;
   visit();
 }, TURN * 1000);
@@ -234,9 +234,9 @@ function render(next: State) {
     note.textContent = next.repeats ? `Everyone answers at once, in ${next.seconds} seconds. The rarer the answer, the further it goes.` : 'No repeats allowed!';
   }
 
-  if (phase === 'question') {
-    countDown(next);
-    tell(next.prompt!);
+  if (phase === 'question' || phase === 'settled') {
+    if (phase === 'question') countDown(next);
+    tell(phase === 'question' ? next.prompt! : next.remaining ? "Everyone's in!" : "Time's up!");
     const [locked, playing] = [players.filter(({ locked }) => locked), players.filter(({ connected, locked }) => connected || locked)];
     note.textContent = `${locked.length} of ${playing.length} locked in${next.repeats ? '' : '. No repeats allowed!'}`;
   }
@@ -274,7 +274,7 @@ function render(next: State) {
     for (const [i, { name, connected, locked }] of players.entries()) {
       const was = before.players.find((player) => player.name === name);
       const arrived = connected && !was?.connected;
-      const answered = phase === 'question' && locked && !was?.locked;
+      const answered = ['question', 'settled'].includes(phase) && locked && !was?.locked;
       if (arrived || answered) for (const { stage } of cameras) stage.leap(name, 34);
       if (arrived) cry(everyone[i].character.id);
       if (answered) play('pop');

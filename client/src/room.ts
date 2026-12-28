@@ -5,9 +5,9 @@ import { rank, row } from './board';
 import { connect, HOME_URL, room, send } from './connection';
 import { badge, Hud } from './hud';
 import { shake } from './shake';
-import { awake, cry, isAwake, isMuted, mute, play } from './sound';
+import { awake, cry, isAwake, isMuted, mute, play, type Sound } from './sound';
 import { Stage, type Actor } from './stage';
-import { actors, km, leader, LEVELS, list, ordinal, said, type State } from './state';
+import { actors, km, leader, LEVELS, list, ordinal, said, type Player, type State } from './state';
 import { countDown, getSet, readOut, stopTimers } from './timers';
 import type { Mood } from './world/characters';
 import './wake';
@@ -23,12 +23,44 @@ const guess = find<HTMLInputElement>('#guess input');
 let state: State | undefined;
 let stage: Stage;
 let calming: number;
-let ending: number;
+let pending: number;
 
 function react(mood: Mood, seconds: number) {
   stage.mood = mood;
   clearTimeout(calming);
   calming = setTimeout(() => (stage.mood = undefined), seconds * 1000);
+}
+
+/** What became of what you typed. */
+const FATES: Record<string, [note: string, mood: Mood, sound: Sound]> = {
+  'locked in': ['Locked in!', 'happy', 'lock'],
+  'up for a vote': ['Not on the list. Up for a vote!', 'happy', 'suggest'],
+  'not on the list': ['Not on the list', 'cross', 'wrong'],
+  'already used': ['A player has already used this answer!', 'cross', 'wrong'],
+  'no answer': ['', 'sad', 'aww'],
+};
+
+/** Slams your answer down, corrected first if it needs to be. */
+function settle({ playing, remaining }: State, { answer, verdict }: Player, corrected: boolean) {
+  title.textContent = remaining ? "Everyone's in!" : "Time's up!";
+  title.classList.remove('long');
+  if (!playing) return void (note.textContent = "You're in from the next question");
+  const fate = answer ? (verdict ?? 'locked in') : 'no answer';
+  const [text, mood, sound] = FATES[fate];
+  const land = () => {
+    locked.textContent = answer ?? 'No answer';
+    locked.dataset.fate = fate;
+    note.textContent = text;
+    note.classList.toggle('error', sound === 'wrong');
+    if (sound === 'wrong') shake(locked);
+    else locked.animate({ scale: [1.5, 0.94, 1], opacity: [0, 1, 1], offset: [0, 0.6, 1] }, { duration: 320, easing: 'ease-in' });
+    react(mood, 2.4);
+    play(sound);
+  };
+  if (!corrected) return land();
+  locked.textContent = guess.value;
+  locked.dataset.fate = 'typed';
+  pending = setTimeout(land, 700);
 }
 
 /** Shows what everyone said. */
@@ -51,7 +83,7 @@ function depart(now: State, everyone: Actor[]) {
   if (gained) {
     stage.mood = undefined;
     flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
-  } else say(`${{ 'voted out': 'Voted out', 'already used': 'Already used' }[verdict as string] ?? 'No answer'}, so no ride this time`);
+  } else say(`${verdict ? verdict[0].toUpperCase() + verdict.slice(1) : 'No answer'}, so no ride this time`);
   stage.go();
 }
 
@@ -111,7 +143,7 @@ function render(next: State) {
   onward.hidden = !choosing || !next.hosting;
   wait.hidden = !choosing || next.hosting;
   wait.textContent = `Waiting for ${leader(next)} to press Next`;
-  if (['reveal', 'ride'].includes(phase) && before && !fresh) return;
+  if (['settled', 'reveal', 'ride'].includes(phase) && before && !fresh) return;
 
   if (!stage) {
     stage = new Stage(find<HTMLCanvasElement>('canvas'), new Route(next.seed), new Hud(document.body));
@@ -126,7 +158,7 @@ function render(next: State) {
   stage.warm();
   stopTimers();
   if (fresh) {
-    clearTimeout(ending);
+    clearTimeout(pending);
     note.hidden = false;
   }
   if (fresh) clock.textContent = '';
@@ -137,7 +169,8 @@ function render(next: State) {
   claims.hidden = phase !== 'vote';
   panel.classList.toggle('voting', phase === 'vote');
   form.hidden = !guessing;
-  locked.hidden = phase !== 'question' || !you.locked;
+  locked.hidden = !(phase === 'question' && you.locked) && !(phase === 'settled' && next.playing);
+  panel.classList.toggle('settled', phase === 'settled');
   crew.hidden = invite.hidden = phase !== 'waiting';
   home.hidden = phase !== 'finished';
   start.hidden = !host || !['waiting', 'finished'].includes(phase);
@@ -154,13 +187,13 @@ function render(next: State) {
     for (const [i, { name, connected, locked }] of players.entries()) {
       const was = before.players.find((player) => player.name === name);
       const arrived = connected && !was?.connected;
-      const answered = phase === 'question' && locked && !was?.locked;
+      const answered = ['question', 'settled'].includes(phase) && locked && !was?.locked;
       if (arrived || answered) stage.leap(name, 34);
       if (arrived) cry(everyone[i].character.id);
-      if (answered) play(name === next.you ? 'lock' : 'pop');
+      if (answered && !(phase === 'settled' && name === next.you)) play(name === next.you ? 'lock' : 'pop');
       if (was?.connected && !connected) play('leave');
     }
-    if (fresh && phase !== 'question' && phase !== 'ride') play('swish');
+    if (fresh && !['question', 'settled', 'ride'].includes(phase)) play('swish');
   }
 
   if (phase === 'waiting') {
@@ -196,8 +229,9 @@ function render(next: State) {
     if (you.locked) {
       const thinking = players.filter(({ locked, connected }) => connected && !locked).map(({ name }) => name);
       locked.textContent = you.answer;
+      locked.dataset.fate = you.verdict ?? 'locked in';
       if (!before?.players.find(({ name }) => name === next.you)?.locked) react('happy', 2.4);
-      note.textContent = `Locked in! Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
+      note.textContent = `${you.verdict ? 'Up for a vote' : 'Locked in'}! Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
     } else if (fresh && guessing) {
       stage.mood = undefined;
       note.textContent = next.repeats ? 'Think of one nobody else will. Wrong guesses are free.' : 'No repeats allowed!';
@@ -206,6 +240,8 @@ function render(next: State) {
       guess.focus({ preventScroll: true });
     }
   }
+
+  if (phase === 'settled') settle(next, you, !before?.players.find(({ name }) => name === next.you)?.locked && !!guess.value.trim() && guess.value.trim() !== you.answer);
 
   if (phase === 'unlisted') {
     count.textContent = 'Vote';
@@ -239,7 +275,7 @@ function render(next: State) {
     if (!fresh) return;
     title.textContent = 'And the winner is…';
     note.hidden = true;
-    ending = setTimeout(() => {
+    pending = setTimeout(() => {
       title.textContent = winners.length > 3 ? `${winners.length}-way tie!` : `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`;
       note.hidden = false;
       play('cheer');

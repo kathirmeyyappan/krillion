@@ -20,7 +20,7 @@ export interface Player {
   answer: string | null;
   gained: number | null;
   /** Not there for most answers. */
-  verdict: 'voted in' | 'voted out' | 'already used' | null;
+  verdict: 'up for a vote' | 'not on the list' | 'voted in' | 'voted out' | 'already used' | null;
 }
 
 /** An answer that isn't on the list. */
@@ -36,7 +36,7 @@ export interface Claim {
 }
 
 export interface State {
-  phase: 'waiting' | 'ready' | 'question' | 'unlisted' | 'vote' | 'reveal' | 'ride' | 'finished';
+  phase: 'waiting' | 'ready' | 'question' | 'settled' | 'unlisted' | 'vote' | 'reveal' | 'ride' | 'finished';
   you: string;
   host: string;
   /** Whether that is you. */
@@ -84,6 +84,6 @@ export const actors = ({ players, you, phase }: State): Actor[] =>
       gained: gained / 1000,
       ride: ride(gained),
       you: player.name === you,
-      ready: phase === 'question' && player.locked,
+      ready: (phase === 'question' || phase === 'settled') && player.locked,
     };
   });

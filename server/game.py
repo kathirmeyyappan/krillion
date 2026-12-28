@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 import prompts
 
 READY_SECONDS = 5
+SETTLED_SECONDS = 2.5
 UNLISTED_SECONDS = 3
 VOTE_SECONDS = 10
 LONGEST_VOTE_SECONDS = 40
@@ -38,12 +39,10 @@ class Player:
     playing: bool = False
     draft: str = ""
     drafted: float = 0
-    # Their last guess that isn't on the list
-    rejected: str = ""
     answer: prompts.Answer | None = None
     gained: int = 0
-    # How a vote on it went, or that someone else had said it
-    verdict: Literal["voted in", "voted out", "already used"] | None = None
+    # What became of what they typed, unless it is on the list
+    verdict: Literal["up for a vote", "voted in", "voted out", "already used", "not on the list"] | None = None
 
 
 @dataclass
@@ -59,7 +58,7 @@ class Room:
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
     observers: list[Player] = field(default_factory=list)
-    phase: Literal["waiting", "ready", "question", "unlisted", "vote", "reveal", "ride", "finished"] = "waiting"
+    phase: Literal["waiting", "ready", "question", "settled", "unlisted", "vote", "reveal", "ride", "finished"] = "waiting"
     number: int = 0
     prompt: prompts.Prompt | None = None
     deadline: float = 0
@@ -114,7 +113,7 @@ class Room:
 
     async def ask(self):
         for player in self.players.values():
-            player.playing, player.draft, player.rejected, player.answer, player.gained, player.verdict = True, "", "", None, 0, None
+            player.playing, player.draft, player.answer, player.gained, player.verdict = True, "", None, 0, None
         self.claims.clear()
         self.everyone_done.clear()
         self.deadline = time.monotonic() + self.seconds
@@ -126,11 +125,14 @@ class Room:
         for player in sorted(self.players.values(), key=lambda player: player.drafted):
             if player.answer:
                 continue
-            answer = prompts.match(player.draft, self.prompt)
-            if not answer and player.draft == player.rejected:
-                answer = self.unlisted(player, player.draft)
+            answer = prompts.match(player.draft, self.prompt) or self.unlisted(player, player.draft)
             if answer and not self.lock_in(player, answer):
-                player.verdict = "already used"
+                player.draft, player.verdict = answer.text, "already used"
+            elif not answer and player.draft.strip():
+                player.verdict = "not on the list"
+        self.phase = "settled"
+        await self.broadcast()
+        await asyncio.sleep(SETTLED_SECONDS)
 
     async def vote(self):
         if any(self.voters(claim) for claim in self.claims):
@@ -182,7 +184,6 @@ class Room:
         player.draft = text
         answer = prompts.match(text, self.prompt)
         if not answer:
-            player.rejected = text
             if self.is_repeat(prompts.Answer(text, 0, False)):
                 await self.turn_down(player)
             else:
@@ -229,6 +230,7 @@ class Room:
         # Only answers that aren't on the list are worth nothing yet
         if not answer.depth:
             self.claims.setdefault(answer, {})
+            player.verdict = "up for a vote"
         return True
 
     def unlisted(self, player: Player, text: str) -> prompts.Answer | None:
@@ -273,7 +275,7 @@ class Room:
                 "locked": player.answer is not None,
                 "answer": answer if revealed or player is viewer else None,
                 "gained": player.gained if revealed else None,
-                "verdict": player.verdict if revealed else None,
+                "verdict": player.verdict if revealed or player is viewer else None,
             }
 
         return {
