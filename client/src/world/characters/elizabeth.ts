@@ -1,4 +1,4 @@
-import { Art, type Point } from '../pixels';
+import { Art } from '../pixels';
 import { INK, type Character } from './puppet';
 
 const WHITE = '#fffcf7';
@@ -57,19 +57,19 @@ export const elizabeth: Character = {
     }
     puppet.head(cloak, [-13, 3]);
 
-    const face = (x: number, y: number) => puppet.at([x + look[0] * 1.5, y + look[1]]).map(Math.round) as Point;
-    for (const side of [-1, 1]) {
-      const [x, y] = face(side * 5, 40);
-      if (blink || mood === 'happy') {
-        art.noodle([x - 2, y], [x, y - (blink ? 0 : 3)], [x + 2, y], INK);
+    const [cx, y] = puppet.at([look[0], 40 + look[1] * 0.5]).map(Math.round);
+    for (const x of [cx - 5, cx + 5]) {
+      if (blink) {
+        art.line(x - 2, y, x + 2, y, INK);
         continue;
       }
-      for (const d of [-1, 0, 1]) art.line(x + d * 2, y - 2, x + d * 3, y - 5, INK);
-      art.disc(x, y, 3, 3, INK).disc(x, y, 2, 2, '#ffffff').dot(x, y, INK);
+      art.disc(x, y, 3, 3, '#807b79').disc(x, y, 2, 2, '#ffffff').dot(x, y, INK);
+      for (const d of [-1, 0, 1]) art.line(x + 2 * d, y - 3, x + 3 * d, y - 4, '#807b79');
     }
-    const [x, y] = face(0, 33);
-    art.disc(x, y, 6, 3, INK).disc(x, y, 5, 2, GOLD).line(x - 2, y + 2, x + 2, y + 2, AMBER);
-    if (mood === 'shock') art.disc(x, y, 4, 1, INK);
-    else art.noodle([x - 5, y + 1], [x, y - 1], [x + 5, y + 1], '#905422');
+    const bill = y + 7;
+    art.disc(cx, bill, 6, 3, '#905422').disc(cx, bill, 5, 2, GOLD);
+    art.line(cx - 2, bill + 2, cx + 2, bill + 2, AMBER);
+    if (mood === 'shock') art.disc(cx, bill, 3, 1, INK);
+    else art.noodle([cx - 5, bill + 1], [cx, bill - 2], [cx + 5, bill + 1], '#b77a30');
   },
 };
