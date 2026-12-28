@@ -48,14 +48,13 @@ class Player:
 
 @dataclass
 class Room:
-    questions: int
-    seconds: int
+    questions: int = 7
+    seconds: int = 25
     # Or the host says when to go on from the answers
-    auto_next: bool
+    auto_next: bool = True
     # Or an answer can only be used once a game
-    repeats: bool
-    # An observer made it, so they host
-    on_tv: bool
+    repeats: bool = True
+    creator: str | None = None
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
     observers: list[Player] = field(default_factory=list)
@@ -76,8 +75,8 @@ class Room:
 
     @property
     def host(self) -> Player | None:
-        everyone = [*(self.observers if self.on_tv else []), *self.players.values()]
-        return next((player for player in everyone if player.socket), None)
+        creators = [player for player in [*self.observers, *self.players.values()] if player.name == self.creator]
+        return next((player for player in [*creators, *self.players.values()] if player.socket), None)
 
     @property
     def vote_seconds(self) -> int:
@@ -329,13 +328,19 @@ SESSION_HEADER = "x-modal-server-session-id"
 
 def find_room(
     socket: WebSocket,
+    name: str,
+    creator: bool = False,
     questions: Annotated[int, Query(ge=1, le=20)] = 7,
     seconds: Annotated[int, Query(ge=5, le=60)] = 25,
     auto_next: bool = True,
     repeats: bool = True,
 ) -> Room:
-    room = Room(questions, seconds, auto_next, repeats, on_tv=socket.url.path == "/watch")
-    return rooms.setdefault(socket.headers.get(SESSION_HEADER, "local"), room)
+    room = rooms.setdefault(socket.headers.get(SESSION_HEADER, "local"), Room())
+    # Others can get in before them
+    if creator:
+        room.creator = OBSERVER if socket.url.path == "/watch" else name
+        room.questions, room.seconds, room.auto_next, room.repeats = questions, seconds, auto_next, repeats
+    return room
 
 
 FoundRoom = Annotated[Room, Depends(find_room)]
