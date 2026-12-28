@@ -314,7 +314,9 @@ connect('/ws', (message) => {
   if ('rejected' in message) {
     reject(`“${message.rejected}” isn't on the list`);
     claim.hidden = !state!.players.some(({ name, connected }) => connected && name !== state!.you);
-  } else if ('used' in message) reject('A player has already used this answer!');
-  else if ('suggested' in message) suggest(message.suggested);
+  } else if ('used' in message) {
+    guess.value = '';
+    reject('A player has already used this answer!');
+  } else if ('suggested' in message) suggest(message.suggested);
   else render(message);
 });

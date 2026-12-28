@@ -65,7 +65,8 @@ class Room:
     deadline: float = 0
     # Answers that aren't on the list, and how many metres each voter would give them
     claims: dict[prompts.Answer, dict[str, int]] = field(default_factory=dict)
-    said: set[str] = field(default_factory=set)
+    # Every answer used so far this game, by its normalized name
+    said: dict[str, prompts.Answer] = field(default_factory=dict)
     everyone_done: asyncio.Event = field(default_factory=asyncio.Event)
     voted: asyncio.Event = field(default_factory=asyncio.Event)
     moved_on: asyncio.Event = field(default_factory=asyncio.Event)
@@ -182,16 +183,17 @@ class Room:
         answer = prompts.match(text, self.prompt)
         if not answer:
             player.rejected = text
-        if self.is_repeat(answer or prompts.Answer(text, 0, False)):
-            await send(player.socket, {"used": text})
-            return
-        if not answer:
-            await send(player.socket, {"rejected": text})
+            if self.is_repeat(prompts.Answer(text, 0, False)):
+                await self.turn_down(player)
+            else:
+                await send(player.socket, {"rejected": text})
             return
         if prompts.normalize(text) != prompts.normalize(answer.text):
             await send(player.socket, {"suggested": answer.text})
             return
-        self.lock_in(player, answer)
+        if not self.lock_in(player, answer):
+            await self.turn_down(player)
+            return
         await self.broadcast()
         self.end_early()
 
@@ -200,19 +202,29 @@ class Room:
             return
         answer = self.unlisted(player, text)
         if answer and not self.lock_in(player, answer):
-            await send(player.socket, {"used": text})
+            await self.turn_down(player)
             return
         await self.broadcast()
         self.end_early()
 
+    async def turn_down(self, player: Player):
+        """Empties their box, as someone has used that already."""
+        player.draft = ""
+        await send(player.socket, {"used": True})
+
     def is_repeat(self, answer: prompts.Answer) -> bool:
+        if self.repeats:
+            return False
         name = prompts.normalize(answer.text)
-        return not self.repeats and any(said == name or self.prompt.names.get(said) == answer for said in self.said)
+        if name in self.said or any(self.prompt.names.get(said) == answer for said in self.said):
+            return True
+        # Nothing has corrected an answer that isn't on the list yet
+        return not answer.depth and prompts.misspelled(name, self.said) is not None
 
     def lock_in(self, player: Player, answer: prompts.Answer) -> bool:
         if self.is_repeat(answer):
             return False
-        self.said.add(prompts.normalize(answer.text))
+        self.said[prompts.normalize(answer.text)] = answer
         player.answer = answer
         # Only answers that aren't on the list are worth nothing yet
         if not answer.depth:
