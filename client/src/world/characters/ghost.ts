@@ -9,6 +9,13 @@ export const ghost: Character = {
   name: 'Ghost',
   glow: '#8fb4ff',
   paint(puppet) {
+    const { trick = 0 } = puppet.motion;
+    if (trick) {
+      const rise = Math.sin(trick * Math.PI);
+      puppet.motion.hop += 14 * rise;
+      puppet.motion.arms = [0.2 + rise * 1.5, 0.2 + rise * 1.5];
+      puppet.motion.lean = Math.sin(trick * Math.PI * 2) * 0.32;
+    }
     const { time, drag, squash, lean, hop } = puppet.motion;
     const bob = 5 + Math.sin(time * 2.6) * 2;
     puppet.motion.hop += bob;

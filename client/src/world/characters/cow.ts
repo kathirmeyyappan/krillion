@@ -6,6 +6,12 @@ export const cow: Character = {
   id: 'cow',
   name: 'Cow',
   paint(puppet) {
+    const { trick = 0 } = puppet.motion;
+    if (trick) {
+      const flick = Math.sin(trick * Math.PI * 12) * Math.sin(trick * Math.PI);
+      puppet.motion.drag = [flick, flick * 1.8];
+      puppet.motion.look = [-1, 0];
+    }
     const { drag, look } = puppet.motion;
     puppet.limb([-7, 12], [-18, 12], [-17 + drag[0] * 3, 3 + drag[1] * 3], 2, SHADE, [2, PATCH]).arm(0, [-7, 17], 11, SHADE, PATCH);
     puppet.leg(0, [-4, 7], SHADE, PATCH).leg(1, [4, 7], SHADE, PATCH).body(HIDE, SHADE, [0, 12, 9, 8]).body(PATCH, PATCH, [-4, 12, 2, 3]).body(PINK, ROSE, [3, 6, 4, 2]);

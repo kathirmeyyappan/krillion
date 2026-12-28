@@ -45,6 +45,14 @@ export const santa: Character = {
   id: 'santa',
   name: 'Santa',
   paint(puppet) {
+    const { trick = 0 } = puppet.motion;
+    if (trick) {
+      const bounce = Math.sin(trick * Math.PI * 3) ** 2;
+      puppet.motion.squash = bounce * 0.14;
+      puppet.motion.drag = [bounce, -bounce * 2];
+      puppet.motion.blink = bounce > 0.6;
+      puppet.motion.arms = [0.2 + bounce * 0.6, 0.2 + bounce * 0.6];
+    }
     const { drag } = puppet.motion;
     puppet.spread().arm(0, [-13, 15], 10, WINE, FUR).leg(0, [-5, 6], WINE, BOOT).leg(1, [5, 6], WINE, BOOT);
     puppet.body(COAT, WINE, [0, 13, 14.5, 11]).body(FUR, GREY, [-7, 4, 5, 2], [0, 3.5, 6, 2], [7, 4, 5, 2]);

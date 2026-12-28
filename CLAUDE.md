@@ -72,7 +72,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 ## Still needed
 
-- More characters. There are six.
+- More characters. There are seven.
 
 ## Design
 
