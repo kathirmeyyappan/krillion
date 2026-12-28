@@ -23,11 +23,11 @@ export function ballot(answer: string, by: Actor[]) {
 }
 
 /** Moves the bar to where the votes are now. */
-export function tally(item: Element, { score, votes, voters }: Claim) {
+export function tally(item: Element, { score, votes }: Claim) {
   const [worth, count] = ['b', 'small'].map((tag) => item.querySelector<HTMLElement>(tag)!);
   (item as HTMLElement).style.setProperty('--worth', String(score / VOTES.at(-1)!));
   (item as HTMLElement).style.setProperty('--level', level(score));
-  count.textContent = `${votes} of ${voters} voted`;
+  count.textContent = `${votes} voted`;
   const text = `+${km(score)}`;
   if (worth.textContent === text) return;
   if (worth.textContent) {

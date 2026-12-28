@@ -36,7 +36,6 @@ export interface Claim {
   /** What it is worth so far, in metres. */
   score: number;
   votes: number;
-  voters: number;
 }
 
 export interface State {
