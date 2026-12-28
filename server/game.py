@@ -47,10 +47,14 @@ class Player:
 class Room:
     questions: int
     seconds: int
+    # Or the host says when to go on from the answers
+    auto_next: bool
+    # An observer made it, so they host
+    on_tv: bool
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
     observers: list[Player] = field(default_factory=list)
-    phase: Literal["waiting", "ready", "question", "unlisted", "vote", "reveal", "finished"] = "waiting"
+    phase: Literal["waiting", "ready", "question", "unlisted", "vote", "reveal", "ride", "finished"] = "waiting"
     number: int = 0
     prompt: prompts.Prompt | None = None
     deadline: float = 0
@@ -58,14 +62,24 @@ class Room:
     claims: dict[prompts.Answer, dict[str, int]] = field(default_factory=dict)
     everyone_done: asyncio.Event = field(default_factory=asyncio.Event)
     voted: asyncio.Event = field(default_factory=asyncio.Event)
+    moved_on: asyncio.Event = field(default_factory=asyncio.Event)
     game: asyncio.Task | None = None
 
     @property
     def host(self) -> Player | None:
-        return next((player for player in self.players.values() if player.socket), None)
+        everyone = [*(self.observers if self.on_tv else []), *self.players.values()]
+        return next((player for player in everyone if player.socket), None)
 
     def voters(self, claim: prompts.Answer) -> list[Player]:
         return [player for player in self.players.values() if player.socket and player.answer != claim]
+
+    def lead(self, viewer: Player, order: str):
+        if viewer is not self.host:
+            return
+        if order == "next":
+            self.moved_on.set()
+        elif order == "start" and any(player.socket for player in self.players.values()) and (not self.game or self.game.done()):
+            self.game = asyncio.create_task(self.play())
 
     async def play(self):
         for player in self.players.values():
@@ -134,10 +148,14 @@ class Room:
             if player.answer:
                 player.gained = player.answer.depth
                 player.depth += player.gained
+        self.moved_on.clear()
+        self.deadline = time.monotonic() + RESULTS_SECONDS
         self.phase = "reveal"
         await self.broadcast()
-        await asyncio.sleep(RESULTS_SECONDS)
+        await (asyncio.sleep(RESULTS_SECONDS) if self.auto_next else self.moved_on.wait())
         if longest := max(player.gained for player in self.players.values()):
+            self.phase = "ride"
+            await self.broadcast()
             await asyncio.sleep(RIDE_SECONDS + longest * RIDE_SECONDS_PER_METRE)
 
     async def guess(self, player: Player, text: str):
@@ -195,7 +213,7 @@ class Room:
 
     def state(self, viewer: Player) -> dict:
         def describe(player: Player) -> dict:
-            revealed = self.phase == "reveal"
+            revealed = self.phase in ("reveal", "ride")
             return {
                 "name": player.name,
                 "character": player.character,
@@ -211,6 +229,8 @@ class Room:
             "phase": self.phase,
             "you": viewer.name,
             "host": self.host.name if self.host else None,
+            "hosting": viewer is self.host,
+            "autoNext": self.auto_next,
             "seed": self.seed,
             "number": self.number,
             "questions": self.questions,
@@ -252,8 +272,10 @@ def find_room(
     socket: WebSocket,
     questions: Annotated[int, Query(ge=1, le=20)] = 7,
     seconds: Annotated[int, Query(ge=5, le=60)] = 25,
+    auto_next: bool = True,
 ) -> Room:
-    return rooms.setdefault(socket.headers.get("x-modal-server-session-id", "local"), Room(questions, seconds))
+    room = Room(questions, seconds, auto_next, on_tv=socket.url.path == "/watch")
+    return rooms.setdefault(socket.headers.get("x-modal-server-session-id", "local"), room)
 
 
 FoundRoom = Annotated[Room, Depends(find_room)]
@@ -264,10 +286,11 @@ async def watch(socket: WebSocket, room: FoundRoom):
     await socket.accept()
     observer = Player(OBSERVER, socket=socket)
     room.observers.append(observer)
-    await send(socket, room.state(observer))
-    async for _ in socket.iter_json():
-        pass
+    await room.broadcast()
+    async for message in socket.iter_json():
+        room.lead(observer, message["type"])
     room.observers.remove(observer)
+    await room.broadcast()
 
 
 @api.websocket("/ws")
@@ -286,8 +309,8 @@ async def connect(socket: WebSocket, room: FoundRoom, name: str, character: str 
             await room.cast(player, message["answer"], message["metres"])
         elif message["type"] == "draft":
             player.draft = message["text"]
-        elif message["type"] == "start" and player is room.host and (not room.game or room.game.done()):
-            room.game = asyncio.create_task(room.play())
+        else:
+            room.lead(player, message["type"])
 
     # Skip if they already reconnected
     if player.socket is socket:

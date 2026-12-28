@@ -2,9 +2,6 @@ import type { Actor } from './stage';
 import { characters } from './world/characters';
 import { ride } from './world/rides';
 
-/** The same as on the server. */
-export const RESULTS_SECONDS = 10;
-
 /** How rare an answer was, by the ride it got. */
 export const LEVELS: Record<string, [name: string, colour: string]> = {
   tractor: ['Common', '#b9bcc8'],
@@ -39,9 +36,13 @@ export interface Claim {
 }
 
 export interface State {
-  phase: 'waiting' | 'ready' | 'question' | 'unlisted' | 'vote' | 'reveal' | 'finished';
+  phase: 'waiting' | 'ready' | 'question' | 'unlisted' | 'vote' | 'reveal' | 'ride' | 'finished';
   you: string;
   host: string;
+  /** Whether that is you. */
+  hosting: boolean;
+  /** Otherwise the host says when to go on from the answers. */
+  autoNext: boolean;
   seed: number;
   number: number;
   questions: number;
@@ -66,10 +67,13 @@ export const ordinal = (place: number) => place + { one: 'st', two: 'nd', few: '
 export const said = ({ answer, votedIn }: Player) => (answer ? answer + { true: ' · voted in', false: ' · voted out', null: '' }[String(votedIn)] : 'No answer');
 export const list = (names: string[]) => new Intl.ListFormat('en').format(names);
 
-/** Everyone on the road. While `held`, they are still where they were before this question. */
-export const actors = ({ players, you, phase }: State, held = false): Actor[] =>
+/** Who can start a game, in a sentence. */
+export const leader = ({ host }: State) => (host === 'observer' ? 'the TV' : host);
+
+/** Everyone on the road. While answers show, they are still where they were before this question. */
+export const actors = ({ players, you, phase }: State): Actor[] =>
   players.map((player, i) => {
-    const gained = held ? player.gained! : 0;
+    const gained = player.gained ?? 0;
     return {
       name: player.name,
       character: characters.find(({ id }) => id === player.character) ?? characters[0],
