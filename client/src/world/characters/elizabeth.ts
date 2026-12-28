@@ -30,10 +30,11 @@ export const elizabeth: Character = {
     motion.squash *= 0.4;
     const raise = Math.min(1, (motion.trick ?? 0) * 5, (1 - (motion.trick ?? 0)) * 5);
     if (raise) motion.arms = [0.2 + raise * 0.95, 0.2];
-    const { arms, feet: [lift, ahead], blink, look, mood } = motion;
+    const { arms, controls, feet: [lift, ahead], blink, look, mood } = motion;
     for (const side of [0, 1] as const) {
       const sign = side ? 1 : -1;
       puppet.head(foot, [sign * 10 + ahead[side] - 6, lift[side]]);
+      if (controls) continue;
 
       const angle = (arms[side] + 0.06) * Math.PI / 2;
       const wing = new Art(33, 33);
@@ -55,7 +56,19 @@ export const elizabeth: Character = {
       }
       puppet.head(wing, [sign * 13 - 16, 13]);
     }
+    if (controls) puppet.limb([11, 27], [20, 24], controls, 5, SHADE);
     puppet.head(cloak, [-13, 3]);
+    if (controls) {
+      const wing = new Art(33, 22);
+      for (let i = 0; i <= 32; i++) {
+        const t = i / 32;
+        const x = 5 + (controls[0] + 9) * t;
+        const y = 4 + (26 - controls[1]) * t + 12 * t * (1 - t);
+        const r = 3.5 - 2 * t;
+        wing.disc(x, y, r, r, WHITE);
+      }
+      puppet.head(wing, [-14, 9]);
+    }
 
     const [cx, y] = puppet.at([look[0], 40 + look[1] * 0.5]).map(Math.round);
     for (const x of [cx - 5, cx + 5]) {

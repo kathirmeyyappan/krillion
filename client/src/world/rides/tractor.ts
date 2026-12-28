@@ -101,7 +101,7 @@ function paint(tick: number, rim: string, driver?: Character, mood: Mood = 'calm
   part(art, { ramp: ['#24121e', '#472330', '#69363a'] }, rim, (piece) => void stroke(piece, [34, 80 + rear], -2, 24, 7, 4, 0.6, 0.9, 4));
   art.rect(26, 63 + rear, 4, 2, '#d8c9a6').rect(25, 65 + rear, 2, 4, '#b7a583').rect(30, 71 + rear, 3, 2, '#d8c9a6');
   if (driver) {
-    art.stamp(frame(driver, { ...still, look: [1, 0.2], mood, squash: rear < -1 ? -0.05 : 0.02, hop: Math.max(0, thump) * 2, arms: [0.8, 0.95], drag: [-1.5, thump * 3 - 0.8] }, rim), MIDDLE + SEAT[0] - X, ROAD + SEAT[1] + rear - FLOOR);
+    art.stamp(frame(driver, { ...still, controls: [15, 17], look: [1, 0.2], mood, squash: rear < -1 ? -0.05 : 0.02, hop: Math.max(0, thump) * 2, arms: [0.8, 0.95], drag: [-1.5, thump * 3 - 0.8] }, rim), MIDDLE + SEAT[0] - X, ROAD + SEAT[1] + rear - FLOOR);
   }
 
   // What is left of the back end.

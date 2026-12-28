@@ -24,6 +24,7 @@ export interface Motion {
   blink: boolean;
   /** Arm angles: 0 hangs down, 1 is straight out, 2 is straight up. */
   arms: Point;
+  controls?: Point;
   /** Feet lifted, in pixels, and how far each is ahead. */
   feet: [lift: Point, ahead: Point];
   /** Loose parts such as ears and tails trail behind by this much. */
