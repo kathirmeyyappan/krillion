@@ -5,7 +5,7 @@ import { rank, row } from './board';
 import { connect, HOME_URL, room, send } from './connection';
 import { badge, Hud } from './hud';
 import { shake } from './shake';
-import { awake, cry, isAwake, isMuted, mute, play, type Sound } from './sound';
+import { cry, isAwake, isMuted, mute, play, type Sound } from './sound';
 import { Stage, type Actor } from './stage';
 import { actors, km, leader, LEVELS, list, ordinal, said, type Player, type State } from './state';
 import { countDown, getSet, readOut, stopTimers } from './timers';
@@ -197,6 +197,7 @@ function render(next: State) {
   }
 
   if (phase === 'waiting') {
+    if (!before) cry(everyone.find((actor) => actor.you)!.character.id);
     count.textContent = `Room ${room}`;
     title.textContent = host ? "Start when everyone's here" : `Waiting for ${leader(next)} to start`;
     note.textContent = 'Everyone gets the same question. The fewer people who would say your answer, the further it takes you.';
@@ -342,9 +343,6 @@ sound.onclick = () => {
   showSound();
 };
 showSound();
-awake.then(() => {
-  if (state?.phase === 'waiting') cry(actors(state).find(({ you }) => you)!.character.id);
-});
 
 connect('/ws', (message) => {
   if ('rejected' in message) {

@@ -37,6 +37,10 @@ img {
   image-rendering: pixelated;
 }
 
+canvas + header {
+  pointer-events: none;
+}
+
 header {
   position: fixed;
   top: clamp(28px, 5vh, 110px);

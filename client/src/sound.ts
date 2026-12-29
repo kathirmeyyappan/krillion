@@ -31,8 +31,12 @@ for (const press of ['pointerdown', 'pointerup', 'keydown']) addEventListener(pr
 wake();
 
 export const isAwake = () => context!.state === 'running';
-/** Once there can be sound. Some browsers allow it straight away. */
-export const awake = new Promise<void>((done) => context!.addEventListener('statechange', () => isAwake() && done()));
+// Only the most recent entrance should play when the browser unlocks audio.
+let pendingCry: string | undefined;
+context!.addEventListener('statechange', () => {
+  if (!isAwake() || !pendingCry) return;
+  cry(pendingCry);
+});
 
 addEventListener('click', ({ target }) => (target as Element).closest('button') && play('press'));
 addEventListener('input', () => play('type'));
@@ -40,6 +44,7 @@ addEventListener('input', () => play('type'));
 export const isMuted = () => muted;
 export function mute() {
   muted = !muted;
+  pendingCry = undefined;
   localStorage.setItem('muted', muted ? 'yes' : 'no');
   if (context) master.gain.setTargetAtTime(muted ? 0 : LOUD, context.currentTime, 0.02);
 }
@@ -213,12 +218,14 @@ export type Sound = keyof typeof SOUNDS;
 
 /** Decode once, then use a fresh source for each entrance. */
 function entrance(url: string) {
-  const clip = fetch(url)
+  const load = () => fetch(url)
     .then((response) => response.arrayBuffer())
     .then((bytes) => context!.decodeAudioData(bytes))
     .catch(() => undefined);
 
+  let clip = load();
   return async () => {
+    if (!(await clip)) clip = load();
     const buffer = await clip;
     if (!buffer || muted || !isAwake()) return;
     const source = context!.createBufferSource();
@@ -251,7 +258,13 @@ const CRIES: Record<string, () => void> = {
 
 /** A character’s entrance sound. */
 export function cry(character: string) {
-  if (isAwake() && !muted) CRIES[character]();
+  if (muted) return;
+  if (!isAwake()) {
+    pendingCry = character;
+    return;
+  }
+  pendingCry = undefined;
+  CRIES[character]();
 }
 
 export function play(sound: Sound) {

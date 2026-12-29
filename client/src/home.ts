@@ -2,7 +2,7 @@ import './fonts';
 import { dock } from './dock';
 import { JOIN_URL } from './join';
 import { shake } from './shake';
-import { awake, cry, isAwake, play } from './sound';
+import { cry, isAwake, play } from './sound';
 import { Stage } from './stage';
 import { characters } from './world/characters';
 import { mod } from './world/pixels';
@@ -26,7 +26,7 @@ const note = form.querySelector<HTMLElement>('#note')!;
 const stage = new Stage(document.querySelector('canvas')!, new Route(Math.floor(Math.random() * 1e6)));
 dock(form, stage);
 
-function stepper<T>(id: string, choices: T[], start: T, show = String as (choice: T) => string, changed?: (choice: T) => void) {
+function stepper<T>(id: string, choices: T[], start: T, show = String as (choice: T) => string, changed?: (choice: T, step: number) => void) {
   let at = Math.max(0, choices.indexOf(start));
   const output = document.createElement('output');
   const button = (label: string, step: number) => {
@@ -39,7 +39,7 @@ function stepper<T>(id: string, choices: T[], start: T, show = String as (choice
     at = mod(at + step, choices.length);
     output.value = show(choices[at]);
     if (step) output.animate({ translate: [`${step * 14}px`, '0'], opacity: [0, 1] }, { duration: 140, easing: 'ease-out' });
-    changed?.(choices[at]);
+    changed?.(choices[at], step);
   };
   form.querySelector(`#${id}`)?.append(button('<', -1), output, button('>', 1));
   move(0);
@@ -50,10 +50,9 @@ const range = (from: number, to: number, step: number) => Array.from({ length: (
 
 const defaults = characters.filter(({ isDefault }) => isDefault);
 const saved = characters.find(({ id }) => id === localStorage.getItem('character')) ?? defaults[Math.floor(Math.random() * defaults.length)];
-const show = (character: typeof saved) => {
+const show = (character: typeof saved, step: number) => {
   localStorage.setItem('character', character.id);
-  if (isAwake()) cry(character.id);
-  else if (navigator.userActivation?.isActive) awake.then(() => cry(character.id));
+  if (step || isAwake()) cry(character.id);
   stage.actors = [{ name: 'You', character, colour: '#ffffff', km: 0, gained: 0, you: true }];
 };
 const character = stepper('character', characters, saved, ({ name }) => name, show);
