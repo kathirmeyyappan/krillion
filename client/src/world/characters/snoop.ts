@@ -45,6 +45,7 @@ function face(motion: Motion) {
 export const snoop: Character = {
   id: 'snoop',
   name: 'Snoop',
+  isDefault: false,
   paint(puppet) {
     const { trick = 0 } = puppet.motion;
     if (trick) {

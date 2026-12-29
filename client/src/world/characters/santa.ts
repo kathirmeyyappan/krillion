@@ -44,6 +44,7 @@ function face(motion: Motion) {
 export const santa: Character = {
   id: 'santa',
   name: 'Santa',
+  isDefault: true,
   paint(puppet) {
     const { trick = 0 } = puppet.motion;
     if (trick) {

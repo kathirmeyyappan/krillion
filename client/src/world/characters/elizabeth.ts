@@ -25,6 +25,7 @@ const cloak = new Art(27, 46)
 export const elizabeth: Character = {
   id: 'elizabeth',
   name: 'Elizabeth',
+  isDefault: false,
   paint(puppet) {
     const { art, motion } = puppet;
     motion.squash *= 0.4;
