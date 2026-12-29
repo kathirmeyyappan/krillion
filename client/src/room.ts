@@ -36,12 +36,14 @@ const FATES: Record<string, [note: string, mood: Mood, sound: Sound]> = {
   'locked in': ['Locked in!', 'happy', 'lock'],
   'up for a vote': ['Not on the list. Up for a vote!', 'happy', 'suggest'],
   'not on the list': ['Not on the list', 'cross', 'wrong'],
-  'already used': ['A player has already used this answer!', 'cross', 'wrong'],
+  'already used': ['', 'cross', 'wrong'],
   'no answer': ['', 'sad', 'aww'],
 };
 
+const alreadyUsed = (name: string) => `${name === state!.you ? 'You' : name} already used this answer!`;
+
 /** Slams your answer down, corrected first if it needs to be. */
-function settle({ playing, remaining }: State, { answer, verdict }: Player, corrected: boolean) {
+function settle({ playing, remaining, usedBy }: State, { answer, verdict }: Player, corrected: boolean) {
   title.textContent = remaining ? "Everyone's in!" : "Time's up!";
   title.classList.remove('long');
   if (!playing) return void (note.textContent = "You're in from the next question");
@@ -50,7 +52,7 @@ function settle({ playing, remaining }: State, { answer, verdict }: Player, corr
   const land = () => {
     locked.textContent = answer ?? 'No answer';
     locked.dataset.fate = fate;
-    note.textContent = text;
+    note.textContent = fate === 'already used' ? alreadyUsed(usedBy!) : text;
     note.classList.toggle('error', sound === 'wrong');
     if (sound === 'wrong') shake(locked);
     else locked.animate({ scale: [1.5, 0.94, 1], opacity: [0, 1, 1], offset: [0, 0.6, 1] }, { duration: 320, easing: 'ease-in' });
@@ -352,7 +354,7 @@ connect('/ws', (message) => {
     claim.hidden = !state!.voting || !state!.players.some(({ name, connected }) => connected && name !== state!.you);
   } else if ('used' in message) {
     guess.value = '';
-    reject('A player has already used this answer!');
+    reject(alreadyUsed(message.used));
   } else if ('suggested' in message) suggest(message.suggested);
   else render(message);
 });
