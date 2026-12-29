@@ -52,8 +52,8 @@ class Player:
     gained: int = 0
     # What became of what they typed, unless it is on the list
     verdict: Literal["up for a vote", "voted in", "voted out", "already used", "not on the list"] | None = None
-    # Who had already used their answer
-    used_by: str | None = None
+    # Who had already used their answer, and for which question
+    used_by: tuple[str, int] | None = None
 
 
 @dataclass
@@ -85,8 +85,8 @@ class Room:
     claims: dict[prompts.Answer, dict[str, int]] = field(default_factory=dict)
     # Questions this room hasn't had, over all of its games
     unasked: list[Path] = field(default_factory=list)
-    # Every answer used so far this game, and who by
-    said: dict[prompts.Answer, str] = field(default_factory=dict)
+    # Every answer used so far this game, who by and for which question
+    said: dict[prompts.Answer, tuple[str, int]] = field(default_factory=dict)
     everyone_done: asyncio.Event = field(default_factory=asyncio.Event)
     voted: asyncio.Event = field(default_factory=asyncio.Event)
     moved_on: asyncio.Event = field(default_factory=asyncio.Event)
@@ -160,8 +160,8 @@ class Room:
             if player.answer:
                 continue
             answer = prompts.match(player.draft, self.prompt) or self.unlisted(player, player.draft)
-            if answer and (name := self.lock_in(player, answer)):
-                player.draft, player.verdict, player.used_by = answer.text, "already used", name
+            if answer and (used_by := self.lock_in(player, answer)):
+                player.draft, player.verdict, player.used_by = answer.text, "already used", used_by
             elif not answer and player.draft.strip():
                 player.verdict = "not on the list"
         self.phase = "settled"
@@ -219,16 +219,16 @@ class Room:
         player.draft = text
         answer = prompts.match(text, self.prompt)
         if not answer:
-            if name := self.used_by(prompts.Answer(text, 0, False)):
-                await self.turn_down(player, name)
+            if used_by := self.used_by(prompts.Answer(text, 0, False)):
+                await self.turn_down(player, used_by)
             else:
                 await send(player.socket, {"rejected": text})
             return
         if prompts.normalize(text) != prompts.normalize(answer.text):
             await send(player.socket, {"suggested": answer.text})
             return
-        if name := self.lock_in(player, answer):
-            await self.turn_down(player, name)
+        if used_by := self.lock_in(player, answer):
+            await self.turn_down(player, used_by)
             return
         await self.broadcast()
         self.end_early()
@@ -237,18 +237,18 @@ class Room:
         if self.phase != "question" or not player.playing or player.answer or prompts.match(text, self.prompt):
             return
         answer = self.unlisted(player, text)
-        if answer and (name := self.lock_in(player, answer)):
-            await self.turn_down(player, name)
+        if answer and (used_by := self.lock_in(player, answer)):
+            await self.turn_down(player, used_by)
             return
         await self.broadcast()
         self.end_early()
 
-    async def turn_down(self, player: Player, name: str):
+    async def turn_down(self, player: Player, used_by: tuple[str, int]):
         """Empties their box, as someone has used that already."""
         player.draft = ""
-        await send(player.socket, {"used": name})
+        await send(player.socket, {"used": used_by})
 
-    def used_by(self, answer: prompts.Answer) -> str | None:
+    def used_by(self, answer: prompts.Answer) -> tuple[str, int] | None:
         if self.settings.repeats:
             return None
         text = prompts.normalize(answer.text)
@@ -259,11 +259,11 @@ class Room:
             used = prompts.misspelled(text, said)
         return self.said[used] if used else None
 
-    def lock_in(self, player: Player, answer: prompts.Answer) -> str | None:
+    def lock_in(self, player: Player, answer: prompts.Answer) -> tuple[str, int] | None:
         """Or returns who has already used it."""
-        if name := self.used_by(answer):
-            return name
-        self.said[answer] = player.name
+        if used_by := self.used_by(answer):
+            return used_by
+        self.said[answer] = player.name, self.number
         player.answer = answer
         # Only answers that aren't on the list are worth nothing yet
         if not answer.depth:

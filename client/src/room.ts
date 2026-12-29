@@ -40,7 +40,10 @@ const FATES: Record<string, [note: string, mood: Mood, sound: Sound]> = {
   'no answer': ['', 'sad', 'aww'],
 };
 
-const alreadyUsed = (name: string) => `${name === state!.you ? 'You' : name} already used this answer!`;
+function alreadyUsed([name, number]: NonNullable<State['usedBy']>) {
+  const when = ['this round', 'last round'][state!.number - number] ?? `in round ${number}`;
+  return `${name === state!.you ? 'You' : name} already used that ${when}!`;
+}
 
 /** Slams your answer down, corrected first if it needs to be. */
 function settle({ playing, remaining, usedBy }: State, { answer, verdict }: Player, corrected: boolean) {

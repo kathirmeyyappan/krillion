@@ -52,8 +52,8 @@ export interface State {
   seconds: number;
   remaining: number;
   playing: boolean;
-  /** Who had already used your answer. */
-  usedBy: string | null;
+  /** Who had already used your answer, and for which question. */
+  usedBy: [name: string, number: number] | null;
   claims: Claim[];
   players: Player[];
 }
