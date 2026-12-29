@@ -52,6 +52,8 @@ class Player:
     gained: int = 0
     # What became of what they typed, unless it is on the list
     verdict: Literal["up for a vote", "voted in", "voted out", "already used", "not on the list"] | None = None
+    # Who had already used their answer
+    used_by: str | None = None
 
 
 @dataclass
@@ -83,8 +85,8 @@ class Room:
     claims: dict[prompts.Answer, dict[str, int]] = field(default_factory=dict)
     # Questions this room hasn't had, over all of its games
     unasked: list[Path] = field(default_factory=list)
-    # Every answer used so far this game, by its normalized name
-    said: dict[str, prompts.Answer] = field(default_factory=dict)
+    # Every answer used so far this game, and who by
+    said: dict[prompts.Answer, str] = field(default_factory=dict)
     everyone_done: asyncio.Event = field(default_factory=asyncio.Event)
     voted: asyncio.Event = field(default_factory=asyncio.Event)
     moved_on: asyncio.Event = field(default_factory=asyncio.Event)
@@ -158,8 +160,8 @@ class Room:
             if player.answer:
                 continue
             answer = prompts.match(player.draft, self.prompt) or self.unlisted(player, player.draft)
-            if answer and not self.lock_in(player, answer):
-                player.draft, player.verdict = answer.text, "already used"
+            if answer and (name := self.lock_in(player, answer)):
+                player.draft, player.verdict, player.used_by = answer.text, "already used", name
             elif not answer and player.draft.strip():
                 player.verdict = "not on the list"
         self.phase = "settled"
@@ -217,16 +219,16 @@ class Room:
         player.draft = text
         answer = prompts.match(text, self.prompt)
         if not answer:
-            if self.is_repeat(prompts.Answer(text, 0, False)):
-                await self.turn_down(player)
+            if name := self.used_by(prompts.Answer(text, 0, False)):
+                await self.turn_down(player, name)
             else:
                 await send(player.socket, {"rejected": text})
             return
         if prompts.normalize(text) != prompts.normalize(answer.text):
             await send(player.socket, {"suggested": answer.text})
             return
-        if not self.lock_in(player, answer):
-            await self.turn_down(player)
+        if name := self.lock_in(player, answer):
+            await self.turn_down(player, name)
             return
         await self.broadcast()
         self.end_early()
@@ -235,36 +237,39 @@ class Room:
         if self.phase != "question" or not player.playing or player.answer or prompts.match(text, self.prompt):
             return
         answer = self.unlisted(player, text)
-        if answer and not self.lock_in(player, answer):
-            await self.turn_down(player)
+        if answer and (name := self.lock_in(player, answer)):
+            await self.turn_down(player, name)
             return
         await self.broadcast()
         self.end_early()
 
-    async def turn_down(self, player: Player):
+    async def turn_down(self, player: Player, name: str):
         """Empties their box, as someone has used that already."""
         player.draft = ""
-        await send(player.socket, {"used": True})
+        await send(player.socket, {"used": name})
 
-    def is_repeat(self, answer: prompts.Answer) -> bool:
+    def used_by(self, answer: prompts.Answer) -> str | None:
         if self.settings.repeats:
-            return False
-        name = prompts.normalize(answer.text)
-        if name in self.said or any(self.prompt.names.get(said) == answer for said in self.said):
-            return True
+            return None
+        text = prompts.normalize(answer.text)
+        said = {prompts.normalize(used.text): used for used in self.said}
+        used = said.get(text) or next((used for name, used in said.items() if self.prompt.names.get(name) == answer), None)
         # Nothing has corrected an answer that isn't on the list yet
-        return not answer.depth and prompts.misspelled(name, self.said) is not None
+        if not used and not answer.depth:
+            used = prompts.misspelled(text, said)
+        return self.said[used] if used else None
 
-    def lock_in(self, player: Player, answer: prompts.Answer) -> bool:
-        if self.is_repeat(answer):
-            return False
-        self.said[prompts.normalize(answer.text)] = answer
+    def lock_in(self, player: Player, answer: prompts.Answer) -> str | None:
+        """Or returns who has already used it."""
+        if name := self.used_by(answer):
+            return name
+        self.said[answer] = player.name
         player.answer = answer
         # Only answers that aren't on the list are worth nothing yet
         if not answer.depth:
             self.claims.setdefault(answer, {})
             player.verdict = "up for a vote"
-        return True
+        return None
 
     def unlisted(self, player: Player, text: str) -> prompts.Answer | None:
         """The answer to vote on, if there is someone to vote."""
@@ -326,6 +331,7 @@ class Room:
             "seconds": self.vote_seconds if self.phase == "vote" else self.settings.seconds,
             "remaining": max(0, self.deadline - time.monotonic()),
             "playing": viewer.playing,
+            "usedBy": viewer.used_by,
             "claims": [
                 {
                     "answer": claim.text,
