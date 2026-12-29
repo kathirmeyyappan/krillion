@@ -23,9 +23,13 @@ const element = (className: string, parent: Element) => {
   return made;
 };
 
+const painted = new Map<string, string>();
+
 export function badge({ character, colour }: Pick<Racer, 'character' | 'colour'>) {
   const image = new Image();
-  image.src = icon(character, colour).canvas.toDataURL();
+  const key = character.id + colour;
+  if (!painted.has(key)) painted.set(key, icon(character, colour).canvas.toDataURL());
+  image.src = painted.get(key)!;
   image.alt = '';
   return image;
 }

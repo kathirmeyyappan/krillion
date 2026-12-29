@@ -131,8 +131,8 @@ function poll({ claims: all, prompt, you }: State, everyone: Actor[], fresh: boo
     );
   }
   all.forEach((claim, i) => {
-    tally(claims.children[i], claim);
-    for (const button of claims.children[i].querySelectorAll('button')) button.ariaPressed = String(claim.vote === Number(button.value));
+    tally(claims.children[i], claim, everyone);
+    for (const button of claims.children[i].querySelectorAll('button')) button.ariaPressed = String(claim.votes[you] === Number(button.value));
   });
 }
 

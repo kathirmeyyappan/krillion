@@ -117,7 +117,7 @@ function poll({ claims, prompt }: State, everyone: Actor[], fresh: boolean) {
     question.textContent = `“${prompt}”`;
     board.querySelector('h2')!.append(question);
   }
-  shown.forEach((claim, i) => tally(board.querySelectorAll('li')[i], claim));
+  shown.forEach((claim, i) => tally(board.querySelectorAll('li')[i], claim, everyone));
   if (fresh) fit(board.querySelector('ol')!);
 }
 

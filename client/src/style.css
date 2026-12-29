@@ -697,13 +697,27 @@ button:disabled {
 
 /* Notches at both ends and halfway */
 .ballot footer {
-  align-self: start;
-  height: 6px;
+  position: relative;
+  align-self: stretch;
+  min-height: 2.4em;
   margin: -10px 3px 0;
-  background: repeating-linear-gradient(90deg, #b9aed0 0 2px, #0000 0 calc(50% - 1px));
+  background: repeating-linear-gradient(90deg, #b9aed0 0 2px, #0000 0 calc(50% - 1px)) top / 100% 6px no-repeat;
+}
+
+/* Everyone who has voted, piling down from the bar */
+.ballot footer img {
+  position: absolute;
+  top: calc(8px + var(--down) * min(0.6em, (100% - 8px - 1.2em) / 7));
+  width: 1.2em;
+  margin-left: -0.6em;
+  pointer-events: none;
+  transition:
+    left 0.3s,
+    top 0.3s;
 }
 
 .ballot small {
+  align-self: start;
   margin-top: -8px;
   color: #b9aed0;
   font-size: 18px;
