@@ -28,7 +28,10 @@ UNCONTESTED = 6000
 LONGEST_CLAIM = 40
 # Joining under this name shows the game on a TV instead
 OBSERVER = "observer"
-RESULTS_SECONDS = 10
+# Per answer to read, within limits
+RESULTS_SECONDS = 1.25
+SHORTEST_RESULTS_SECONDS = 5
+LONGEST_RESULTS_SECONDS = 10
 # Has to outlast `Outing` in the client
 RIDE_SECONDS = 8.5
 RIDE_SECONDS_PER_METRE = 0.0005
@@ -198,10 +201,11 @@ class Room:
                 player.gained = player.answer.depth
                 player.depth += player.gained
         self.moved_on.clear()
-        self.deadline = time.monotonic() + RESULTS_SECONDS
+        seconds = min(LONGEST_RESULTS_SECONDS, max(SHORTEST_RESULTS_SECONDS, RESULTS_SECONDS * len(self.players)))
+        self.deadline = time.monotonic() + seconds
         self.phase = "reveal"
         await self.broadcast()
-        await (asyncio.sleep(RESULTS_SECONDS) if self.settings.auto_next else self.moved_on.wait())
+        await (asyncio.sleep(seconds) if self.settings.auto_next else self.moved_on.wait())
         if longest := max(player.gained for player in self.players.values()):
             self.phase = "ride"
             await self.broadcast()
