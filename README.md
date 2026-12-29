@@ -19,7 +19,11 @@ I was sort of frustrated with the low quality of existing multiplayer Krillion c
 
 ## Redeploy
 
+Needs Python 3.11 or newer.
+
 ```bash
+git checkout main && git pull
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 (cd client && npm install && npm run build)
 modal deploy server/app.py
