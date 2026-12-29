@@ -1,5 +1,8 @@
+import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Lock
 from urllib.parse import urlencode
 
 import modal
@@ -7,6 +10,7 @@ import modal
 app = modal.App("krillion")
 tokens = modal.Dict.from_name("krillion-tokens", create_if_missing=True)
 public_rooms = modal.Dict.from_name("krillion-public-rooms", create_if_missing=True)
+games = modal.Volume.from_name("krillion-games", create_if_missing=True)
 
 base_image = modal.Image.debian_slim(python_version="3.13").uv_pip_install("fastapi[standard]==0.168.4")
 room_image = (
@@ -26,6 +30,7 @@ with base_image.imports():
 # Concurrency counts sessions (rooms), not players
 @app.server(
     image=room_image,
+    volumes={"/root/games": games},
     min_containers=0,
     max_containers=3,
     # Rooms only live in its memory
@@ -48,13 +53,16 @@ class Room:
         self.process.terminate()
 
 
-@app.function(image=base_image, scaledown_window=300)
+@app.function(image=base_image, volumes={"/games": games}, scaledown_window=300)
 @modal.concurrent(max_inputs=100)
 @modal.asgi_app()
 def join():
     api = FastAPI()
     # The menu is on another site
     api.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"])
+
+    # The volume can't reload while it is being read
+    reading = Lock()
 
     def link(token: str) -> str:
         return f"{Room.get_url()}?{urlencode({'modal_session_token': token})}"
@@ -97,5 +105,12 @@ def join():
         if not is_open(room):
             raise HTTPException(404)
         return link(tokens[room])
+
+    @api.get("/logins")
+    def logins() -> list[dict]:
+        with reading:
+            games.reload()
+            lines = [line for file in Path("/games").glob("*.jsonl") for line in file.read_text().splitlines()]
+        return sorted(map(json.loads, lines), key=lambda game: game["at"], reverse=True)
 
     return api

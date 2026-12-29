@@ -45,6 +45,7 @@ export interface State {
   autoNext: boolean;
   /** Otherwise an answer can only be used once a game. */
   repeats: boolean;
+  voting: boolean;
   seed: number;
   number: number;
   questions: number;

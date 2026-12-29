@@ -349,7 +349,7 @@ awake.then(() => {
 connect('/ws', (message) => {
   if ('rejected' in message) {
     reject(`“${message.rejected}” isn't on the list`);
-    claim.hidden = !state!.players.some(({ name, connected }) => connected && name !== state!.you);
+    claim.hidden = !state!.voting || !state!.players.some(({ name, connected }) => connected && name !== state!.you);
   } else if ('used' in message) {
     guess.value = '';
     reject('A player has already used this answer!');
