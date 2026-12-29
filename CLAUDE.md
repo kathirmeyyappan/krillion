@@ -61,7 +61,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 - Phases: `waiting` → (`ready` → `question` → `settled` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
 - The home page lists the codes of public rooms that someone is in. Rooms are public unless whoever creates one picks private. Private rooms can still be joined by code.
-- Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next, repeat answers and voting (all on by default). Without auto-next, the answers stay up until the host presses Next.
+- Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next, repeat answers and voting (all on by default). The answers stay up for 5 seconds with up to four players, and longer for each one more, to 10 with eight. Without auto-next, they stay up until the host presses Next.
 - A room never asks the same question again until it has asked them all, however many games it plays.
 - The host is whoever created the room, player or TV. While they are disconnected, it is the earliest joiner who is connected. Only they can start, press Next or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts, whether or not they pressed Enter. A question ends early once everyone connected has locked in. Either way, `settled` then shows each player what became of their answer.
