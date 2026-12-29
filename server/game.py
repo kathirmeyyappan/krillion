@@ -1,10 +1,13 @@
 import asyncio
+import json
 import random
 import time
 from contextlib import suppress
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
+from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
@@ -29,6 +32,8 @@ RESULTS_SECONDS = 10
 # Has to outlast `Outing` in the client
 RIDE_SECONDS = 8.5
 RIDE_SECONDS_PER_METRE = 0.0005
+# Every finished game, a line each. Each server has its own file, as two can't safely write to one
+LOG = Path(f"games/{uuid4()}.jsonl")
 
 
 @dataclass
@@ -47,15 +52,22 @@ class Player:
 
 
 @dataclass
-class Room:
-    questions: int = 7
-    seconds: int = 25
+class Settings:
+    room: str = ""
+    questions: Annotated[int, Query(ge=1, le=20)] = 7
+    seconds: Annotated[int, Query(ge=5, le=60)] = 25
     # Or the host says when to go on from the answers
     auto_next: bool = True
     # Or an answer can only be used once a game
     repeats: bool = True
     # Or answers that aren't on the list are worth nothing
     voting: bool = True
+    public: bool = True
+
+
+@dataclass
+class Room:
+    settings: Settings = field(default_factory=Settings)
     creator: str | None = None
     seed: int = field(default_factory=lambda: random.randrange(1_000_000))
     players: dict[str, Player] = field(default_factory=dict)
@@ -100,7 +112,7 @@ class Room:
         for player in self.players.values():
             player.depth = 0
         self.said.clear()
-        for self.number in range(1, self.questions + 1):
+        for self.number in range(1, self.settings.questions + 1):
             self.unasked = self.unasked or random.sample(prompts.FILES, len(prompts.FILES))
             self.prompt = await asyncio.to_thread(prompts.load, self.unasked.pop())
             await self.ready()
@@ -109,6 +121,18 @@ class Room:
             await self.reveal()
         self.phase = "finished"
         await self.broadcast()
+        self.log()
+
+    def log(self):
+        players = sorted(self.players.values(), key=lambda player: -player.depth)
+        game = {
+            "at": datetime.now(UTC).isoformat(),
+            **asdict(self.settings),
+            "players": [{"name": player.name, "depth": player.depth} for player in players],
+        }
+        LOG.parent.mkdir(exist_ok=True)
+        with LOG.open("a") as file:
+            file.write(json.dumps(game) + "\n")
 
     async def ready(self):
         self.deadline = time.monotonic() + READY_SECONDS
@@ -121,11 +145,11 @@ class Room:
             player.playing, player.draft, player.answer, player.gained, player.verdict = True, "", None, 0, None
         self.claims.clear()
         self.everyone_done.clear()
-        self.deadline = time.monotonic() + self.seconds
+        self.deadline = time.monotonic() + self.settings.seconds
         self.phase = "question"
         await self.broadcast()
         with suppress(TimeoutError):
-            await asyncio.wait_for(self.everyone_done.wait(), self.seconds)
+            await asyncio.wait_for(self.everyone_done.wait(), self.settings.seconds)
         # Whoever had theirs in the box first gets it
         for player in sorted(self.players.values(), key=lambda player: player.drafted):
             if player.answer:
@@ -177,7 +201,7 @@ class Room:
         self.deadline = time.monotonic() + RESULTS_SECONDS
         self.phase = "reveal"
         await self.broadcast()
-        await (asyncio.sleep(RESULTS_SECONDS) if self.auto_next else self.moved_on.wait())
+        await (asyncio.sleep(RESULTS_SECONDS) if self.settings.auto_next else self.moved_on.wait())
         if longest := max(player.gained for player in self.players.values()):
             self.phase = "ride"
             await self.broadcast()
@@ -219,7 +243,7 @@ class Room:
         await send(player.socket, {"used": True})
 
     def is_repeat(self, answer: prompts.Answer) -> bool:
-        if self.repeats:
+        if self.settings.repeats:
             return False
         name = prompts.normalize(answer.text)
         if name in self.said or any(self.prompt.names.get(said) == answer for said in self.said):
@@ -242,7 +266,7 @@ class Room:
         """The answer to vote on, if there is someone to vote."""
         text = " ".join(text.split())[:LONGEST_CLAIM]
         guess = prompts.normalize(text)
-        if not self.voting or not guess or not any(other.socket for other in self.players.values() if other is not player):
+        if not self.settings.voting or not guess or not any(other.socket for other in self.players.values() if other is not player):
             return None
         same = (claim for claim in self.claims if prompts.normalize(claim.text) == guess)
         return next(same, prompts.Answer(text, 0, False))
@@ -288,14 +312,14 @@ class Room:
             "you": viewer.name,
             "host": self.host.name if self.host else None,
             "hosting": viewer is self.host,
-            "autoNext": self.auto_next,
-            "repeats": self.repeats,
-            "voting": self.voting,
+            "autoNext": self.settings.auto_next,
+            "repeats": self.settings.repeats,
+            "voting": self.settings.voting,
             "seed": self.seed,
             "number": self.number,
-            "questions": self.questions,
+            "questions": self.settings.questions,
             "prompt": self.prompt.text if self.prompt and self.phase != "ready" else None,
-            "seconds": self.vote_seconds if self.phase == "vote" else self.seconds,
+            "seconds": self.vote_seconds if self.phase == "vote" else self.settings.seconds,
             "remaining": max(0, self.deadline - time.monotonic()),
             "playing": viewer.playing,
             "claims": [
@@ -329,21 +353,12 @@ rooms: dict[str, Room] = {}
 SESSION_HEADER = "x-modal-server-session-id"
 
 
-def find_room(
-    socket: WebSocket,
-    name: str,
-    creator: bool = False,
-    questions: Annotated[int, Query(ge=1, le=20)] = 7,
-    seconds: Annotated[int, Query(ge=5, le=60)] = 25,
-    auto_next: bool = True,
-    repeats: bool = True,
-    voting: bool = True,
-) -> Room:
+def find_room(socket: WebSocket, settings: Annotated[Settings, Depends()], name: str, creator: bool = False) -> Room:
     room = rooms.setdefault(socket.headers.get(SESSION_HEADER, "local"), Room())
     # Others can get in before them
     if creator:
         room.creator = OBSERVER if socket.url.path == "/watch" else name
-        room.questions, room.seconds, room.auto_next, room.repeats, room.voting = questions, seconds, auto_next, repeats, voting
+        room.settings = settings
     return room
 
 

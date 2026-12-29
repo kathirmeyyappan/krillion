@@ -1,5 +1,6 @@
 import './fonts';
 import { dock } from './dock';
+import { JOIN_URL } from './join';
 import { shake } from './shake';
 import { awake, cry, isAwake, play } from './sound';
 import { Stage } from './stage';
@@ -7,7 +8,6 @@ import { characters } from './world/characters';
 import { mod } from './world/pixels';
 import { Route } from './world/route';
 
-const JOIN_URL = import.meta.env.VITE_JOIN_URL ?? 'https://kathirmey--krillion-join.modal.run';
 /** Kilometres a second behind the menu. */
 const CRUISE = 0.1;
 
@@ -143,7 +143,7 @@ form.onsubmit = async (event) => {
   try {
     const url = await address(room);
     if (!url) return fail(creating ? `There's already a room with the code “${room}”. Pick another, or join it.` : `There's no room with the code “${room}”. Check it, or create one.`);
-    const settings = { room, name: player, character: character().id, creator: String(creating), questions: String(questions()), seconds: String(seconds()), auto_next: chosen('auto_next'), repeats: chosen('repeats'), voting: chosen('voting') };
+    const settings = { room, name: player, character: character().id, creator: String(creating), questions: String(questions()), seconds: String(seconds()), auto_next: chosen('auto_next'), repeats: chosen('repeats'), voting: chosen('voting'), public: chosen('public') };
     location.href = `${url}&${new URLSearchParams(settings)}`;
   } catch {
     fail(`Could not ${creating ? 'create' : 'join'} room. Try again in a moment.`);
