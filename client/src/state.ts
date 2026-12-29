@@ -28,11 +28,10 @@ export interface Claim {
   answer: string;
   /** Whose it is. */
   by: string[];
-  /** Yours, in metres. */
-  vote: number | null;
   /** What it is worth so far, in metres. */
   score: number;
-  votes: number;
+  /** What everyone who has voted gave it, in metres. */
+  votes: Record<string, number>;
 }
 
 export interface State {

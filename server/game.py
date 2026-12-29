@@ -336,9 +336,8 @@ class Room:
                 {
                     "answer": claim.text,
                     "by": [player.name for player in self.players.values() if player.answer == claim],
-                    "vote": votes.get(viewer.name),
                     "score": score(votes),
-                    "votes": len(votes),
+                    "votes": votes,
                 }
                 # In an order of their own, so that every answer gets votes in a big room
                 for claim, votes in sorted(self.claims.items(), key=lambda item: hash((viewer.name, item[0].text)))
