@@ -4,6 +4,7 @@ import { ballot, level, tally, VOTES } from './ballot';
 import { rank, row } from './board';
 import { connect, HOME_URL, room, send } from './connection';
 import { badge, Hud } from './hud';
+import { adjust } from './settings';
 import { shake } from './shake';
 import { awake, cry, isAwake, isMuted, mute, play, type Sound } from './sound';
 import { Stage, type Actor } from './stage';
@@ -16,12 +17,14 @@ import { Route } from './world/route';
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const panel = find('.panel');
 const [count, clock, title, locked, note] = ['#count', '#clock', '#title', '#locked', '#note'].map((id) => find(id));
-const [crew, board, caption, gain, go, start, invite, home, sound, claim, claims, onward, wait] = ['#crew', '#board', '#caption', '#gain', '#go', '#start', '#invite', '#home', '#mute', '#claim', '#claims', '#onward', '#wait'].map((id) => find(id));
+const [crew, board, caption, gain, go, start, invite, home, sound, claim, claims, onward, wait, settings] = ['#crew', '#board', '#caption', '#gain', '#go', '#start', '#invite', '#home', '#mute', '#claim', '#claims', '#onward', '#wait', '#settings'].map((id) => find(id));
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
 let state: State | undefined;
 let stage: Stage;
+/** What the host has picked for the next game. */
+let picked: ReturnType<typeof adjust>;
 let calming: number;
 let pending: number;
 
@@ -78,7 +81,7 @@ function reveal(now: State, everyone: Actor[]) {
   clearTimeout(calming);
   stage.mood = gained ? 'happy' : 'sad';
   play(gained ? 'end' : 'aww');
-  if (now.autoNext) readOut(now);
+  if (now.settings.auto_next) readOut(now);
 }
 
 /** Takes everyone as far as their answer got them. */
@@ -144,7 +147,7 @@ function render(next: State) {
   state = next;
   const { phase, players, number } = next;
   const fresh = before?.phase !== phase || before.number !== number;
-  const choosing = phase === 'reveal' && !next.autoNext;
+  const choosing = phase === 'reveal' && !next.settings.auto_next;
   onward.hidden = !choosing || !next.hosting;
   wait.hidden = !choosing || next.hosting;
   wait.textContent = `Waiting for ${leader(next)} to press Next`;
@@ -178,6 +181,8 @@ function render(next: State) {
   panel.classList.toggle('settled', phase === 'settled');
   crew.hidden = invite.hidden = phase !== 'waiting';
   home.hidden = phase !== 'finished';
+  if (phase === 'finished' && host && settings.hidden) picked = adjust(next.settings);
+  settings.hidden = phase !== 'finished' || !host;
   start.hidden = !host || !['waiting', 'finished'].includes(phase);
   start.textContent = phase === 'finished' ? 'Play again' : 'Start';
   go.hidden = phase !== 'ready';
@@ -217,9 +222,9 @@ function render(next: State) {
 
   if (phase === 'ready') {
     getSet(next, () => stage.leap(next.you, 16));
-    count.textContent = `Question ${number} of ${next.questions}`;
+    count.textContent = `Question ${number} of ${next.settings.questions}`;
     title.textContent = number > 1 ? 'Next question in' : 'First question in';
-    note.textContent = `${next.repeats ? 'Everyone answers at once.' : 'No repeats allowed!'} You have ${next.seconds} seconds.`;
+    note.textContent = `${next.settings.repeats ? 'Everyone answers at once.' : 'No repeats allowed!'} You have ${next.settings.seconds} seconds.`;
     if (fresh && number > 1) rank('Standings', players.map(({ depth }, i) => [depth, row(everyone[i], '', km(depth))]), 1);
   }
 
@@ -227,7 +232,7 @@ function render(next: State) {
     countDown(next);
     if (fresh) play('go');
     if (fresh) title.animate({ opacity: [0, 1], translate: ['0 14px', '0'] }, { duration: 260, easing: 'ease-out' });
-    count.textContent = `Question ${number} of ${next.questions}`;
+    count.textContent = `Question ${number} of ${next.settings.questions}`;
     title.textContent = next.prompt;
     title.classList.toggle('long', next.prompt!.length > 100);
     if (!next.playing) note.textContent = "You're in from the next question";
@@ -239,7 +244,7 @@ function render(next: State) {
       note.textContent = `${you.verdict ? 'Up for a vote' : 'Locked in'}! Waiting for ${thinking.length > 3 ? `${thinking.length} others` : list(thinking)}`;
     } else if (fresh && guessing) {
       stage.mood = undefined;
-      note.textContent = next.repeats ? 'Think of one nobody else will. Wrong guesses are free.' : 'No repeats allowed!';
+      note.textContent = next.settings.repeats ? 'Think of one nobody else will. Wrong guesses are free.' : 'No repeats allowed!';
       form.classList.remove('sent');
       guess.value = '';
       guess.focus({ preventScroll: true });
@@ -325,7 +330,7 @@ form.querySelector('button')!.onpointerdown = (event) => event.preventDefault();
 
 claim.onclick = () => send({ type: 'claim', text: guess.value.trim() });
 
-start.onclick = () => send({ type: 'start' });
+start.onclick = () => send({ type: 'start', settings: settings.hidden ? {} : picked() });
 onward.onclick = () => send({ type: 'next' });
 
 invite.onclick = async () => {
@@ -354,7 +359,7 @@ awake.then(() => {
 connect('/ws', (message) => {
   if ('rejected' in message) {
     reject(`“${message.rejected}” isn't on the list`);
-    claim.hidden = !state!.voting || !state!.players.some(({ name, connected }) => connected && name !== state!.you);
+    claim.hidden = !state!.settings.voting || !state!.players.some(({ name, connected }) => connected && name !== state!.you);
   } else if ('used' in message) {
     guess.value = '';
     reject(alreadyUsed(message.used));

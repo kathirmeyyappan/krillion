@@ -1,3 +1,4 @@
+import type { Settings } from './settings';
 import type { Actor } from './stage';
 import { characters } from './world/characters';
 import { ride } from './world/rides';
@@ -40,15 +41,11 @@ export interface State {
   host: string;
   /** Whether that is you. */
   hosting: boolean;
-  /** Otherwise the host says when to go on from the answers. */
-  autoNext: boolean;
-  /** Otherwise an answer can only be used once a game. */
-  repeats: boolean;
-  voting: boolean;
+  settings: Settings;
   seed: number;
   number: number;
-  questions: number;
   prompt: string | null;
+  /** How long this question or vote takes. */
   seconds: number;
   remaining: number;
   playing: boolean;

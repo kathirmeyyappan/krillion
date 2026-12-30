@@ -214,11 +214,23 @@ body.idle {
   text-align: right;
 }
 
-.panel button {
+.panel > button {
   height: calc(var(--unit) * 3);
   padding: 0 1.4em;
   font-size: calc(var(--unit) * 1.1);
   text-transform: uppercase;
+}
+
+.panel > #settings {
+  flex: 2.4;
+}
+
+#settings span {
+  font-size: 10px;
+}
+
+#settings:not([hidden]) + button {
+  font-size: calc(var(--unit) * 0.7);
 }
 
 /* Everyone's answers or distances, eight to a column */

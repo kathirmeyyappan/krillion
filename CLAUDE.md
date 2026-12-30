@@ -33,6 +33,7 @@ The client, from the outside in:
 - `stage.ts` puts everyone on the road and sends them on their rides. `cast.ts` draws them, `labels.ts` their names, and `podium.ts` the end of a game.
 - `watch.ts` is the TV view, for anyone who joins as "observer". Each `camera.ts` is a `stage.ts` that follows one player, up to six at once. Rides usually get one, on a race car or UFO with the most overtaking. A second and third need plenty of it too, and one of them is a slow ride if it can be. People who are close share one. `passes.ts` works out who will overtake whom, for the play-by-play.
 - `ballot.ts` is an answer being voted on, with its bar, for both views.
+- `settings.ts` is the room's settings, for the create page and for the host after a game, in both views.
 - `hud.ts` is the line at the top and the standings. `sound.ts` synthesizes most sounds and plays short character clips from `src/entrances`.
 - `world/` draws the road at any distance and knows nothing about the game. `biomes/`, `characters/` and `rides/` each have one file per thing.
 - `client/art/` paints the scenery when building, into `client/public/art/`. Nothing there reaches the browser as code.
@@ -63,8 +64,8 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 - Phases: `waiting` → (`ready` → `question` → `settled` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
-- The home page lists the codes of public rooms that someone is in. Rooms are public unless whoever creates one picks private. Private rooms can still be joined by code.
-- Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next, repeat answers and voting (all on by default). The answers stay up for 5 seconds with up to four players, and longer for each one more, to 10 with eight. Without auto-next, they stay up until the host presses Next.
+- The home page lists the codes of public rooms that someone is in. Rooms are public unless the host picks private. Private rooms can still be joined by code.
+- Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next, repeat answers and voting (all on by default). The answers stay up for 5 seconds with up to four players, and longer for each one more, to 10 with eight. Without auto-next, they stay up until the host presses Next. After each game, the host sees all of these and whether the room is public, and can change them for the next one.
 - A room never asks the same question again until it has asked them all, however many games it plays.
 - The host is whoever created the room, player or TV. While they are disconnected, it is the earliest joiner who is connected. Only they can start, press Next or replay.
 - Wrong guesses can be retried until time runs out. The first exact match locks, and a corrected guess needs Enter again. When time runs out, whatever is in the box counts, whether or not they pressed Enter. A question ends early once everyone connected has locked in. Either way, `settled` then shows each player what became of their answer.
@@ -99,7 +100,7 @@ What Kathir has said:
 - Settings step with `<` and `>` on either side of the value. Ones with two choices show both side by side, with the chosen one lit up.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
 - Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
-- The TV view is full screen, with nothing to type or press but Home, and Start and Next when it is the host. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first, and the whole standings show between rounds. No replays.
+- The TV view is full screen, with nothing to type or press but Home, and when it is the host, Start, Next and the settings after a game. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first, and the whole standings show between rounds. No replays.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
 - The game ends on a podium, where people who tie share a step. Everyone who isn't on a step stands well back on either side and is sad. It should hold up with 100 players.

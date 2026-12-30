@@ -105,12 +105,13 @@ class Room:
     def voters(self, claim: prompts.Answer) -> list[Player]:
         return [player for player in self.players.values() if player.socket and player.answer != claim]
 
-    def lead(self, viewer: Player, order: str):
+    def lead(self, viewer: Player, order: dict):
         if viewer is not self.host:
             return
-        if order == "next":
+        if order["type"] == "next":
             self.moved_on.set()
-        elif order == "start" and any(player.socket for player in self.players.values()) and (not self.game or self.game.done()):
+        elif order["type"] == "start" and any(player.socket for player in self.players.values()) and (not self.game or self.game.done()):
+            self.settings = replace(self.settings, **order["settings"])
             self.game = asyncio.create_task(self.play())
 
     async def play(self):
@@ -321,12 +322,9 @@ class Room:
             "you": viewer.name,
             "host": self.host.name if self.host else None,
             "hosting": viewer is self.host,
-            "autoNext": self.settings.auto_next,
-            "repeats": self.settings.repeats,
-            "voting": self.settings.voting,
+            "settings": asdict(self.settings),
             "seed": self.seed,
             "number": self.number,
-            "questions": self.settings.questions,
             "prompt": self.prompt.text if self.prompt and self.phase != "ready" else None,
             "seconds": self.vote_seconds if self.phase == "vote" else self.settings.seconds,
             "remaining": max(0, self.deadline - time.monotonic()),
@@ -364,8 +362,8 @@ SESSION_HEADER = "x-modal-server-session-id"
 
 def find_room(socket: WebSocket, settings: Annotated[Settings, Depends()], name: str, creator: bool = False) -> Room:
     room = rooms.setdefault(socket.headers.get(SESSION_HEADER, "local"), Room())
-    # Others can get in before them
-    if creator:
+    # Others can get in before them, and settings may have changed by the time they reconnect
+    if creator and not room.creator:
         room.creator = OBSERVER if socket.url.path == "/watch" else name
         room.settings = settings
     return room
@@ -381,7 +379,7 @@ async def watch(socket: WebSocket, room: FoundRoom):
     room.observers.append(observer)
     await room.broadcast()
     async for message in socket.iter_json():
-        room.lead(observer, message["type"])
+        room.lead(observer, message)
     room.observers.remove(observer)
     await room.broadcast()
 
@@ -403,7 +401,7 @@ async def connect(socket: WebSocket, room: FoundRoom, name: str, character: str 
         elif message["type"] == "draft":
             player.draft, player.drafted = message["text"], time.monotonic()
         else:
-            room.lead(player, message["type"])
+            room.lead(player, message)
 
     # Skip if they already reconnected
     if player.socket is socket:
@@ -412,10 +410,10 @@ async def connect(socket: WebSocket, room: FoundRoom, name: str, character: str 
         room.end_early()
 
 
-@api.get("/occupied")
-def occupied(session: Annotated[str, Header(alias=SESSION_HEADER)] = "local") -> bool:
+@api.get("/listed")
+def listed(session: Annotated[str, Header(alias=SESSION_HEADER)] = "local") -> bool:
     room = rooms.get(session)
-    return bool(room and room.host)
+    return bool(room and room.host and room.settings.public)
 
 
 @api.get("/")

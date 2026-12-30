@@ -175,6 +175,18 @@ fieldset + fieldset {
   margin-top: 8px;
 }
 
+#settings:not([hidden]) {
+  display: grid;
+  gap: 8px;
+}
+
+/* The podium shows who won too, and needs the room */
+@media (max-height: 800px) {
+  .panel:has(> #settings:not([hidden])) > :is(.top, .ask) {
+    display: none;
+  }
+}
+
 @media (max-width: 800px) {
   .settings {
     display: grid;
