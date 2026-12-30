@@ -19,7 +19,7 @@ I was sort of frustrated with the low quality of existing multiplayer Krillion c
 
 ## Redeploy
 
-Needs Python 3.11 or newer.
+Merging to main redeploys everything, using the `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` secrets of the repo. To do it by hand, with Python 3.11 or newer:
 
 ```bash
 git checkout main && git pull
