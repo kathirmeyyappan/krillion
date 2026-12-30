@@ -38,7 +38,7 @@ The client, from the outside in:
 
 Everyone in a room has the same `seed`, so they drive through the same biomes in the same order. A biome lasts 7.5 km. Its 3 km of scenery go round again until then, and faster rides go through them faster (`rush`), while other players still go by at the real distance.
 
-`data/` holds one file per question: Krillion's daily questions up to 2026-12-25, without 2 to 7 December, whose full answers were never published, and one it asked twice.
+`data/` holds one file per question: Krillion's daily questions up to 2026-12-29, without 2 to 7 December, whose full answers were never published, and one it asked twice.
 
 - `answers` groups them by points. Each is a list, with the answer to show first and its other names after it.
 - `sounds` lists Indian names for an answer, which match by how they sound.
