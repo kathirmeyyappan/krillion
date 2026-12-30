@@ -35,6 +35,8 @@ LONGEST_RESULTS_SECONDS = 10
 # Has to outlast `Outing` in the client
 RIDE_SECONDS = 8.5
 RIDE_SECONDS_PER_METRE = 0.0005
+# When nobody goes anywhere
+SULK_SECONDS = 4
 # Every finished game, a line each. Each server has its own file, as two can't safely write to one
 LOG = Path(f"games/{uuid4()}.jsonl")
 
@@ -209,10 +211,10 @@ class Room:
         self.phase = "reveal"
         await self.broadcast()
         await (asyncio.sleep(seconds) if self.settings.auto_next else self.moved_on.wait())
-        if longest := max(player.gained for player in self.players.values()):
-            self.phase = "ride"
-            await self.broadcast()
-            await asyncio.sleep(RIDE_SECONDS + longest * RIDE_SECONDS_PER_METRE)
+        longest = max(player.gained for player in self.players.values())
+        self.phase = "ride"
+        await self.broadcast()
+        await asyncio.sleep(RIDE_SECONDS + longest * RIDE_SECONDS_PER_METRE if longest else SULK_SECONDS)
 
     async def guess(self, player: Player, text: str):
         if self.phase != "question" or not player.playing or player.answer:
@@ -313,7 +315,7 @@ class Room:
                 "depth": player.depth,
                 "locked": player.answer is not None,
                 "answer": answer if revealed or player is viewer else None,
-                "gained": player.gained if revealed else None,
+                "gained": player.gained if revealed and player.playing else None,
                 "verdict": player.verdict if revealed or player is viewer else None,
             }
 

@@ -21,6 +21,9 @@ const [crew, board, caption, gain, go, start, invite, home, sound, claim, claims
 const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
+/** Instead of how rare an answer was, for no kilometres. */
+const COOKED = ['Cooked', '#ff8a3d'];
+
 let state: State | undefined;
 let stage: Stage;
 /** What the host has picked for the next game. */
@@ -75,12 +78,12 @@ function settle({ playing, remaining, usedBy }: State, { answer, verdict }: Play
 function reveal(now: State, everyone: Actor[]) {
   rank(
     now.prompt!,
-    now.players.map((player, i) => [player.gained!, row(everyone[i], said(player), `+${km(player.gained!)}`)]),
+    now.players.map((player, i) => [player.gained ?? 0, row(everyone[i], said(player), `+${km(player.gained ?? 0)}`)]),
   );
   const { gained } = everyone.find(({ you }) => you)!;
   clearTimeout(calming);
-  stage.mood = gained ? 'happy' : 'sad';
-  play(gained ? 'end' : 'aww');
+  stage.mood = gained ? 'happy' : undefined;
+  if (now.playing) play(gained ? 'end' : 'aww');
   if (now.settings.auto_next) readOut(now);
 }
 
@@ -88,19 +91,19 @@ function reveal(now: State, everyone: Actor[]) {
 function depart(now: State, everyone: Actor[]) {
   const { verdict } = now.players.find(({ name }) => name === now.you)!;
   const { gained, ride } = everyone.find(({ you }) => you)!;
-  if (gained) {
-    stage.mood = undefined;
-    flash(LEVELS[ride!.id], `+${gained.toFixed(1)} km`);
-  } else say(`${verdict ? verdict[0].toUpperCase() + verdict.slice(1) : 'No answer'}, so no ride this time`);
+  stage.mood = undefined;
+  if (now.playing) flash(gained ? LEVELS[ride!.id] : COOKED, `+${gained.toFixed(1)} km`, gained ? 'start' : 'aww');
+  if (!now.playing) say("You're in from the next question");
+  else if (!gained) say(`${verdict ? verdict[0].toUpperCase() + verdict.slice(1) : 'No answer'}, so no ride this time`);
   stage.go();
 }
 
 /** Big, and gone before the ride sets off. */
-function flash([level, colour]: string[], distance: string) {
+function flash([level, colour]: string[], distance: string, sound: Sound) {
   [gain.children[0].textContent, gain.children[1].textContent] = [level, distance];
   gain.style.color = colour;
   gain.animate({ scale: [0.3, 1.15, 1, 1, 1.1], opacity: [0, 1, 1, 1, 0], offset: [0, 0.12, 0.2, 0.8, 1] }, { duration: 1800, easing: 'ease-out' });
-  play('start');
+  play(sound);
 }
 
 function say(text: string) {
