@@ -36,7 +36,9 @@ export interface Part {
 export function pose(time: number, offset: number, special?: (motion: Motion, t: number) => Motion, mood?: Mood): Motion {
   const at = Math.floor(mod(time + offset, LOOP) * STEPS) / STEPS;
   if (mood === 'happy') return { ...idle((at % 2.4) + 2.4), mood };
-  return mood ? { ...idle(at % 2.4), mood, look: [0, mood === 'sad' ? 1 : 0] } : idle(at, 0, special);
+  // Slumped, and sobbing
+  if (mood === 'sad') return { ...idle(at % 2.4), mood, squash: 0.1 + 0.09 * Math.abs(Math.sin((at / 1.2) * Math.PI * 2)), lean: 0.16, look: [0, 1] };
+  return mood ? { ...idle(at % 2.4), mood, look: [0, 0] } : idle(at, 0, special);
 }
 
 interface Picture {

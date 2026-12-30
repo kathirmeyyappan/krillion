@@ -153,8 +153,15 @@ function reveal(now: State) {
   const leaders = top.map(({ name }) => name);
   const all = passes(everyone);
   const riders = shots(furthest, all);
-  show(everyone, riders.map(({ name }) => name));
+  if (riders.length) show(everyone, riders.map(({ name }) => name));
+  else visit();
   remind(now);
+
+  if (now.phase === 'ride' && !riders.length) {
+    tell('No answer?');
+    play('aww');
+    return;
+  }
 
   if (now.phase === 'ride') {
     riders.forEach(({ name, gained, ride }, i) => {

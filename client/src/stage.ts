@@ -15,6 +15,8 @@ export interface Actor extends Racer {
   /** Kilometres they are about to travel. `km` is where they are before that. */
   gained: number;
   ride?: Ride;
+  /** How they feel on foot. */
+  mood?: Mood;
 }
 
 /** Between people standing in the same place. */
@@ -198,7 +200,7 @@ export class Stage {
     const parts = [you, ...this.actors.filter((actor) => actor !== you)].map((actor, i) => ({
       actor,
       x: snap(middle + (this.km(actor, t) - this.world.km) * KM + i * APART),
-      pose: pose(this.time, i * 3.1, special, i ? undefined : this.mood),
+      pose: pose(this.time, i * 3.1, special, (i ? undefined : this.mood) ?? actor.mood),
       leap: this.airborne(actor.name),
       journey: this.journeys.get(actor.name),
       t,

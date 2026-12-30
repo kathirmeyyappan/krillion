@@ -62,7 +62,7 @@ To try the Modal side too, run `modal serve server/app.py`, then the menu with t
 
 ## Rules of the game
 
-- Phases: `waiting` → (`ready` → `question` → `settled` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride` if anyone scored) for each question → `finished`.
+- Phases: `waiting` → (`ready` → `question` → `settled` → `unlisted` and `vote` if there is anything to vote on → `reveal` → `ride`) for each question → `finished`.
 - Only "create a room" makes a room. Joining a room that doesn't exist is an error, and so is creating one that does. Room codes are a to z only.
 - The home page lists the codes of public rooms that someone is in. Rooms are public unless the host picks private. Private rooms can still be joined by code.
 - Whoever creates a room sets questions (default 7), seconds (default 25), and auto-next, repeat answers and voting (all on by default). The answers stay up for 5 seconds with up to four players, and longer for each one more, to 10 with eight. Without auto-next, they stay up until the host presses Next. After each game, the host sees all of these and whether the room is public, and can change them for the next one.
@@ -99,7 +99,7 @@ What Kathir has said:
 - The reveal is a screen of everyone's answers, with a ticking countdown in the corner, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value. Ones with two choices show both side by side, with the chosen one lit up.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
-- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed.
+- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed. Whoever got nothing stays where they are and cries, on every screen, under "No answer? +0.0 km" (light red) on their own.
 - The TV view is full screen, with nothing to type or press but Home, and when it is the host, Start, Next and the settings after a game. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first, and the whole standings show between rounds. No replays.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.

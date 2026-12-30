@@ -15,10 +15,11 @@ export interface Player {
   name: string;
   character: string;
   connected: boolean;
-  /** Metres, as is `gained`. */
+  /** Metres. */
   depth: number;
   locked: boolean;
   answer: string | null;
+  /** Metres too, once revealed, for everyone who was asked. */
   gained: number | null;
   /** Not there for most answers. */
   verdict: 'up for a vote' | 'not on the list' | 'voted in' | 'voted out' | 'already used' | null;
@@ -82,6 +83,7 @@ export const actors = ({ players, you, phase }: State): Actor[] =>
       km: (player.depth - gained) / 1000,
       gained: gained / 1000,
       ride: ride(gained),
+      mood: player.gained === 0 ? 'sad' : undefined,
       you: player.name === you,
       ready: (phase === 'question' || phase === 'settled') && player.locked,
     };
