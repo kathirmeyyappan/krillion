@@ -158,7 +158,7 @@ function reveal(now: State) {
   remind(now);
 
   if (now.phase === 'ride' && !riders.length) {
-    tell('No ball?');
+    tell('No answer?');
     play('aww');
     return;
   }

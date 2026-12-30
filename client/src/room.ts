@@ -22,7 +22,7 @@ const form = find<HTMLFormElement>('#guess');
 const guess = find<HTMLInputElement>('#guess input');
 
 /** Instead of how rare an answer was, for no kilometres. */
-const NOTHING = ['No ball?', '#ff9d9d'];
+const NOTHING = ['No answer?', '#ff6464'];
 
 let state: State | undefined;
 let stage: Stage;
@@ -94,7 +94,7 @@ function depart(now: State, everyone: Actor[]) {
   stage.mood = undefined;
   if (now.playing) flash(gained ? LEVELS[ride!.id] : NOTHING, `+${gained.toFixed(1)} km`, gained ? 'start' : 'aww');
   if (!now.playing) say("You're in from the next question");
-  else if (!gained) say(`${verdict ? verdict[0].toUpperCase() + verdict.slice(1) : 'No answer'}, so no ride this time`);
+  else if (!gained && verdict) say(verdict[0].toUpperCase() + verdict.slice(1));
   stage.go();
 }
 

@@ -99,7 +99,7 @@ What Kathir has said:
 - The reveal is a screen of everyone's answers, with a ticking countdown in the corner, then a ride as far as yours got you. "+N km" flashes as it starts, under how rare it was: common (grey), uncommon (light blue), rare (red) or ball knowledge (purple).
 - Settings step with `<` and `>` on either side of the value. Ones with two choices show both side by side, with the chosen one lit up.
 - Good answers should feel ridiculously fast. The UFO is by far the fastest, and it and the race car explode sideways in fire, blur and fisheye. The UFO's fire is purple-hot, and the race car's is red and orange, never blue, with only a hint of fisheye.
-- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed. Whoever got nothing stays where they are and cries, on every screen, under "No ball? +0.0 km" (light red) on their own.
+- Everyone's ride plays at once, and their icon on the line moves with it. Whoever passes you laughs 😂, but only if they finish ahead of you. Whoever you pass is annoyed. Whoever got nothing stays where they are and cries, on every screen, under "No answer? +0.0 km" (light red) on their own.
 - The TV view is full screen, with nothing to type or press but Home, and when it is the host, Start, Next and the settings after a game. It is split between players, with live standings and a play-by-play. Answers are in columns of eight, best first, and the whole standings show between rounds. No replays.
 - Names hover over the other players on your screen.
 - People who are new to games should always know what is happening and what comes next.
