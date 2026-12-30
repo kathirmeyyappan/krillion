@@ -33,7 +33,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Check that the server loads
-        run: python -c "import app, game"
+        run: python -c "import app, game, pull"
         env:
           PYTHONPATH: server
       - if: github.ref == 'refs/heads/main'

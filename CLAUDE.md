@@ -21,6 +21,7 @@ Update this file, and the README's redeploy commands, in the same PR as any chan
    - `Room` is the sessioned server. One session is one room, up to 10 rooms in each of 3 containers.
 3. `server/game.py`: serves `client/room.html`, or `client/watch.html` to observers, and their WebSockets, and holds rooms in memory. The server owns all state and sends each player the whole of it on every change. When a game finishes, it adds a line to a file on the `krillion-games` Volume, which Modal saves by itself, so it costs nothing extra.
 4. `server/prompts.py`: loads prompts and matches guesses.
+5. `server/pull.py`: at 3am in New York, when the day before's answers are final, `pull` in `app.py` runs this to add new questions to the `krillion-new-questions` Volume. A room server sees them the next time one starts, so nothing needs deploying. It tries the last 30 days again each night, so a day that fails, or isn't published yet, gets picked up later. It never changes a question we have, and skips any that was asked before.
 
 `.github/workflows/deploy.yml` builds every PR and checks that the server loads. On main it then deploys Modal, and the menu after it, except for changes to only Markdown or screenshots.
 
@@ -38,7 +39,7 @@ The client, from the outside in:
 
 Everyone in a room has the same `seed`, so they drive through the same biomes in the same order. A biome lasts 7.5 km. Its 3 km of scenery go round again until then, and faster rides go through them faster (`rush`), while other players still go by at the real distance.
 
-`data/` holds one file per question: Krillion's daily questions up to 2026-12-29, without 2 to 7 December, whose full answers were never published, and one it asked twice.
+`data/` holds one file per question: Krillion's daily questions up to 2026-12-29, without 2 to 7 December, whose full answers were never published, and one it asked twice. Later ones are only on the Volume, in the same format. To play with them locally, run `python server/pull.py`, which puts them in `new-questions/`.
 
 - `answers` groups them by points. Each is a list, with the answer to show first and its other names after it.
 - `sounds` lists Indian names for an answer, which match by how they sound.

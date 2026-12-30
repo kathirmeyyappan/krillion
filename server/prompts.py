@@ -11,7 +11,8 @@ from rapidfuzz.distance import OSA
 from Stemmer import Stemmer
 from wordfreq import top_n_list
 
-FILES = list(Path("data").glob("*.json.gz"))
+NEW_FILES = Path("new-questions")
+FILES = [*Path("data").glob("*.json.gz"), *NEW_FILES.glob("*.json.gz")]
 OUR_NAMES = json.loads(Path("data/names.json").read_text())
 MORE_NAMES = json.loads(Path("data/more-names.json").read_text())
 METRES_PER_POINT = 100
