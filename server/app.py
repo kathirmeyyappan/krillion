@@ -9,7 +9,7 @@ import modal
 
 app = modal.App("krillion")
 tokens = modal.Dict.from_name("krillion-tokens", create_if_missing=True)
-public_rooms = modal.Dict.from_name("krillion-public-rooms", create_if_missing=True)
+codes = modal.Dict.from_name("krillion-codes", create_if_missing=True)
 games = modal.Volume.from_name("krillion-games", create_if_missing=True)
 new_questions = modal.Volume.from_name("krillion-new-questions", create_if_missing=True)
 
@@ -87,10 +87,10 @@ def join():
         token = tokens.get(room)
         return bool(token) and visit(token).is_success
 
-    def is_occupied(token: str) -> bool:
-        answer = visit(token, "/occupied")
+    def is_listed(token: str) -> bool:
+        answer = visit(token, "/listed")
         if not answer.is_success:
-            public_rooms.pop(token, None)
+            codes.pop(token, None)
         return answer.is_success and answer.json()
 
     @api.post("/warm")
@@ -100,17 +100,16 @@ def join():
 
     @api.get("/rooms")
     def rooms() -> list[str]:
-        listed = dict(public_rooms.items())
+        found = dict(codes.items())
         with ThreadPoolExecutor() as pool:
-            return sorted(code for code, occupied in zip(listed.values(), pool.map(is_occupied, listed)) if occupied)
+            return sorted(code for code, listed in zip(found.values(), pool.map(is_listed, found)) if listed)
 
     @api.post("/create")
-    def create(room: str, public: bool = False):
+    def create(room: str):
         if is_open(room):
             raise HTTPException(409)
         tokens[room] = Room.sessions.start(idle_timeout=120).token
-        if public:
-            public_rooms[tokens[room]] = room
+        codes[tokens[room]] = room
         return link(tokens[room])
 
     @api.post("/join")

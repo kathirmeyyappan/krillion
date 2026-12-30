@@ -6,6 +6,7 @@ import { Cast } from './cast';
 import { connect, room, send } from './connection';
 import { Hud } from './hud';
 import { highlights, passes, type Pass } from './passes';
+import { adjust } from './settings';
 import { cry, play } from './sound';
 import type { Actor } from './stage';
 import { actors, km, leader, LEVELS, list, ordinal, said, type State } from './state';
@@ -28,9 +29,11 @@ const ROWS = 16;
 const CLOSE = 0.4;
 
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
-const [grid, sign, board, count, title, note, clock, go, start, panel] = ['#cameras', '#sign', '#board', '#count', '#title', '#note', '#clock', '#go', '#start', '.panel'].map(find);
+const [grid, sign, board, count, title, note, clock, go, start, panel, settings] = ['#cameras', '#sign', '#board', '#count', '#title', '#note', '#clock', '#go', '#start', '.panel', '#settings'].map(find);
 
 let state: State | undefined;
+/** What the TV has picked for the next game, when it is the host. */
+let picked: ReturnType<typeof adjust>;
 let cameras: Camera[] = [];
 /** Whose cameras are on. */
 let stars: string[] = [];
@@ -139,7 +142,7 @@ function shots(furthest: Actor[], all: Pass[]) {
   return main ? [main, ...new Set([slow ?? good[0], ...good].filter(Boolean))].slice(0, SHOTS) : [];
 }
 
-const remind = (now: State) => (note.textContent = now.phase === 'ride' || now.autoNext || now.hosting ? now.prompt : `Waiting for ${leader(now)} to press Next`);
+const remind = (now: State) => (note.textContent = now.phase === 'ride' || now.settings.auto_next || now.hosting ? now.prompt : `Waiting for ${leader(now)} to press Next`);
 
 /** What everyone said, or their rides. */
 function reveal(now: State) {
@@ -177,7 +180,7 @@ function reveal(now: State) {
   );
   tell(top.length ? `${who(leaders, 'goes', 'go')} furthest!` : 'Nobody got one');
   play(top.length ? 'end' : 'aww');
-  if (now.autoNext) readOut(now);
+  if (now.settings.auto_next) readOut(now);
 }
 
 function render(next: State) {
@@ -186,9 +189,11 @@ function render(next: State) {
   const { phase, players, number } = next;
   const fresh = before?.phase !== phase || before.number !== number;
   const revealing = phase === 'reveal' || phase === 'ride';
-  const leading = { waiting: 'Start', reveal: next.autoNext ? '' : 'Next', finished: 'Play again' }[phase as string];
+  const leading = { waiting: 'Start', reveal: next.settings.auto_next ? '' : 'Next', finished: 'Play again' }[phase as string];
   start.textContent = leading ?? '';
   start.hidden = !leading || !next.hosting || !players.some(({ connected }) => connected);
+  if (phase === 'finished' && next.hosting && settings.hidden) picked = adjust(next.settings);
+  settings.hidden = phase !== 'finished' || !next.hosting;
   if (revealing && before && !fresh) return void remind(next);
   if (!cameras.length) setUp(next);
 
@@ -214,7 +219,7 @@ function render(next: State) {
   clock.hidden = phase !== 'question' && phase !== 'vote';
   panel.classList.toggle('timed', !clock.hidden);
   go.hidden = phase !== 'ready';
-  count.textContent = `Room ${room} · Question ${number} of ${next.questions}`;
+  count.textContent = `Room ${room} · Question ${number} of ${next.settings.questions}`;
 
   if (phase === 'waiting') {
     const here = players.filter(({ connected }) => connected).length;
@@ -231,14 +236,14 @@ function render(next: State) {
       const standings = everyone.map((actor): [number, HTMLElement] => [actor.km, row(actor, String(everyone.filter(({ km }) => km > actor.km).length + 1), `${actor.km.toFixed(1)} km`)]);
       rank('Standings', standings.sort(([a], [b]) => b - a).slice(0, ANSWERS), 1);
     }
-    note.textContent = next.repeats ? `Everyone answers at once, in ${next.seconds} seconds. The rarer the answer, the further it goes.` : 'No repeats allowed!';
+    note.textContent = next.settings.repeats ? `Everyone answers at once, in ${next.settings.seconds} seconds. The rarer the answer, the further it goes.` : 'No repeats allowed!';
   }
 
   if (phase === 'question' || phase === 'settled') {
     if (phase === 'question') countDown(next);
     tell(phase === 'question' ? next.prompt! : next.remaining ? "Everyone's in!" : "Time's up!");
     const [locked, playing] = [players.filter(({ locked }) => locked), players.filter(({ connected, locked }) => connected || locked)];
-    note.textContent = `${locked.length} of ${playing.length} locked in${next.repeats ? '' : '. No repeats allowed!'}`;
+    note.textContent = `${locked.length} of ${playing.length} locked in${next.settings.repeats ? '' : '. No repeats allowed!'}`;
   }
 
   if (phase === 'unlisted' && fresh) {
@@ -283,10 +288,10 @@ function render(next: State) {
 }
 
 addEventListener('click', ({ target }) => {
-  if (!(target as Element).closest('button')) document.documentElement.requestFullscreen();
+  if (!(target as Element).closest('button, #settings')) document.documentElement.requestFullscreen();
 });
 
-start.onclick = () => send({ type: state!.phase === 'reveal' ? 'next' : 'start' });
+start.onclick = () => send(state!.phase === 'reveal' ? { type: 'next' } : { type: 'start', settings: settings.hidden ? {} : picked() });
 
 let idle: number;
 addEventListener('pointermove', () => {

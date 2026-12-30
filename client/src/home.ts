@@ -1,11 +1,11 @@
 import './fonts';
 import { dock } from './dock';
 import { JOIN_URL } from './join';
+import { adjust, stepper } from './settings';
 import { shake } from './shake';
 import { awake, cry, isAwake, play } from './sound';
 import { Stage } from './stage';
 import { characters } from './world/characters';
-import { mod } from './world/pixels';
 import { Route } from './world/route';
 
 /** Kilometres a second behind the menu. */
@@ -17,7 +17,7 @@ fetch(`${JOIN_URL}/warm`, { method: 'POST' });
 const form = document.querySelector('form')!;
 const name = form.querySelector<HTMLInputElement>('[name=name]')!;
 const roomName = form.querySelector<HTMLInputElement>('[name=room]')!;
-const creating = !!form.querySelector('#questions');
+const creating = !!form.querySelector('#numbers');
 const buttons = form.querySelectorAll('button');
 let pressed = buttons[0];
 let ask = pressed.textContent;
@@ -25,28 +25,6 @@ const note = form.querySelector<HTMLElement>('#note')!;
 
 const stage = new Stage(document.querySelector('canvas')!, new Route(Math.floor(Math.random() * 1e6)));
 dock(form, stage);
-
-function stepper<T>(id: string, choices: T[], start: T, show = String as (choice: T) => string, changed?: (choice: T) => void) {
-  let at = Math.max(0, choices.indexOf(start));
-  const output = document.createElement('output');
-  const button = (label: string, step: number) => {
-    const made = document.createElement('button');
-    [made.type, made.textContent, made.ariaLabel] = ['button', label, step < 0 ? 'Previous' : 'Next'];
-    made.onclick = () => move(step);
-    return made;
-  };
-  const move = (step: number) => {
-    at = mod(at + step, choices.length);
-    output.value = show(choices[at]);
-    if (step) output.animate({ translate: [`${step * 14}px`, '0'], opacity: [0, 1] }, { duration: 140, easing: 'ease-out' });
-    changed?.(choices[at]);
-  };
-  form.querySelector(`#${id}`)?.append(button('<', -1), output, button('>', 1));
-  move(0);
-  return () => choices[at];
-}
-
-const range = (from: number, to: number, step: number) => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
 
 const defaults = characters.filter(({ isDefault }) => isDefault);
 const saved = characters.find(({ id }) => id === localStorage.getItem('character')) ?? defaults[Math.floor(Math.random() * defaults.length)];
@@ -56,17 +34,16 @@ const show = (character: typeof saved) => {
   else if (navigator.userActivation?.isActive) awake.then(() => cry(character.id));
   stage.actors = [{ name: 'You', character, colour: '#ffffff', km: 0, gained: 0, you: true }];
 };
-const character = stepper('character', characters, saved, ({ name }) => name, show);
+const character = stepper(form.querySelector('#character')!, characters, saved, ({ name }) => name, show);
 stage.roam(CRUISE);
-const questions = stepper('questions', range(1, 20, 1), 7);
-const seconds = stepper('seconds', range(5, 60, 5), 25);
+const settings = creating && adjust({ questions: 7, seconds: 25, repeats: true, voting: true, auto_next: true, public: true });
 
 name.value = localStorage.getItem('name') ?? '';
 roomName.value = new URLSearchParams(location.search).get('room') ?? '';
 
 /** Resolves to the room's address, or nothing when a new room's code is taken or there is no room to join. */
 async function address(room: string) {
-  const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room, public: chosen('public') })}`, { method: 'POST' });
+  const answer = await fetch(`${JOIN_URL}/${creating ? 'create' : 'join'}?${new URLSearchParams({ room })}`, { method: 'POST' });
   if (answer.status === 404 || answer.status === 409) return;
   if (!answer.ok) throw new Error(answer.statusText);
   return (await answer.json()) as string;
@@ -120,7 +97,6 @@ if (rooms) {
 
 /** A button to join a room, and a box to tick when creating one. */
 const observe = form.querySelector<HTMLInputElement>('#observe')!;
-const chosen = (setting: string) => form.querySelector<HTMLInputElement>(`[name=${setting}]:checked`)?.value ?? 'true';
 const observing = (button: Element) => button === observe || observe.checked;
 // Observers don't need a name
 for (const button of buttons) {
@@ -144,8 +120,8 @@ form.onsubmit = async (event) => {
   try {
     const url = await address(room);
     if (!url) return fail(creating ? `There's already a room with the code “${room}”. Pick another, or join it.` : `There's no room with the code “${room}”. Check it, or create one.`);
-    const settings = { room, name: player, character: character().id, creator: String(creating), questions: String(questions()), seconds: String(seconds()), auto_next: chosen('auto_next'), repeats: chosen('repeats'), voting: chosen('voting'), public: chosen('public') };
-    location.href = `${url}&${new URLSearchParams(settings)}`;
+    const choices = { room, name: player, character: character().id, creator: creating, ...(settings && settings()) };
+    location.href = `${url}&${new URLSearchParams(Object.entries(choices).map(([key, value]) => [key, String(value)]))}`;
   } catch {
     fail(`Could not ${creating ? 'create' : 'join'} room. Try again in a moment.`);
   }

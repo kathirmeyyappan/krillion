@@ -26,50 +26,13 @@
       </fieldset>
       <fieldset>
         <legend>Room</legend>
-        <div class="pair settings">
+        <div id="numbers" class="pair settings">
           <label>
             <span>Code</span>
             <input name="room" required maxlength="16" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="a to z only" />
           </label>
-          <div>
-            <span>Questions</span>
-            <div id="questions" class="stepper"></div>
-          </div>
-          <div>
-            <span>Seconds each</span>
-            <div id="seconds" class="stepper"></div>
-          </div>
         </div>
-        <div class="pair settings">
-          <div>
-            <span>Repeat answers</span>
-            <div class="choice">
-              <label class="button"><input type="radio" name="repeats" value="true" checked />Allowed</label>
-              <label class="button"><input type="radio" name="repeats" value="false" />Banned</label>
-            </div>
-          </div>
-          <div>
-            <span>Invalid answers</span>
-            <div class="choice">
-              <label class="button"><input type="radio" name="voting" value="true" checked />Vote</label>
-              <label class="button"><input type="radio" name="voting" value="false" />No vote</label>
-            </div>
-          </div>
-          <div>
-            <span>Next round</span>
-            <div class="choice">
-              <label class="button"><input type="radio" name="auto_next" value="true" checked />Auto</label>
-              <label class="button"><input type="radio" name="auto_next" value="false" />Manual</label>
-            </div>
-          </div>
-          <div>
-            <span>Visibility</span>
-            <div class="choice">
-              <label class="button"><input type="radio" name="public" value="true" checked />Public</label>
-              <label class="button"><input type="radio" name="public" value="false" />Private</label>
-            </div>
-          </div>
-        </div>
+        <div id="choices" class="pair settings"></div>
       </fieldset>
       <label class="check"><input id="observe" type="checkbox" />Join as observer</label>
       <button>Create room</button>
