@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 from indic_transliteration import detect, sanscript
-from tenacity import retry, stop_after_attempt, wait_random_exponential
+from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_random_exponential
 
 import prompts
 
@@ -50,9 +50,12 @@ KINDS = """SELECT DISTINCT ?item ?name WHERE {
 client = httpx.Client(timeout=70, headers={"User-Agent": "trivia-dataset-builder/1.0"})
 
 
-@retry(stop=stop_after_attempt(6), wait=wait_random_exponential(min=5, max=60), reraise=True)
+@retry(retry=retry_if_not_exception_type(PermissionError), stop=stop_after_attempt(6), wait=wait_random_exponential(min=5, max=60), reraise=True)
 def query(sparql: str) -> list[dict[str, str]]:
     answer = client.post("https://query.wikidata.org/sparql", data={"query": sparql}, headers={"Accept": "application/json"})
+    # Asking again won't help, and it says why
+    if answer.status_code == 403:
+        raise PermissionError(answer.text)
     answer.raise_for_status()
     return [{name: cell["value"].removeprefix("http://www.wikidata.org/entity/") for name, cell in row.items()} for row in answer.json()["results"]["bindings"]]
 
