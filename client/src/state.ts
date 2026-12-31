@@ -70,7 +70,7 @@ export const said = ({ answer, verdict }: Player) => (answer ? [answer, verdict]
 export const list = (names: string[]) => new Intl.ListFormat('en').format(names);
 
 /** Who can start a game, in a sentence. */
-export const leader = ({ host }: State) => (host === 'observer' ? 'the TV' : host);
+export const leader = ({ host }: State) => (host === 'observer' ? 'the host' : host);
 
 /** Everyone on the road. While answers show, they are still where they were before this question. */
 export const actors = ({ players, you, phase }: State): Actor[] =>
