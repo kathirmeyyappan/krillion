@@ -47,7 +47,7 @@ KINDS = """SELECT DISTINCT ?item ?name WHERE {
   ?kind wikibase:sitelinks ?links; rdfs:label|skos:altLabel ?name. FILTER(?links >= 5 && LANG(?name) = "en")
 }"""
 
-client = httpx.Client(timeout=70, headers={"User-Agent": "trivia-dataset-builder/1.0"})
+client = httpx.Client(timeout=70, headers={"User-Agent": "kathrillion/1.0 (https://github.com/kathirmeyyappan/krillion)"})
 
 
 @retry(stop=stop_after_attempt(6), wait=wait_random_exponential(min=5, max=60), reraise=True)
